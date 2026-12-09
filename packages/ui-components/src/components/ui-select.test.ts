@@ -181,6 +181,16 @@ describe("ui-select", () => {
     expect(el.hasAttribute("open")).toBe(false);
   });
 
+  it("keeps a keyboard focus ring when readonly", () => {
+    el = createSelect({ readonly: "" });
+    const trigger = el.shadowRoot!.querySelector(".trigger");
+    const css = el
+      .shadowRoot!.adoptedStyleSheets.flatMap((sheet) => Array.from(sheet.cssRules, (rule) => rule.cssText))
+      .join("");
+    expect(trigger?.getAttribute("tabindex")).toBe("0");
+    expect(css).toContain(":host(:not([disabled])) .trigger:focus-visible");
+  });
+
   it("dispatches toggle event on open", () => {
     el = createSelect();
     const handler = vi.fn();

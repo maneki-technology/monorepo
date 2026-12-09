@@ -442,6 +442,16 @@ describe("ui-input", () => {
     expect(clearBtn.classList.contains("has-value")).toBe(false);
   });
 
+  it.each(["disabled", "readonly"])("does not clear a %s input", (state) => {
+    el.setAttribute("type", "clearable");
+    el.setAttribute("value", "Keep this");
+    el.setAttribute(state, "");
+    const button = el.shadowRoot?.querySelector(".clear-btn");
+    expect(button).toBeInstanceOf(HTMLButtonElement);
+    if (button instanceof HTMLButtonElement) button.click();
+    expect(el.getAttribute("value")).toBe("Keep this");
+  });
+
   // ── Numeric controls ─────────────────────────────────────────────────────
 
   it("increments value on up button click", () => {
