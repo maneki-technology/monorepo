@@ -19,6 +19,12 @@ export interface Route {
     description?: string;
   };
   showProgress?: boolean;
+  /**
+   * Above-the-fold image URLs (usually the LCP image). The prerender step emits
+   * `<link rel="preload" as="image" fetchpriority="high">` for each, because images
+   * inside a ui-image shadow root are invisible to the browser's preload scanner.
+   */
+  preloadImages?: () => string[];
   /** Lazy loader — returns the full route with render/setup. Called once, then cached. */
   load?: () => Promise<Route>;
 }

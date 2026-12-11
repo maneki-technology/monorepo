@@ -187,4 +187,39 @@ describe("ui-image", () => {
     expect(container.classList.contains("has-ratio")).toBe(true);
     expect(container.style.paddingBottom).toBe("56.25%");
   });
+  // ── Forwarded loading hints ──────────────────────────────────────────────
+
+  it("forwards loading, decoding and fetchpriority to the inner img", () => {
+    el.setAttribute("loading", "lazy");
+    el.setAttribute("decoding", "async");
+    el.setAttribute("fetchpriority", "high");
+    const img = el.shadowRoot!.querySelector("img") as HTMLImageElement;
+    expect(img.getAttribute("loading")).toBe("lazy");
+    expect(img.getAttribute("decoding")).toBe("async");
+    expect(img.getAttribute("fetchpriority")).toBe("high");
+  });
+
+  it("forwards srcset and sizes to the inner img", () => {
+    el.setAttribute("srcset", "a-400.webp 400w, a-800.webp 800w");
+    el.setAttribute("sizes", "(max-width: 600px) 100vw, 665px");
+    const img = el.shadowRoot!.querySelector("img") as HTMLImageElement;
+    expect(img.getAttribute("srcset")).toBe("a-400.webp 400w, a-800.webp 800w");
+    expect(img.getAttribute("sizes")).toBe("(max-width: 600px) 100vw, 665px");
+  });
+
+  it("removes a forwarded attribute from the inner img when removed from the host", () => {
+    el.setAttribute("loading", "lazy");
+    el.removeAttribute("loading");
+    const img = el.shadowRoot!.querySelector("img") as HTMLImageElement;
+    expect(img.hasAttribute("loading")).toBe(false);
+  });
+
+  it("applies forwarded attributes present before upgrade", () => {
+    const host = document.createElement("div");
+    host.innerHTML = '<ui-image src="a.jpg" loading="lazy" fetchpriority="low"></ui-image>';
+    document.body.appendChild(host);
+    const img = host.querySelector("ui-image")!.shadowRoot!.querySelector("img") as HTMLImageElement;
+    expect(img.getAttribute("loading")).toBe("lazy");
+    expect(img.getAttribute("fetchpriority")).toBe("low");
+  });
 });

@@ -115,7 +115,10 @@ const sheet = new CSSStyleSheet();
 sheet.replaceSync(STYLES);
 
 export class UiImage extends HTMLElement {
-  static readonly observedAttributes = ["src", "alt", "ratio", "fit", "placeholder"];
+  /** Attributes copied verbatim onto the inner <img> (loading hints + responsive sources). */
+  static readonly forwardedAttributes = ["loading", "decoding", "fetchpriority", "srcset", "sizes"] as const;
+
+  static readonly observedAttributes = ["src", "alt", "ratio", "fit", "placeholder", ...UiImage.forwardedAttributes];
 
   private _container: HTMLDivElement;
   private _img: HTMLImageElement;
@@ -171,6 +174,7 @@ export class UiImage extends HTMLElement {
     shadow.appendChild(caption);
 
     this._syncRatio();
+    for (const name of UiImage.forwardedAttributes) this._syncForwarded(name);
     this._syncSrc();
   }
 
@@ -233,6 +237,8 @@ export class UiImage extends HTMLElement {
       case "placeholder":
         this._syncPlaceholder();
         break;
+      default:
+        if ((UiImage.forwardedAttributes as readonly string[]).includes(name)) this._syncForwarded(name);
     }
   }
 
@@ -249,6 +255,13 @@ export class UiImage extends HTMLElement {
       this._img.style.display = "none";
       this._img.classList.remove("loaded");
     }
+  }
+
+  /** Mirror a host attribute onto the inner <img>, e.g. loading="lazy" or fetchpriority="high". */
+  private _syncForwarded(name: string): void {
+    const value = this.getAttribute(name);
+    if (value === null) this._img.removeAttribute(name);
+    else this._img.setAttribute(name, value);
   }
 
   private _syncRatio(): void {

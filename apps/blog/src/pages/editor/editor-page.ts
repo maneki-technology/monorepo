@@ -19,7 +19,7 @@ import {
 } from "./api.js";
 import { renderPreview, triggerPreview, getMd, wrapCodeBlocks } from "./preview.js";
 import { wrapSelection, insertAtCursor } from "./toolbar.js";
-import { uploadFile } from "./upload.js";
+import { uploadFile, optimizeImage } from "./upload.js";
 import "./gallery.js";
 import "./review-panel.js";
 import "./brainstorm-panel.js";
@@ -1857,7 +1857,7 @@ export class EditorPage extends LitElement {
     input.onchange = async () => {
       if (!input.files?.length) return;
       const formData = new FormData();
-      formData.append("file", input.files[0]);
+      formData.append("file", await optimizeImage(input.files[0]));
       try {
         const res = await fetch("/api/images", { method: "POST", body: formData });
         if (!res.ok) return;

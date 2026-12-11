@@ -45,7 +45,12 @@ async function prerender(): Promise<void> {
       SITE_URL: string;
       SITE_TITLE: string;
     };
-    type PrerenderRoute = { id: string; render: () => string; meta?: { title?: string; description?: string } };
+    type PrerenderRoute = {
+      id: string;
+      render: () => string;
+      meta?: { title?: string; description?: string };
+      preloadImages?: () => string[];
+    };
     interface RouteModule {
       [key: string]: PrerenderRoute | PrerenderRoute[];
     }
@@ -136,16 +141,14 @@ async function prerender(): Promise<void> {
           .replace(/name="description" content="[^"]*"/, `name="description" content="${route.meta.description}"`);
       }
 
-      // Preload LCP images for home page (polaroid stack photos are in Shadow DOM)
-      if (route.id === "home") {
-        const imgPreloads = (html.match(/src="(https:\/\/blog-images[^"]+)"/g) || [])
-          .slice(0, 3)
-          .map((m) => m.replace(/src="([^"]+)"/, "$1"))
-          .map((url) => `<link rel="preload" href="${url}" as="image" fetchpriority="high" />`)
-          .join("\n");
-        if (imgPreloads) {
-          page = page.replace("</head>", `${imgPreloads}\n</head>`);
-        }
+      // Preload above-the-fold images (e.g. the LCP image). They render inside the
+      // ui-image shadow root, which the browser's preload scanner can't see.
+      const imgPreloads = [...new Set(route.preloadImages?.() ?? [])]
+        .filter((url) => url.startsWith("https://") || url.startsWith("/"))
+        .map((url) => `<link rel="preload" href="${url.replace(/"/g, "&quot;")}" as="image" fetchpriority="high" />`)
+        .join("\n");
+      if (imgPreloads) {
+        page = page.replace("</head>", `${imgPreloads}\n</head>`);
       }
 
       // Add wide-layout class for photography page
