@@ -7,6 +7,7 @@ import { loadAdminState, saveThemeToBackend, setGalleryTab } from "./theme.js";
 import { api } from "../lib/api.js";
 import type { Photo, Album, Tag } from "./gallery-types.js";
 import { generateThumbnailPair, measureImage, optimizeImage } from "./gallery-utils.js";
+import { describeRegenFailure, regenerateThumbnail, summarizeRegenFailures } from "./thumbnail-regen.js";
 import "./gallery-upload-wizard.js";
 import "./gallery-photo-modal.js";
 import "./gallery-album-modal.js";
@@ -267,10 +268,15 @@ export class AdminGallery extends LitElement {
     });
   }
 
-  private _showToast(message: string, status: "error" | "warning" | "success" = "error") {
+  private _toastTimer?: ReturnType<typeof setTimeout>;
+
+  /** `persist` keeps the toast until dismissed instead of hiding it after 5 seconds. */
+  private _showToast(message: string, status: "error" | "warning" | "success" = "error", persist = false) {
+    clearTimeout(this._toastTimer);
     this._toastMessage = message;
     this._toastStatus = status;
-    setTimeout(() => {
+    if (persist) return;
+    this._toastTimer = setTimeout(() => {
       this._toastMessage = "";
     }, 5000);
   }
@@ -314,41 +320,41 @@ export class AdminGallery extends LitElement {
     }
   }
 
+  /** Regenerate all thumbnails; failures don't stop the batch and are summarized at the end. */
   private async _regenerateThumbnails() {
     this._regeneratingThumbs = true;
+    const failures: { photoId: number; error: unknown }[] = [];
+    let updated = 0;
     try {
       for (const photo of this._photos) {
         try {
-          const res = await fetch(photo.url);
-          if (!res.ok) continue;
-          const blob = await res.blob();
-          const file = new File([blob], `photo-${photo.id}.jpg`, { type: blob.type });
-          const { thumb, small } = await generateThumbnailPair(file);
-          const thumbForm = new FormData();
-          thumbForm.append("file", thumb);
-          // Regenerating is also how existing photos get their 400px sibling.
-          if (small) thumbForm.append("file_small", small);
-          const uploadRes = await fetch("/api/images?prefix=thumb", {
-            method: "POST",
-            body: thumbForm,
-            credentials: "same-origin",
+          await regenerateThumbnail(photo, {
+            save: (id, thumbnailUrl) =>
+              fetch(`/api/photos/${id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                credentials: "same-origin",
+                body: JSON.stringify({ thumbnail_url: thumbnailUrl }),
+              }),
           });
-          if (!uploadRes.ok) continue;
-          const uploadData = (await uploadRes.json()) as { url: string };
-          await fetch(`/api/photos/${photo.id}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            credentials: "same-origin",
-            body: JSON.stringify({ thumbnail_url: uploadData.url }),
-          });
-        } catch {
-          this._showToast(`Failed to regenerate thumbnail for photo #${photo.id}`, "warning");
+          updated++;
+        } catch (err) {
+          console.error(`Thumbnail regeneration failed ${describeRegenFailure(photo.id, err)}`, err);
+          failures.push({ photoId: photo.id, error: err });
         }
       }
-      this._saved = true;
-      setTimeout(() => {
-        this._saved = false;
-      }, 2000);
+      if (failures.length) {
+        this._showToast(
+          `Thumbnails: ${updated} updated, ${failures.length} failed. ${summarizeRegenFailures(failures)}`,
+          "warning",
+          true,
+        );
+      } else {
+        this._saved = true;
+        setTimeout(() => {
+          this._saved = false;
+        }, 2000);
+      }
       await this._fetchPhotos();
     } finally {
       this._regeneratingThumbs = false;
