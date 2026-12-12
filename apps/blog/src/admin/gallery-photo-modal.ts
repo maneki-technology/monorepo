@@ -4,6 +4,7 @@ import "../components/map-picker.js";
 import { api } from "../lib/api.js";
 import type { Photo, Album, Tag } from "./gallery-types.js";
 import { optimizeImage, generateThumbnail } from "./gallery-utils.js";
+import { describeRegenFailure, regenerateThumbnail } from "./thumbnail-regen.js";
 import "@maneki/ui-components/components/ui-button.js";
 import "@maneki/ui-components/components/ui-icon.js";
 import "@maneki/ui-components/components/ui-badge.js";
@@ -606,31 +607,27 @@ export class GalleryPhotoModal extends LitElement {
     input.click();
   }
 
+  /**
+   * "Regen Thumb" for one photo. Uses the same helper as the gallery's batch
+   * action (original downloaded without the browser cache, every failed step
+   * throws a reason) and shows the reason in the modal's error alert. Before,
+   * a failed download or upload returned silently and a network error was an
+   * uncaught promise rejection, so the button just stopped spinning.
+   */
   private async _regenerateSingleThumbnail(photo: Photo) {
     this._regeneratingThumbs = true;
+    this._saveError = "";
     try {
-      const res = await fetch(photo.url);
-      if (!res.ok) return;
-      const blob = await res.blob();
-      const file = new File([blob], `photo-${photo.id}.jpg`, { type: blob.type });
-      const thumb = await generateThumbnail(file);
-      const thumbForm = new FormData();
-      thumbForm.append("file", thumb);
-      const uploadRes = await fetch("/api/images?prefix=thumb", {
-        method: "POST",
-        body: thumbForm,
-        credentials: "same-origin",
-      });
-      if (!uploadRes.ok) return;
-      const uploadData = (await uploadRes.json()) as { url: string };
-      await api.api.photos[":id"].$put({
-        param: { id: String(photo.id) },
-        json: { thumbnail_url: uploadData.url },
+      const thumbnailUrl = await regenerateThumbnail(photo, {
+        save: (id, url) => api.api.photos[":id"].$put({ param: { id: String(id) }, json: { thumbnail_url: url } }),
       });
       if (this._editingPhoto?.id === photo.id) {
-        this._editingPhoto = { ...this._editingPhoto, thumbnail_url: uploadData.url };
+        this._editingPhoto = { ...this._editingPhoto, thumbnail_url: thumbnailUrl };
       }
       this.dispatchEvent(new CustomEvent("photo-saved"));
+    } catch (err) {
+      console.error("Thumbnail regeneration failed", err);
+      this._saveError = `Couldn't regenerate the thumbnail. ${describeRegenFailure(photo.id, err)}`;
     } finally {
       this._regeneratingThumbs = false;
     }

@@ -7,6 +7,7 @@ import { loadAdminState, saveThemeToBackend, setGalleryTab } from "./theme.js";
 import { api } from "../lib/api.js";
 import type { Photo, Album, Tag } from "./gallery-types.js";
 import { generateThumbnail, optimizeImage } from "./gallery-utils.js";
+import { describeRegenFailure, regenerateThumbnail } from "./thumbnail-regen.js";
 import "./gallery-upload-wizard.js";
 import "./gallery-photo-modal.js";
 import "./gallery-album-modal.js";
@@ -267,10 +268,20 @@ export class AdminGallery extends LitElement {
     });
   }
 
-  private _showToast(message: string, status: "error" | "warning" | "success" = "error") {
+  private _toastTimer?: ReturnType<typeof setTimeout>;
+
+  /**
+   * Show a toast. `persist` keeps it until dismissed: used for the thumbnail
+   * failure summary, which lists photo ids and reasons that take longer than
+   * 5 seconds to read. Each call also cancels the previous auto-hide timer, so
+   * an older toast's timer can no longer hide a newer message early.
+   */
+  private _showToast(message: string, status: "error" | "warning" | "success" = "error", persist = false) {
+    clearTimeout(this._toastTimer);
     this._toastMessage = message;
     this._toastStatus = status;
-    setTimeout(() => {
+    if (persist) return;
+    this._toastTimer = setTimeout(() => {
       this._toastMessage = "";
     }, 5000);
   }
@@ -314,39 +325,55 @@ export class AdminGallery extends LitElement {
     }
   }
 
+  /**
+   * Regenerate every photo's thumbnail from its original.
+   *
+   * Changed: the per-photo work lives in thumbnail-regen.ts, which downloads the
+   * original without the browser cache and throws a reason for every failed step.
+   * Here we keep going after a failure (as before) and, at the end, show one
+   * summary that names each failed photo and why, and stays until dismissed.
+   * Before, HTTP errors were skipped with no message, the thumbnail save (PUT)
+   * was not checked at all, and network errors showed a toast without a reason
+   * that the next photo's toast could replace.
+   *
+   * Rejected: one toast per failure (they overwrite each other during a batch)
+   * and stopping at the first failure (one bad original would block all others).
+   */
   private async _regenerateThumbnails() {
     this._regeneratingThumbs = true;
+    const failures: string[] = [];
+    let updated = 0;
     try {
       for (const photo of this._photos) {
         try {
-          const res = await fetch(photo.url);
-          if (!res.ok) continue;
-          const blob = await res.blob();
-          const file = new File([blob], `photo-${photo.id}.jpg`, { type: blob.type });
-          const thumb = await generateThumbnail(file);
-          const thumbForm = new FormData();
-          thumbForm.append("file", thumb);
-          const uploadRes = await fetch("/api/images?prefix=thumb", {
-            method: "POST",
-            body: thumbForm,
-            credentials: "same-origin",
+          await regenerateThumbnail(photo, {
+            save: (id, thumbnailUrl) =>
+              fetch(`/api/photos/${id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                credentials: "same-origin",
+                body: JSON.stringify({ thumbnail_url: thumbnailUrl }),
+              }),
           });
-          if (!uploadRes.ok) continue;
-          const uploadData = (await uploadRes.json()) as { url: string };
-          await fetch(`/api/photos/${photo.id}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            credentials: "same-origin",
-            body: JSON.stringify({ thumbnail_url: uploadData.url }),
-          });
-        } catch {
-          this._showToast(`Failed to regenerate thumbnail for photo #${photo.id}`, "warning");
+          updated++;
+        } catch (err) {
+          const line = describeRegenFailure(photo.id, err);
+          console.error(`Thumbnail regeneration failed ${line}`, err);
+          failures.push(line);
         }
       }
-      this._saved = true;
-      setTimeout(() => {
-        this._saved = false;
-      }, 2000);
+      if (failures.length) {
+        this._showToast(
+          `Thumbnails: ${updated} updated, ${failures.length} failed. ${failures.join("; ")}`,
+          "warning",
+          true,
+        );
+      } else {
+        this._saved = true;
+        setTimeout(() => {
+          this._saved = false;
+        }, 2000);
+      }
       await this._fetchPhotos();
     } finally {
       this._regeneratingThumbs = false;
