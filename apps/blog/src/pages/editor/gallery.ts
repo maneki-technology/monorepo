@@ -6,6 +6,7 @@
 import { LitElement, html, css, nothing } from "lit";
 import { customElement, state as litState, property } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
+import { optimizeImage } from "./upload.js";
 
 import "@maneki/ui-components/components/ui-side-panel.js";
 import "@maneki/ui-components/components/ui-card.js";
@@ -194,7 +195,7 @@ export class EditorGallery extends LitElement {
       try {
         for (const file of input.files) {
           const formData = new FormData();
-          formData.append("file", file);
+          formData.append("file", await optimizeImage(file));
           await fetch("/api/images", { method: "POST", body: formData });
         }
         await this._fetchImages();

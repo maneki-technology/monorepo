@@ -119,7 +119,7 @@ export const homeRoute: Route = {
           <div class="reveal">
             <ui-card class="featured-project-card" size="m" bordered>
               <div class="project-card-media project-card-media--featured${project.image ? "" : " is-empty"}" slot="image">
-                ${project.image ? `<ui-image src="${project.image}" alt="${project.title}" style="width:100%;height:100%;--ui-image-fit:cover;"></ui-image>` : ""}
+                ${project.image ? `<ui-image src="${project.image}" alt="${project.title}" loading="lazy" decoding="async" style="width:100%;height:100%;--ui-image-fit:cover;"></ui-image>` : ""}
               </div>
               <div class="stack gap-1" style="padding:20px;">
                 <a href="/project/${project.slug}" class="project-card-title heading-05">${project.title}</a>
@@ -140,6 +140,9 @@ export const homeRoute: Route = {
       </div>
     </section>
   `,
+  // The stack order is shuffled on load, so any of the polaroids can end up on top
+  // as the LCP element. Preload all of them, not only the first few.
+  preloadImages: () => featuredPhotos.slice(0, 5).map((p) => p.thumbnailUrl || p.url),
   setup: () => {
     const stack = document.getElementById("polaroid-stack");
     if (!stack) return;

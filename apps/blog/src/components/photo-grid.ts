@@ -113,6 +113,8 @@ class PhotoGrid extends HTMLElement {
   disconnectedCallback(): void {
     this._resizeObserver?.disconnect();
     this._resizeObserver = null;
+    this._preloadObserver?.disconnect();
+    this._preloadObserver = null;
   }
 
   private _getColumnCount(): number {
@@ -171,6 +173,13 @@ class PhotoGrid extends HTMLElement {
       uiImage.setAttribute("alt", photo.title || "");
       if (placeholder) uiImage.setAttribute("placeholder", placeholder);
       uiImage.style.setProperty("--ui-image-fit", "cover");
+      // First row: fetch right away (likely LCP). Everything else waits until near the viewport.
+      if (i < colCount) {
+        uiImage.setAttribute("fetchpriority", "high");
+      } else {
+        uiImage.setAttribute("loading", "lazy");
+      }
+      uiImage.setAttribute("decoding", "async");
 
       item.appendChild(uiImage);
 
@@ -202,8 +211,25 @@ class PhotoGrid extends HTMLElement {
       heights[shortest] += photo.height && photo.width ? photo.height / photo.width : 1;
     }
 
-    // Preload full-size images for visible grid items via IntersectionObserver
-    this._observeForPreload();
+    // Preload full-size images for visible grid items via IntersectionObserver,
+    // but only once the page has loaded so they don't compete with the thumbnails.
+    this._schedulePreload();
+  }
+
+  private _schedulePreload(): void {
+    // Respect data saver: full-size photos are up to 2400px wide.
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (connection?.saveData) return;
+
+    const start = () => {
+      const run = () => {
+        if (this.isConnected) this._observeForPreload();
+      };
+      if (typeof requestIdleCallback === "function") requestIdleCallback(run);
+      else setTimeout(run, 200);
+    };
+    if (document.readyState === "complete") start();
+    else window.addEventListener("load", start, { once: true });
   }
 
   private _preloadObserver: IntersectionObserver | null = null;

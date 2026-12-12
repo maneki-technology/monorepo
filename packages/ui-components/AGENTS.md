@@ -7,7 +7,7 @@ Web Component library for the Maneki design system. Shadow DOM, CSS custom prope
 **Primitives:**
 
 - `<ui-badge>` — label/tag with 4 sizes, 3 emphases, 2 shapes, 13 colors, 5 statuses, uppercase text
-- `<ui-image>` — image container: 5 aspect ratios (16:9/3:2/1:1/3:1/21:9), 4 object-fit modes (cover/contain/fill/none), placeholder blur-up (data URL), fallback slot
+- `<ui-image>` — image container: 5 aspect ratios (16:9/3:2/1:1/3:1/21:9), 4 object-fit modes (cover/contain/fill/none), placeholder blur-up (data URL), fallback slot; forwards `loading`, `decoding`, `fetchpriority`, `srcset`, `sizes` to the inner img
 - `<ui-button>` — full Figma spec: 5 actions, 3 emphases, 4 sizes, 2 shapes, 4 icon modes, 3 statuses
 - `<ui-avatar>` — avatar component: 5 sizes, 3 types (text/icon/image), 2 emphases, 2 shapes, 5 statuses, 14 colors
 - `<ui-alert>` — dismissable alert/toast: 3 sizes, 2 emphases, 5 statuses, footer slot
@@ -455,7 +455,7 @@ After merging a PR that adds/modifies components, icons, or tests, update these 
 ## COMMANDS
 
 ```bash
-moon run ui-components:test            # vitest --run (3736 tests)
+moon run ui-components:test            # vitest --run (3740 tests)
 moon run ui-components:build           # vite build + tsc --emitDeclarationOnly
 moon run catalog:dev                   # visual catalog (apps/catalog)
 ```

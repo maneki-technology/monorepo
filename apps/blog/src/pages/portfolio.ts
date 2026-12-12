@@ -17,7 +17,7 @@ export const portfolioRoute: Route = {
         <div class="reveal">
           <ui-card size="m" bordered>
             <div class="project-card-media${project.image ? "" : " is-empty"}" slot="image">
-              ${project.image ? `<ui-image src="${project.image}" alt="${project.title}" style="width:100%;height:100%;--ui-image-fit:cover;"></ui-image>` : ""}
+              ${project.image ? `<ui-image src="${project.image}" alt="${project.title}" loading="lazy" decoding="async" style="width:100%;height:100%;--ui-image-fit:cover;"></ui-image>` : ""}
             </div>
             <div class="stack gap-1" style="padding:20px;">
               <a href="/project/${project.slug}" class="project-card-title heading-05">${project.title}</a>

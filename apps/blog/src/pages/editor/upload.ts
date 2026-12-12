@@ -3,48 +3,19 @@
  */
 
 import { insertAtCursor } from "./toolbar.js";
+import { resizeAndEncode } from "../../lib/image-encode.js";
 
 const MAX_WIDTH = 1200;
 const QUALITY = 0.85;
 
-/** Resize + compress image client-side before upload. */
-async function optimizeImage(file: File): Promise<File> {
-  // Skip SVGs — they're already optimal
-  if (file.type === "image/svg+xml") return file;
+/**
+ * Resize + compress image client-side before upload: at most MAX_WIDTH wide, WebP
+ * (JPEG where the browser can't encode WebP). Used for post images and project covers.
+ */
+export async function optimizeImage(file: File): Promise<File> {
   // Skip small images (< 100KB)
   if (file.size < 100 * 1024) return file;
-
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      let { width, height } = img;
-      if (width > MAX_WIDTH) {
-        height = Math.round(height * (MAX_WIDTH / width));
-        width = MAX_WIDTH;
-      }
-
-      const canvas = document.createElement("canvas");
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext("2d")!;
-      ctx.drawImage(img, 0, 0, width, height);
-
-      canvas.toBlob(
-        (blob) => {
-          if (blob && blob.size < file.size) {
-            const name = file.name.replace(/\.[^.]+$/, ".webp");
-            resolve(new File([blob], name, { type: "image/webp" }));
-          } else {
-            resolve(file); // original is smaller, keep it
-          }
-        },
-        "image/webp",
-        QUALITY,
-      );
-    };
-    img.onerror = () => resolve(file);
-    img.src = URL.createObjectURL(file);
-  });
+  return resizeAndEncode(file, MAX_WIDTH, QUALITY);
 }
 
 export async function uploadFile(file: File, textarea: HTMLTextAreaElement): Promise<void> {

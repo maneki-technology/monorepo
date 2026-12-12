@@ -48,7 +48,7 @@ Components can be moved between containers without duplicating their interaction
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
 |                                | **Primitives**                                                                                                                |
 | `<ui-badge>`                   | Label/tag: 4 sizes, 3 emphases, 2 shapes, 13 colors, 5 statuses                                                               |
-| `<ui-image>`                   | Image container: 5 aspect ratios, 4 object-fit modes, placeholder, fallback slot                                              |
+| `<ui-image>`                   | Image container: 5 aspect ratios, 4 object-fit modes, placeholder, fallback slot, img loading hints                           |
 | `<ui-button>`                  | 5 actions, 3 emphases, 4 sizes, 2 shapes, 4 icon modes, 3 statuses                                                            |
 | `<ui-avatar>`                  | 5 sizes, 3 types (text/icon/image), 2 emphases, 2 shapes, 14 colors                                                           |
 | `<ui-alert>`                   | Dismissable alert: 3 sizes, 2 emphases, 5 statuses, footer slot                                                               |
@@ -156,7 +156,7 @@ Interactive previews and visual regression coverage live in **`apps/catalog/`** 
 
 ```bash
 moon run ui-components:build  # vite build + tsc --emitDeclarationOnly → dist/
-moon run ui-components:test   # vitest --run (3736 tests)
+moon run ui-components:test   # vitest --run (3740 tests)
 ```
 
 ---

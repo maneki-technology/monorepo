@@ -1219,18 +1219,6 @@
   </head>
   <body>
     <a href="#content" class="skip-link">Skip to content</a>
-    <script>
-      // Preload LCP images: ui-image src is not discoverable until WC registers
-      document.querySelectorAll(".polaroid ui-image[src]").forEach(function (el, i) {
-        if (i > 2) return;
-        var link = document.createElement("link");
-        link.rel = "preload";
-        link.as = "image";
-        link.href = el.getAttribute("src");
-        link.fetchPriority = "high";
-        document.head.appendChild(link);
-      });
-    </script>
     <ui-progress-bar id="reading-progress" size="m" label="none" value="0"></ui-progress-bar>
     <div id="app">
       <header>

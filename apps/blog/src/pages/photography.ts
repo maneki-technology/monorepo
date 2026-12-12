@@ -39,6 +39,8 @@ export const photographyRoute: Route = {
     title: "Photography",
     description: "Photos from travels and daily life.",
   },
+  // First photos land at the top of the grid's first columns: the likely LCP images.
+  preloadImages: () => allPhotos.slice(0, 2).map((p) => p.thumbnailUrl || p.url),
   render: () => `
     <div class="row gap-1 mb-3" style="justify-content:space-between;align-items:center;flex-wrap:wrap;">
       <h1 class="heading-02" style="margin:0;">Photography</h1>
