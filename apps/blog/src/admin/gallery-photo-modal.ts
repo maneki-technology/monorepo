@@ -3,7 +3,7 @@ import { customElement, state, property } from "lit/decorators.js";
 import "../components/map-picker.js";
 import { api } from "../lib/api.js";
 import type { Photo, Album, Tag } from "./gallery-types.js";
-import { optimizeImage, generateThumbnailPair } from "./gallery-utils.js";
+import { optimizeImage, generateThumbnailPair, measureImage } from "./gallery-utils.js";
 import { describeRegenFailure, regenerateThumbnail } from "./thumbnail-regen.js";
 import "@maneki/ui-components/components/ui-button.js";
 import "@maneki/ui-components/components/ui-icon.js";
@@ -563,12 +563,7 @@ export class GalleryPhotoModal extends LitElement {
         const optimized = await optimizeImage(file);
         const { thumb, small } = await generateThumbnailPair(file);
 
-        const dims = await new Promise<{ width: number; height: number }>((resolve) => {
-          const img = new Image();
-          img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight });
-          img.onerror = () => resolve({ width: 0, height: 0 });
-          img.src = URL.createObjectURL(optimized);
-        });
+        const dims = await measureImage(optimized);
 
         const formData = new FormData();
         formData.append("file", optimized);
