@@ -1,0 +1,43 @@
+name: Fix photo dimensions
+
+# Run by hand from the Actions tab. Without "apply" it only reports; with it, it writes.
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Save the new sizes to the database (leave unticked for a report only)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fix-photo-dimensions
+  cancel-in-progress: false
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.16.0"
+          cache: "npm"
+
+      - run: npm ci
+
+      - name: Compare stored sizes with the files
+        working-directory: apps/blog
+        env:
+          APPLY: ${{ inputs.apply }}
+          TURSO_URL: ${{ secrets.TURSO_URL }}
+          TURSO_AUTH_TOKEN: ${{ inputs.apply && secrets.TURSO_AUTH_TOKEN || secrets.TURSO_READ_ONLY_AUTH_TOKEN }}
+        run: |
+          if [ "$APPLY" = "true" ]; then
+            npx tsx scripts/fix-photo-dimensions.ts --apply
+          else
+            npx tsx scripts/fix-photo-dimensions.ts
+          fi
