@@ -44,7 +44,9 @@ test.describe("photo lightbox scroll position", () => {
     await expect(lightbox).not.toHaveAttribute("open", "");
     expect(await page.evaluate(() => window.scrollY)).toBe(before);
 
-    // Closing with Escape goes through the same path; check it too.
+    // Closing with Escape goes through the same path; check it too. Wait for the fade-out
+    // first, or the click lands on the still-visible backdrop.
+    await expect(lightbox).toBeHidden();
     await openTile();
     await page.keyboard.press("Escape");
     await expect(lightbox).not.toHaveAttribute("open", "");
