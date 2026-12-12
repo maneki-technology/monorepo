@@ -6,7 +6,7 @@ import "../components/loading-bounce.js";
 import { loadAdminState, saveThemeToBackend, setGalleryTab } from "./theme.js";
 import { api } from "../lib/api.js";
 import type { Photo, Album, Tag } from "./gallery-types.js";
-import { generateThumbnail, optimizeImage } from "./gallery-utils.js";
+import { generateThumbnailPair, optimizeImage } from "./gallery-utils.js";
 import "./gallery-upload-wizard.js";
 import "./gallery-photo-modal.js";
 import "./gallery-album-modal.js";
@@ -323,9 +323,11 @@ export class AdminGallery extends LitElement {
           if (!res.ok) continue;
           const blob = await res.blob();
           const file = new File([blob], `photo-${photo.id}.jpg`, { type: blob.type });
-          const thumb = await generateThumbnail(file);
+          const { thumb, small } = await generateThumbnailPair(file);
           const thumbForm = new FormData();
           thumbForm.append("file", thumb);
+          // Regenerating is also how existing photos get their 400px sibling.
+          if (small) thumbForm.append("file_small", small);
           const uploadRes = await fetch("/api/images?prefix=thumb", {
             method: "POST",
             body: thumbForm,
@@ -674,7 +676,7 @@ export class AdminGallery extends LitElement {
       this._reuploadingPhotoId = photo.id;
       try {
         const optimized = await optimizeImage(file);
-        const thumb = await generateThumbnail(file);
+        const { thumb, small } = await generateThumbnailPair(file);
         const dims = await new Promise<{ width: number; height: number }>((resolve) => {
           const img = new Image();
           img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight });
@@ -684,6 +686,7 @@ export class AdminGallery extends LitElement {
         const formData = new FormData();
         formData.append("file", optimized);
         formData.append("thumbnail", thumb);
+        if (small) formData.append("thumbnail_small", small);
         formData.append("width", String(dims.width));
         formData.append("height", String(dims.height));
         const res = await fetch(`/api/photos/${photo.id}/reupload`, {

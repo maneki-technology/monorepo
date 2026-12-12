@@ -1,5 +1,6 @@
 import type { Photo } from "./photo-types.js";
 import { thumbHashBase64ToDataURL } from "../lib/thumbhash.js";
+import { thumbSrcset, GRID_THUMB_SIZES } from "../lib/thumb-variants.js";
 import "@maneki/ui-components/components/ui-image.js";
 
 const styles = new CSSStyleSheet();
@@ -197,6 +198,12 @@ class PhotoGrid extends HTMLElement {
       }
 
       const uiImage = document.createElement("ui-image");
+      // Set before src so the <img> knows its candidates when it starts loading.
+      const srcset = photo.thumbnailUrl ? thumbSrcset(photo.thumbnailUrl, photo.width) : "";
+      if (srcset) {
+        uiImage.setAttribute("srcset", srcset);
+        uiImage.setAttribute("sizes", GRID_THUMB_SIZES);
+      }
       uiImage.setAttribute("src", photo.thumbnailUrl || photo.url);
       uiImage.setAttribute("alt", photo.title || "");
       if (placeholder) uiImage.setAttribute("placeholder", placeholder);
