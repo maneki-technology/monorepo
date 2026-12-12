@@ -5,7 +5,7 @@ import { generateThumbHash } from "../lib/thumbhash.js";
 import "../components/map-picker.js";
 import { api } from "../lib/api.js";
 import type { Photo, Album, Tag } from "./gallery-types.js";
-import { optimizeImage, generateThumbnail, slugify } from "./gallery-utils.js";
+import { optimizeImage, generateThumbnailPair, slugify } from "./gallery-utils.js";
 import "@maneki/ui-components/components/ui-button.js";
 import "@maneki/ui-components/components/ui-icon.js";
 import "@maneki/ui-components/components/ui-input.js";
@@ -876,9 +876,11 @@ export class GalleryUploadWizard extends LitElement {
 
       let thumbnailUrl = "";
       try {
-        const thumb = await generateThumbnail(file);
+        const { thumb, small } = await generateThumbnailPair(file);
         const thumbForm = new FormData();
         thumbForm.append("file", thumb);
+        // The server stores the 400px file next to the 800px one; pages use it via srcset.
+        if (small) thumbForm.append("file_small", small);
         const thumbRes = await fetch("/api/images?prefix=thumb", {
           method: "POST",
           body: thumbForm,

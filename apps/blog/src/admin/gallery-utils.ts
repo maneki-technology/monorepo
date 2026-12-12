@@ -3,9 +3,10 @@
  */
 
 import { resizeAndEncode } from "../lib/image-encode.js";
+import { THUMB_LARGE_WIDTH, THUMB_SMALL_WIDTH } from "../lib/thumb-variants.js";
 
 export const MAX_WIDTH = 2400;
-export const THUMB_WIDTH = 800;
+export const THUMB_WIDTH = THUMB_LARGE_WIDTH;
 export const QUALITY = 0.92;
 export const THUMB_QUALITY = 0.8;
 
@@ -47,12 +48,23 @@ export async function optimizeImage(file: File): Promise<File> {
 }
 
 /**
- * Make a gallery thumbnail: at most THUMB_WIDTH wide, WebP (JPEG where the browser
- * can't encode WebP, e.g. Safari). Small originals are re-encoded too, because a
- * thumbnail is only useful if it's light.
+ * Make a gallery thumbnail: at most THUMB_WIDTH wide, WebP (see lib/image-encode.ts).
+ * Small originals are re-encoded too, because a thumbnail is only useful if it's light.
  */
 export async function generateThumbnail(file: File): Promise<File> {
   return resizeAndEncode(file, THUMB_WIDTH, THUMB_QUALITY);
+}
+
+/**
+ * The 800px thumbnail plus a 400px one, both resized from the original. `small` is
+ * null when the 800px step kept the original or the formats differ (can't be paired).
+ */
+export async function generateThumbnailPair(file: File): Promise<{ thumb: File; small: File | null }> {
+  const thumb = await generateThumbnail(file);
+  if (thumb === file) return { thumb, small: null };
+  const small = await resizeAndEncode(file, THUMB_SMALL_WIDTH, THUMB_QUALITY);
+  if (small === file || small.type !== thumb.type) return { thumb, small: null };
+  return { thumb, small };
 }
 
 export function slugify(text: string): string {

@@ -1,5 +1,6 @@
 import type { Photo } from "./photo-types.js";
 import { thumbHashBase64ToDataURL } from "../lib/thumbhash.js";
+import { thumbSrcset, GRID_THUMB_SIZES } from "../lib/thumb-variants.js";
 import "@maneki/ui-components/components/ui-image.js";
 
 const styles = new CSSStyleSheet();
@@ -100,6 +101,36 @@ class PhotoGrid extends HTMLElement {
         }),
       );
     });
+
+    // Warm the full-size photo when someone shows intent to open it.
+    //
+    // What: hovering a tile (pointerover) or pressing/touching it (pointerdown) starts the
+    // download of that tile's original, once per photo. Nothing else fetches originals from
+    // the grid; the lightbox still preloads its previous/next photo once it is open.
+    //
+    // Why: the grid used to preload the original (up to 2400px wide) of every tile within
+    // 200px of the viewport after page load. With 4-5 columns on desktop that is most of the
+    // screen. Lighthouse counted 24-26 MB of total transfer per desktop load of /photography
+    // (6-7.5 MB on mobile), mostly originals of photos the visitor never opens. The lightbox
+    // keeps its image faded until the original has loaded, so a head start still matters:
+    // with a mouse, hover comes before the click, and on touch screens pointerdown fires
+    // before click.
+    //
+    // Alternatives considered and rejected:
+    // - Keep the viewport preload with a smaller rootMargin or a cap on the count: still
+    //   downloads originals for tiles nobody opens, and any cap is arbitrary per screen size.
+    // - Use <link rel="prefetch"> for visible originals: lowers the priority but not the
+    //   bytes; visitors on metered data pay the same.
+    // - Gate the preload on navigator.connection.effectiveType: Chromium-only, and a fast
+    //   connection is not the same as unmetered data.
+    // - Fetch the original only when the lightbox opens: no wasted bytes, but the lightbox
+    //   would sit faded for the whole download of a multi-megabyte image after every click.
+    const warm = (e: Event) => {
+      const target = (e.target as HTMLElement).closest(".grid-item") as HTMLElement | null;
+      if (target) this._preloadFull(Number(target.dataset.index));
+    };
+    this._container.addEventListener("pointerover", warm);
+    this._container.addEventListener("pointerdown", warm);
   }
 
   connectedCallback(): void {
@@ -113,8 +144,6 @@ class PhotoGrid extends HTMLElement {
   disconnectedCallback(): void {
     this._resizeObserver?.disconnect();
     this._resizeObserver = null;
-    this._preloadObserver?.disconnect();
-    this._preloadObserver = null;
   }
 
   private _getColumnCount(): number {
@@ -169,14 +198,39 @@ class PhotoGrid extends HTMLElement {
       }
 
       const uiImage = document.createElement("ui-image");
+      // Set before src so the <img> knows its candidates when it starts loading.
+      const srcset = photo.thumbnailUrl ? thumbSrcset(photo.thumbnailUrl, photo.width) : "";
+      if (srcset) {
+        uiImage.setAttribute("srcset", srcset);
+        uiImage.setAttribute("sizes", GRID_THUMB_SIZES);
+      }
       uiImage.setAttribute("src", photo.thumbnailUrl || photo.url);
       uiImage.setAttribute("alt", photo.title || "");
       if (placeholder) uiImage.setAttribute("placeholder", placeholder);
       uiImage.style.setProperty("--ui-image-fit", "cover");
-      // First row: fetch right away (likely LCP). Everything else waits until near the viewport.
-      if (i < colCount) {
+      // Loading priority.
+      //
+      // What: only the first two photos (at most one per column) get fetchpriority="high".
+      // The rest of the first row loads eagerly at normal priority, and every row below it
+      // is loading="lazy".
+      //
+      // Why: the LCP element is one of the first two photos (masonry puts photo 0 and 1 at
+      // the top of the first two columns; which one paints larger depends on aspect ratio),
+      // and photographyRoute.preloadImages preloads exactly those two. Marking the whole
+      // first row high (4-5 images on desktop) made them compete with each other for
+      // bandwidth, which delays the actual LCP image.
+      //
+      // Alternatives considered and rejected:
+      // - High priority on photo 0 only: on desktop photo 1 is often the larger paint, so the
+      //   LCP image could end up at normal priority.
+      // - Drop fetchpriority and rely on the preload links: those exist only in prerendered
+      //   HTML. After a client-side navigation to /photography the <img> priority is all the
+      //   browser has.
+      // - Lazy-load the rest of the first row: those tiles are above the fold, and lazy
+      //   loading makes the browser wait for layout before it starts fetching them.
+      if (i < Math.min(colCount, 2)) {
         uiImage.setAttribute("fetchpriority", "high");
-      } else {
+      } else if (i >= colCount) {
         uiImage.setAttribute("loading", "lazy");
       }
       uiImage.setAttribute("decoding", "async");
@@ -210,52 +264,23 @@ class PhotoGrid extends HTMLElement {
       columns[shortest].appendChild(item);
       heights[shortest] += photo.height && photo.width ? photo.height / photo.width : 1;
     }
-
-    // Preload full-size images for visible grid items via IntersectionObserver,
-    // but only once the page has loaded so they don't compete with the thumbnails.
-    this._schedulePreload();
   }
 
-  private _schedulePreload(): void {
-    // Respect data saver: full-size photos are up to 2400px wide.
+  /** Originals already requested by _preloadFull, so repeated hovers don't refetch. */
+  private _warmed = new Set<string>();
+
+  private _preloadFull(index: number): void {
+    const photo = this._photos[index];
+    if (!photo || !photo.thumbnailUrl || photo.thumbnailUrl === photo.url) return;
+    if (this._warmed.has(photo.url)) return;
+    // Respect data saver: full-size photos are up to 2400px wide. The lightbox still loads
+    // the original on open, so this only gives up the head start.
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
     if (connection?.saveData) return;
-
-    const start = () => {
-      const run = () => {
-        if (this.isConnected) this._observeForPreload();
-      };
-      if (typeof requestIdleCallback === "function") requestIdleCallback(run);
-      else setTimeout(run, 200);
-    };
-    if (document.readyState === "complete") start();
-    else window.addEventListener("load", start, { once: true });
-  }
-
-  private _preloadObserver: IntersectionObserver | null = null;
-
-  private _observeForPreload(): void {
-    this._preloadObserver?.disconnect();
-    this._preloadObserver = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          const idx = Number((entry.target as HTMLElement).dataset.index);
-          const photo = this._photos[idx];
-          if (!photo || !photo.thumbnailUrl || photo.thumbnailUrl === photo.url) continue;
-          // Preload full-size in background
-          const img = new Image();
-          img.src = photo.url;
-          // Stop observing once triggered
-          this._preloadObserver!.unobserve(entry.target);
-        }
-      },
-      { rootMargin: "200px" },
-    );
-
-    this._container.querySelectorAll(".grid-item").forEach((item) => {
-      this._preloadObserver!.observe(item);
-    });
+    this._warmed.add(photo.url);
+    const img = new Image();
+    img.decoding = "async";
+    img.src = photo.url;
   }
 }
 

@@ -1,10 +1,9 @@
 /**
- * Canvas → compressed image blob, with a safe fallback.
+ * Canvas → compressed image blob.
  *
- * `canvas.toBlob(cb, "image/webp")` is not supported everywhere: Safari silently
- * returns a PNG instead. Saving that PNG under a `.webp` name produced
- * multi-megabyte "thumbnails" on the live site. We check the type the browser
- * actually produced and fall back to JPEG, which every browser can encode.
+ * Safari's `canvas.toBlob(cb, "image/webp")` silently returns PNG, so we check the
+ * type we got back. Order: native WebP, then WASM WebP (@jsquash/webp, loaded on
+ * demand), then JPEG.
  */
 
 export interface EncodedImage {
@@ -13,13 +12,42 @@ export interface EncodedImage {
   ext: "webp" | "jpg";
 }
 
+/** Encodes raw RGBA pixels to WebP. `quality` uses the canvas scale, 0..1. */
+export type WebpPixelEncoder = (pixels: ImageData, quality: number) => Promise<ArrayBuffer>;
+
+/** WASM WebP encoder. Lazy import keeps it out of public bundles. */
+export const encodeWebpWasm: WebpPixelEncoder = async (pixels, quality) => {
+  const { default: encode } = await import("@jsquash/webp/encode.js");
+  return encode(pixels, { quality: Math.round(quality * 100) });
+};
+
 function toBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob | null> {
   return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
 }
 
-export async function encodeCanvas(canvas: HTMLCanvasElement, quality: number): Promise<EncodedImage | null> {
+export async function encodeCanvas(
+  canvas: HTMLCanvasElement,
+  quality: number,
+  webpFallback: WebpPixelEncoder | null = encodeWebpWasm,
+): Promise<EncodedImage | null> {
   const webp = await toBlob(canvas, "image/webp", quality);
   if (webp && webp.type === "image/webp") return { blob: webp, type: "image/webp", ext: "webp" };
+
+  // Any WASM failure falls through to JPEG rather than failing the upload.
+  if (webpFallback) {
+    try {
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const buffer = await webpFallback(pixels, quality);
+        if (buffer.byteLength > 0) {
+          return { blob: new Blob([buffer], { type: "image/webp" }), type: "image/webp", ext: "webp" };
+        }
+      }
+    } catch (err) {
+      console.warn("WASM WebP encoding failed, falling back to JPEG", err);
+    }
+  }
 
   const jpeg = await toBlob(canvas, "image/jpeg", quality);
   if (jpeg && jpeg.type === "image/jpeg") return { blob: jpeg, type: "image/jpeg", ext: "jpg" };

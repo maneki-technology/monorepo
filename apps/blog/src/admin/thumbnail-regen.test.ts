@@ -10,7 +10,10 @@ import {
 
 const photo = { id: 19, url: "https://images.example.com/photos/abc.jpg", r2_key: "photos/abc.jpg" };
 const sameOrigin = "/api/images/photos/abc.jpg";
-const encode = async (file: File) => new File([file], "thumb.webp", { type: "image/webp" });
+const encode = async (file: File) => ({
+  thumb: new File([file], "thumb.webp", { type: "image/webp" }),
+  small: new File([file], "thumb-400.webp", { type: "image/webp" }),
+});
 const ok = () => Promise.resolve(new Response(null, { status: 200 }));
 
 /** A fetch stand-in that answers the original download and the thumbnail upload. */
@@ -93,6 +96,7 @@ describe("regenerateThumbnail", () => {
     expect(save).toHaveBeenCalledWith(19, url);
     const uploadInit = f.mock.calls[1][1] as RequestInit;
     expect((uploadInit.body as FormData).get("file")).toBeInstanceOf(File);
+    expect((uploadInit.body as FormData).get("file_small")).toBeInstanceOf(File);
   });
 
   it("names the upload step and the server's reason", async () => {

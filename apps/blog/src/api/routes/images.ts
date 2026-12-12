@@ -9,6 +9,7 @@
 
 import { Hono } from "hono";
 import type { Env } from "../index.js";
+import { putThumbnail, safeStem } from "../thumbnails.js";
 
 const ALLOWED_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp", "image/svg+xml"]);
 
@@ -34,7 +35,23 @@ export const images = new Hono<Env>()
       return c.json({ error: `invalid prefix: ${prefix}` }, 400);
     }
 
-    const filename = `${Date.now().toString(36)}-${file.name.replace(/[^\w.-]/g, "_")}`;
+    const stamp = Date.now().toString(36);
+    const filename = `${stamp}-${file.name.replace(/[^\w.-]/g, "_")}`;
+    const baseUrl = c.env.IMAGES_BASE_URL || "/api/images";
+
+    // Optional 400px sibling; same request so both share the server-chosen stem.
+    if (prefix === "thumb" && body.file_small !== undefined) {
+      const smallFile = body.file_small;
+      if (smallFile instanceof File && !ALLOWED_TYPES.has(smallFile.type)) {
+        return c.json({ error: `unsupported type: ${smallFile.type}` }, 400);
+      }
+      const stored = await putThumbnail(bucket, baseUrl, `${stamp}-${safeStem(file.name)}`, filename, file, smallFile);
+      return c.json(
+        { ok: true, name: stored.key, url: stored.url, r2_key: stored.key, small_url: stored.smallUrl },
+        201,
+      );
+    }
+
     const key = `${prefix}/${filename}`;
     await bucket.put(key, await file.arrayBuffer(), {
       httpMetadata: { contentType: file.type, cacheControl: "public, max-age=31536000, immutable" },
@@ -44,7 +61,6 @@ export const images = new Hono<Env>()
       },
     });
 
-    const baseUrl = c.env.IMAGES_BASE_URL || "/api/images";
     const url = `${baseUrl}/${key}`;
     return c.json({ ok: true, name: key, url, r2_key: key }, 201);
   })

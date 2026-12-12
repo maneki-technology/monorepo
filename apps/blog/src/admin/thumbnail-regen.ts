@@ -3,7 +3,7 @@
  * Each failed step throws a ThumbnailRegenError with the reason.
  */
 
-import { generateThumbnail } from "./gallery-utils.js";
+import { generateThumbnailPair } from "./gallery-utils.js";
 
 export type RegenStep = "download" | "encode" | "upload" | "save";
 
@@ -25,8 +25,8 @@ export type ApiResponse = Pick<Response, "ok" | "status" | "text">;
 export interface RegenDeps {
   /** Defaults to the global fetch. Injected in tests. */
   fetch?: typeof fetch;
-  /** Defaults to generateThumbnail (canvas based, browser only). Injected in tests. */
-  encode?: (file: File) => Promise<File>;
+  /** Defaults to generateThumbnailPair (canvas based, browser only). Injected in tests. */
+  encode?: (file: File) => Promise<{ thumb: File; small: File | null }>;
   /** Persist the new thumbnail URL on the photo. */
   save: (photoId: number, thumbnailUrl: string) => Promise<ApiResponse>;
 }
@@ -61,19 +61,21 @@ export async function regenerateThumbnail(
   deps: RegenDeps,
 ): Promise<string> {
   const fetchImpl = deps.fetch ?? fetch;
-  const encode = deps.encode ?? generateThumbnail;
+  const encode = deps.encode ?? generateThumbnailPair;
 
   const blob = await fetchOriginal(originalUrl(photo), fetchImpl);
 
-  let thumb: File;
+  let thumbs: { thumb: File; small: File | null };
   try {
-    thumb = await encode(new File([blob], `photo-${photo.id}.jpg`, { type: blob.type }));
+    thumbs = await encode(new File([blob], `photo-${photo.id}.jpg`, { type: blob.type }));
   } catch (err) {
     throw new ThumbnailRegenError("encode", errorText(err));
   }
 
   const form = new FormData();
-  form.append("file", thumb);
+  form.append("file", thumbs.thumb);
+  // Also gives existing photos their 400px sibling.
+  if (thumbs.small) form.append("file_small", thumbs.small);
   const uploadRes = await request("upload", () =>
     fetchImpl("/api/images?prefix=thumb", { method: "POST", body: form, credentials: "same-origin" }),
   );

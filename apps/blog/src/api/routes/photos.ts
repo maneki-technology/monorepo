@@ -9,6 +9,7 @@ import { z } from "zod";
 import type { Env } from "../index.js";
 import { buildSetClauses, toBool } from "../db/helpers.js";
 import { safeJsonParse } from "../db/utils.js";
+import { putThumbnail, deleteThumbnail, safeStem } from "../thumbnails.js";
 
 const createPhotoSchema = z.object({
   r2_key: z.string().min(1),
@@ -275,13 +276,8 @@ export const photos = new Hono<Env>()
       /* ignore */
     }
     if (oldThumbUrl) {
-      // Extract R2 key from thumbnail URL
-      const thumbKey = oldThumbUrl.split("/").slice(-2).join("/");
-      try {
-        await bucket.delete(thumbKey);
-      } catch {
-        /* ignore */
-      }
+      // Also removes the old 400px sibling, if the old thumbnail was a pair.
+      await deleteThumbnail(bucket, oldThumbUrl);
     }
 
     // Upload new main image
@@ -296,12 +292,16 @@ export const photos = new Hono<Env>()
     // Upload thumbnail if provided
     let newThumbUrl = "";
     if (thumbnail instanceof File) {
-      const thumbFilename = `${Date.now().toString(36)}-thumb-${(file.name || "photo").replace(/[^\w.-]/g, "_")}`;
-      const thumbKey = `thumb/${thumbFilename}`;
-      await bucket.put(thumbKey, await thumbnail.arrayBuffer(), {
-        httpMetadata: { contentType: thumbnail.type, cacheControl: "public, max-age=31536000, immutable" },
-      });
-      newThumbUrl = `${baseUrl}/${thumbKey}`;
+      const stamp = Date.now().toString(36);
+      const stored = await putThumbnail(
+        bucket,
+        baseUrl,
+        `${stamp}-thumb-${safeStem(file.name || "photo")}`,
+        `${stamp}-thumb-${(file.name || "photo").replace(/[^\w.-]/g, "_")}`,
+        thumbnail,
+        body.thumbnail_small,
+      );
+      newThumbUrl = stored.url;
     }
 
     // Get dimensions from form data
