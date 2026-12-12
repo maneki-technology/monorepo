@@ -49,7 +49,7 @@ async function prerender(): Promise<void> {
       id: string;
       render: () => string;
       meta?: { title?: string; description?: string };
-      preloadImages?: () => string[];
+      preloadImages?: () => Array<string | { href: string; srcset?: string; sizes?: string }>;
     };
     interface RouteModule {
       [key: string]: PrerenderRoute | PrerenderRoute[];
@@ -143,9 +143,20 @@ async function prerender(): Promise<void> {
 
       // Preload above-the-fold images (e.g. the LCP image). They render inside the
       // ui-image shadow root, which the browser's preload scanner can't see.
-      const imgPreloads = [...new Set(route.preloadImages?.() ?? [])]
-        .filter((url) => url.startsWith("https://") || url.startsWith("/"))
-        .map((url) => `<link rel="preload" href="${url.replace(/"/g, "&quot;")}" as="image" fetchpriority="high" />`)
+      // With srcset/sizes the browser fetches the candidate imagesrcset picks, the same
+      // one the <img> picks, instead of the `href` (800px) file. Browsers that ignore
+      // imagesrcset fall back to href.
+      const attr = (v: string) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+      const seen = new Set<string>();
+      const imgPreloads = (route.preloadImages?.() ?? [])
+        .map((item) => (typeof item === "string" ? { href: item } : item))
+        .filter(
+          ({ href }) => (href.startsWith("https://") || href.startsWith("/")) && !seen.has(href) && seen.add(href),
+        )
+        .map(({ href, srcset, sizes }) => {
+          const responsive = srcset && sizes ? ` imagesrcset="${attr(srcset)}" imagesizes="${attr(sizes)}"` : "";
+          return `<link rel="preload" href="${attr(href)}"${responsive} as="image" fetchpriority="high" />`;
+        })
         .join("\n");
       if (imgPreloads) {
         page = page.replace("</head>", `${imgPreloads}\n</head>`);

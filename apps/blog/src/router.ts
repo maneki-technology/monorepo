@@ -10,6 +10,13 @@ declare global {
   }
 }
 
+export interface PreloadImage {
+  href: string;
+  /** Must equal the <img>'s srcset and sizes, or the browser may download two files. */
+  srcset?: string;
+  sizes?: string;
+}
+
 export interface Route {
   id: string;
   render?: () => string;
@@ -20,11 +27,13 @@ export interface Route {
   };
   showProgress?: boolean;
   /**
-   * Above-the-fold image URLs (usually the LCP image). The prerender step emits
+   * Above-the-fold images (usually the LCP image). The prerender step emits
    * `<link rel="preload" as="image" fetchpriority="high">` for each, because images
    * inside a ui-image shadow root are invisible to the browser's preload scanner.
+   * Give `srcset`/`sizes` when the <img> has them: they become imagesrcset/imagesizes,
+   * so the preload fetches the same file the <img> will pick, not a second one.
    */
-  preloadImages?: () => string[];
+  preloadImages?: () => Array<string | PreloadImage>;
   /** Lazy loader — returns the full route with render/setup. Called once, then cached. */
   load?: () => Promise<Route>;
 }

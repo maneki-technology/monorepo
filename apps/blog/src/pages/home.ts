@@ -3,6 +3,7 @@ import { pinnedProjects } from "virtual:projects";
 import { featuredPhotos } from "virtual:photos";
 import { getPage } from "virtual:pages";
 import { thumbHashBase64ToDataURL } from "../lib/thumbhash.js";
+import { thumbSrcset, POLAROID_THUMB_SIZES } from "../lib/thumb-variants.js";
 import type { Route } from "../router.js";
 
 /** Fallback when no published "home" page exists; edit the tagline at /admin/pages (slug: home). */
@@ -15,6 +16,16 @@ function formatDate(dateStr: string): string {
     month: "long",
     day: "numeric",
   });
+}
+
+/**
+ * srcset/sizes attributes for a polaroid. The polaroid image is 400 CSS px on desktop
+ * and 228 px on phones, so desktop at 1x and most phones load the 400px thumbnail
+ * instead of the 800px one. Empty for thumbnails that have no 400px sibling yet.
+ */
+function polaroidSrcset(p: (typeof featuredPhotos)[number]): string {
+  const srcset = p.thumbnailUrl ? thumbSrcset(p.thumbnailUrl, p.width) : "";
+  return srcset ? `srcset="${srcset}" sizes="${POLAROID_THUMB_SIZES}"` : "";
 }
 
 export const homeRoute: Route = {
@@ -82,7 +93,8 @@ export const homeRoute: Route = {
               const dy = [8, -14, 10, -8, 12][i] || 0;
               return `
             <div class="polaroid" data-photo-index="${i}" style="--rot:${angles[i]}deg;--ox:${dx}px;--oy:${dy}px;--fan-x:${fanX}px;">
-              <ui-image src="${p.thumbnailUrl || p.url}" alt="${p.title || ""}"
+              <ui-image ${polaroidSrcset(p)}
+                   src="${p.thumbnailUrl || p.url}" alt="${p.title || ""}"
                    style="aspect-ratio:${p.width}/${p.height};width:100%;display:block;"
                    width="${p.width}" height="${p.height}"
                    ${
@@ -142,7 +154,12 @@ export const homeRoute: Route = {
   `,
   // The stack order is shuffled on load, so any of the polaroids can end up on top
   // as the LCP element. Preload all of them, not only the first few.
-  preloadImages: () => featuredPhotos.slice(0, 5).map((p) => p.thumbnailUrl || p.url),
+  preloadImages: () =>
+    featuredPhotos.slice(0, 5).map((p) => {
+      const href = p.thumbnailUrl || p.url;
+      const srcset = p.thumbnailUrl ? thumbSrcset(p.thumbnailUrl, p.width) : "";
+      return srcset ? { href, srcset, sizes: POLAROID_THUMB_SIZES } : href;
+    }),
   setup: () => {
     const stack = document.getElementById("polaroid-stack");
     if (!stack) return;

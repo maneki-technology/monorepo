@@ -5,6 +5,7 @@
 
 import { photos, tags as allTags } from "virtual:photos";
 import type { Route } from "../router.js";
+import { thumbSrcset, GRID_THUMB_SIZES } from "../lib/thumb-variants.js";
 import type { Photo } from "../components/photo-types.js";
 import "../components/photo-grid.js";
 import "../components/photo-lightbox.js";
@@ -40,7 +41,13 @@ export const photographyRoute: Route = {
     description: "Photos from travels and daily life.",
   },
   // First photos land at the top of the grid's first columns: the likely LCP images.
-  preloadImages: () => allPhotos.slice(0, 2).map((p) => p.thumbnailUrl || p.url),
+  // Same srcset/sizes as PhotoGrid, so the preload and the tile pick the same file.
+  preloadImages: () =>
+    allPhotos.slice(0, 2).map((p) => {
+      const href = p.thumbnailUrl || p.url;
+      const srcset = p.thumbnailUrl ? thumbSrcset(p.thumbnailUrl, p.width) : "";
+      return srcset ? { href, srcset, sizes: GRID_THUMB_SIZES } : href;
+    }),
   render: () => `
     <div class="row gap-1 mb-3" style="justify-content:space-between;align-items:center;flex-wrap:wrap;">
       <h1 class="heading-02" style="margin:0;">Photography</h1>

@@ -3,7 +3,7 @@ import { customElement, state, property } from "lit/decorators.js";
 import "../components/map-picker.js";
 import { api } from "../lib/api.js";
 import type { Photo, Album, Tag } from "./gallery-types.js";
-import { optimizeImage, generateThumbnail } from "./gallery-utils.js";
+import { optimizeImage, generateThumbnailPair } from "./gallery-utils.js";
 import "@maneki/ui-components/components/ui-button.js";
 import "@maneki/ui-components/components/ui-icon.js";
 import "@maneki/ui-components/components/ui-badge.js";
@@ -560,7 +560,7 @@ export class GalleryPhotoModal extends LitElement {
       this._reuploadingPhotoId = photo.id;
       try {
         const optimized = await optimizeImage(file);
-        const thumb = await generateThumbnail(file);
+        const { thumb, small } = await generateThumbnailPair(file);
 
         const dims = await new Promise<{ width: number; height: number }>((resolve) => {
           const img = new Image();
@@ -572,6 +572,7 @@ export class GalleryPhotoModal extends LitElement {
         const formData = new FormData();
         formData.append("file", optimized);
         formData.append("thumbnail", thumb);
+        if (small) formData.append("thumbnail_small", small);
         formData.append("width", String(dims.width));
         formData.append("height", String(dims.height));
 
@@ -613,9 +614,10 @@ export class GalleryPhotoModal extends LitElement {
       if (!res.ok) return;
       const blob = await res.blob();
       const file = new File([blob], `photo-${photo.id}.jpg`, { type: blob.type });
-      const thumb = await generateThumbnail(file);
+      const { thumb, small } = await generateThumbnailPair(file);
       const thumbForm = new FormData();
       thumbForm.append("file", thumb);
+      if (small) thumbForm.append("file_small", small);
       const uploadRes = await fetch("/api/images?prefix=thumb", {
         method: "POST",
         body: thumbForm,
