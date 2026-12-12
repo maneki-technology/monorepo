@@ -26,12 +26,7 @@ export default defineConfig(({ command }) => ({
     port: 5175,
   },
   resolve: command === "serve" ? { alias: devAliases } : {},
-  // @jsquash/webp loads its .wasm with `new URL("webp_enc.wasm", import.meta.url)`.
-  // Dev-server dependency pre-bundling moves the JS into node_modules/.vite and breaks
-  // that relative URL, so the WebP encoder 404s in `vite dev`. Excluding it keeps the
-  // file next to its .wasm. Production builds resolve the URL correctly either way.
-  // (Alternative rejected: importing the .wasm with `?url` and passing it to init(),
-  // which ties us to the package's internal file names.)
+  // Pre-bundling breaks @jsquash/webp's relative .wasm URL in dev.
   optimizeDeps: { exclude: ["@jsquash/webp"] },
   appType: "spa",
   plugins: [
