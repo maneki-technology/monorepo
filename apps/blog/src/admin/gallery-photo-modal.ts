@@ -609,8 +609,8 @@ export class GalleryPhotoModal extends LitElement {
 
   /**
    * "Regen Thumb" for one photo. Uses the same helper as the gallery's batch
-   * action (original downloaded without the browser cache, every failed step
-   * throws a reason) and shows the reason in the modal's error alert. Before,
+   * action (original downloaded through our own API, every failed step throws
+   * a reason) and shows the reason in the modal's error alert. Before,
    * a failed download or upload returned silently and a network error was an
    * uncaught promise rejection, so the button just stopped spinning.
    */

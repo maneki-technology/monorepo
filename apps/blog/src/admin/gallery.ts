@@ -7,7 +7,7 @@ import { loadAdminState, saveThemeToBackend, setGalleryTab } from "./theme.js";
 import { api } from "../lib/api.js";
 import type { Photo, Album, Tag } from "./gallery-types.js";
 import { generateThumbnail, optimizeImage } from "./gallery-utils.js";
-import { describeRegenFailure, regenerateThumbnail } from "./thumbnail-regen.js";
+import { describeRegenFailure, regenerateThumbnail, summarizeRegenFailures } from "./thumbnail-regen.js";
 import "./gallery-upload-wizard.js";
 import "./gallery-photo-modal.js";
 import "./gallery-album-modal.js";
@@ -329,9 +329,11 @@ export class AdminGallery extends LitElement {
    * Regenerate every photo's thumbnail from its original.
    *
    * Changed: the per-photo work lives in thumbnail-regen.ts, which downloads the
-   * original without the browser cache and throws a reason for every failed step.
+   * original through our own API (same origin, so no CORS) and throws a reason
+   * for every failed step.
    * Here we keep going after a failure (as before) and, at the end, show one
-   * summary that names each failed photo and why, and stays until dismissed.
+   * summary that groups failures by reason with the photo ids, and stays until
+   * dismissed.
    * Before, HTTP errors were skipped with no message, the thumbnail save (PUT)
    * was not checked at all, and network errors showed a toast without a reason
    * that the next photo's toast could replace.
@@ -341,7 +343,7 @@ export class AdminGallery extends LitElement {
    */
   private async _regenerateThumbnails() {
     this._regeneratingThumbs = true;
-    const failures: string[] = [];
+    const failures: { photoId: number; error: unknown }[] = [];
     let updated = 0;
     try {
       for (const photo of this._photos) {
@@ -357,14 +359,13 @@ export class AdminGallery extends LitElement {
           });
           updated++;
         } catch (err) {
-          const line = describeRegenFailure(photo.id, err);
-          console.error(`Thumbnail regeneration failed ${line}`, err);
-          failures.push(line);
+          console.error(`Thumbnail regeneration failed ${describeRegenFailure(photo.id, err)}`, err);
+          failures.push({ photoId: photo.id, error: err });
         }
       }
       if (failures.length) {
         this._showToast(
-          `Thumbnails: ${updated} updated, ${failures.length} failed. ${failures.join("; ")}`,
+          `Thumbnails: ${updated} updated, ${failures.length} failed. ${summarizeRegenFailures(failures)}`,
           "warning",
           true,
         );

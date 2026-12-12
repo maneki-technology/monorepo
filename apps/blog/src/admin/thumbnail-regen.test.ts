@@ -1,7 +1,15 @@
 import { describe, it, expect, vi } from "vitest";
-import { describeRegenFailure, fetchOriginal, regenerateThumbnail, ThumbnailRegenError } from "./thumbnail-regen.js";
+import {
+  describeRegenFailure,
+  fetchOriginal,
+  originalUrl,
+  regenerateThumbnail,
+  summarizeRegenFailures,
+  ThumbnailRegenError,
+} from "./thumbnail-regen.js";
 
-const photo = { id: 19, url: "https://images.example.com/photos/abc.jpg" };
+const photo = { id: 19, url: "https://images.example.com/photos/abc.jpg", r2_key: "photos/abc.jpg" };
+const sameOrigin = "/api/images/photos/abc.jpg";
 const encode = async (file: File) => new File([file], "thumb.webp", { type: "image/webp" });
 const ok = () => Promise.resolve(new Response(null, { status: 200 }));
 
@@ -9,7 +17,7 @@ const ok = () => Promise.resolve(new Response(null, { status: 200 }));
 function fakeFetch(opts: { original?: () => Promise<Response>; upload?: () => Promise<Response> } = {}) {
   return vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
-    if (url === photo.url) {
+    if (url === sameOrigin || url === photo.url) {
       return opts.original ? opts.original() : new Response(new Blob(["img"], { type: "image/jpeg" }));
     }
     if (url.startsWith("/api/images")) {
@@ -52,11 +60,31 @@ describe("fetchOriginal", () => {
     const f = fakeFetch({ original: () => Promise.reject(new TypeError("Load failed")) });
     const err = await failure(fetchOriginal(photo.url, f));
     expect(err.step).toBe("download");
-    expect(err.message).toBe("network error (Load failed), possibly CORS");
+    expect(err.message).toBe("network error (Load failed)");
+  });
+});
+
+describe("originalUrl", () => {
+  it("uses the same-origin API route for the R2 key", () => {
+    expect(originalUrl(photo)).toBe(sameOrigin);
+  });
+
+  it("encodes each part of the key but keeps the slash", () => {
+    expect(originalUrl({ url: "x", r2_key: "photos/a b#c.jpg" })).toBe("/api/images/photos/a%20b%23c.jpg");
+  });
+
+  it("falls back to the stored URL when there is no key", () => {
+    expect(originalUrl({ url: photo.url, r2_key: "" })).toBe(photo.url);
   });
 });
 
 describe("regenerateThumbnail", () => {
+  it("downloads the original from our own API, not the image domain", async () => {
+    const f = fakeFetch();
+    await regenerateThumbnail(photo, { fetch: f, encode, save: vi.fn(ok) });
+    expect(f).toHaveBeenCalledWith(sameOrigin, { cache: "no-store" });
+  });
+
   it("uploads the encoded thumbnail, saves its URL and returns it", async () => {
     const f = fakeFetch();
     const save = vi.fn(ok);
@@ -98,6 +126,18 @@ describe("regenerateThumbnail", () => {
     const err = await failure(regenerateThumbnail(photo, { fetch: f, encode, save: vi.fn(ok) }));
     expect(err.message.length).toBeLessThan(140);
     expect(err.message.endsWith("…)")).toBe(true);
+  });
+});
+
+describe("summarizeRegenFailures", () => {
+  it("groups photos that failed for the same reason", () => {
+    const net = () => new ThumbnailRegenError("download", "network error (Load failed)");
+    const summary = summarizeRegenFailures([
+      { photoId: 9, error: net() },
+      { photoId: 10, error: net() },
+      { photoId: 11, error: new ThumbnailRegenError("upload", "HTTP 400", 400) },
+    ]);
+    expect(summary).toBe("download failed: network error (Load failed) (#9, #10); upload failed: HTTP 400 (#11)");
   });
 });
 

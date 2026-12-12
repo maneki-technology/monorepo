@@ -45,29 +45,40 @@ export interface RegenDeps {
 const MAX_DETAIL = 120;
 
 /**
- * Download the original image for regeneration, bypassing the browser's HTTP cache.
+ * Same-origin URL for a photo's original, served by `GET /api/images/:prefix/:name`
+ * straight from the R2 binding.
  *
- * Why `cache: "no-store"`: originals are served with
- * `Cache-Control: public, max-age=31536000, immutable`, and the gallery grid has
- * usually loaded the same URL already through a plain `<img>` (a no-CORS
- * request). The original URL is on the R2 images domain, so this `fetch` is a
- * CORS request. If the browser reuses the cached copy that was stored without
- * `Access-Control-Allow-Origin`, the CORS check fails and fetch rejects with a
- * bare network error ("Load failed" in Safari). That is the suspected cause of
- * the failure seen on photo #19; it has not been reproduced in Safari.
- * `no-store` makes the browser go to the network and also keeps these large
- * originals out of the cache, since the admin only needs them once here.
+ * Why: `photo.url` points at the R2 custom domain (blog-images.maneki.tech), so
+ * fetching it from the admin is a cross-origin request that only works if the
+ * bucket's CORS policy allows the admin's origin. On the PR preview
+ * (*.pages.dev, Safari on iPhone) every photo failed with "Load failed" even
+ * with the browser cache bypassed, so the cross-origin request itself is being
+ * refused. Going through our own API removes CORS from the path entirely, for
+ * production and for every preview host.
  *
  * Alternatives considered and rejected:
- * - `cache: "reload"`: also skips the cached copy, but writes every original
- *   (up to 2400px) back into the cache for no benefit.
- * - A cache-busting query param (`?v=<timestamp>`): works for the browser cache
- *   too, but every distinct URL is a separate entry in Cloudflare's edge cache,
- *   so a batch run would fill the CDN with one-off keys and always hit R2.
- *   `no-store` only affects the browser cache and leaves the CDN alone.
- * - `img.crossOrigin = "anonymous"` + canvas: not needed, the code already
- *   fetches the bytes and decodes them from a same-origin blob URL, so the
- *   canvas is never tainted; the problem is only the fetch itself.
+ * - Add a CORS policy on the bucket allowing the admin origins: works, but
+ *   preview hosts change per branch (`<branch>.maneki-blog.pages.dev`), so it
+ *   would need a wildcard or an update per preview, and it is an infra change
+ *   outside the repo.
+ * - Keep the cross-origin fetch and only bypass the cache (first version of
+ *   this PR): the failure on the preview shows that isn't enough.
+ *
+ * Falls back to `photo.url` when a row has no `r2_key`.
+ */
+export function originalUrl(photo: { url: string; r2_key?: string }): string {
+  if (!photo.r2_key) return photo.url;
+  return `/api/images/${photo.r2_key.split("/").map(encodeURIComponent).join("/")}`;
+}
+
+/**
+ * Download the original image for regeneration.
+ *
+ * Uses `cache: "no-store"`: originals are served with a 1-year immutable cache
+ * header, and the admin only needs each one once here, so there's no reason
+ * to read a cached copy or write these large files (up to 2400px) into the
+ * browser cache. `cache: "reload"` was rejected because it writes every
+ * original back into the cache.
  */
 export async function fetchOriginal(url: string, fetchImpl: typeof fetch = fetch): Promise<Blob> {
   let res: Response;
@@ -75,8 +86,9 @@ export async function fetchOriginal(url: string, fetchImpl: typeof fetch = fetch
     res = await fetchImpl(url, { cache: "no-store" });
   } catch (err) {
     // fetch only rejects for network-level failures: offline, DNS, or a CORS
-    // check that failed. Browsers hide which one on purpose.
-    throw new ThumbnailRegenError("download", `network error (${errorText(err)}), possibly CORS`);
+    // check that failed (only possible for the photo.url fallback). Browsers
+    // hide which one on purpose.
+    throw new ThumbnailRegenError("download", `network error (${errorText(err)})`);
   }
   if (!res.ok) {
     throw new ThumbnailRegenError("download", `HTTP ${res.status}${await serverDetail(res)}`, res.status);
@@ -85,11 +97,14 @@ export async function fetchOriginal(url: string, fetchImpl: typeof fetch = fetch
 }
 
 /** Regenerate the thumbnail of one photo and return the new thumbnail URL. */
-export async function regenerateThumbnail(photo: { id: number; url: string }, deps: RegenDeps): Promise<string> {
+export async function regenerateThumbnail(
+  photo: { id: number; url: string; r2_key?: string },
+  deps: RegenDeps,
+): Promise<string> {
   const fetchImpl = deps.fetch ?? fetch;
   const encode = deps.encode ?? generateThumbnail;
 
-  const blob = await fetchOriginal(photo.url, fetchImpl);
+  const blob = await fetchOriginal(originalUrl(photo), fetchImpl);
 
   let thumb: File;
   try {
@@ -113,6 +128,22 @@ export async function regenerateThumbnail(photo: { id: number; url: string }, de
 export function describeRegenFailure(photoId: number, err: unknown): string {
   if (err instanceof ThumbnailRegenError) return `#${photoId}: ${err.step} failed: ${err.message}`;
   return `#${photoId}: ${errorText(err)}`;
+}
+
+/**
+ * One short summary for a batch: failures with the same reason are grouped, so
+ * 19 identical network errors read as one line with the photo ids instead of
+ * filling the screen (as they did on the first preview test).
+ */
+export function summarizeRegenFailures(failures: { photoId: number; error: unknown }[]): string {
+  const byReason = new Map<string, number[]>();
+  for (const { photoId, error } of failures) {
+    const reason = error instanceof ThumbnailRegenError ? `${error.step} failed: ${error.message}` : errorText(error);
+    const ids = byReason.get(reason) ?? [];
+    ids.push(photoId);
+    byReason.set(reason, ids);
+  }
+  return [...byReason].map(([reason, ids]) => `${reason} (${ids.map((id) => `#${id}`).join(", ")})`).join("; ");
 }
 
 /** Run a same-origin API call and turn both network and HTTP errors into a ThumbnailRegenError. */
