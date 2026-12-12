@@ -26,6 +26,8 @@ export default defineConfig(({ command }) => ({
     port: 5175,
   },
   resolve: command === "serve" ? { alias: devAliases } : {},
+  // Pre-bundling breaks @jsquash/webp's relative .wasm URL in dev.
+  optimizeDeps: { exclude: ["@jsquash/webp"] },
   appType: "spa",
   plugins: [
     // Serve admin HTML files before SPA fallback rewrites them to index.html

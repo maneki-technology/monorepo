@@ -47,9 +47,8 @@ export async function optimizeImage(file: File): Promise<File> {
 }
 
 /**
- * Make a gallery thumbnail: at most THUMB_WIDTH wide, WebP (JPEG where the browser
- * can't encode WebP, e.g. Safari). Small originals are re-encoded too, because a
- * thumbnail is only useful if it's light.
+ * Make a gallery thumbnail: at most THUMB_WIDTH wide, WebP (see lib/image-encode.ts).
+ * Small originals are re-encoded too, because a thumbnail is only useful if it's light.
  */
 export async function generateThumbnail(file: File): Promise<File> {
   return resizeAndEncode(file, THUMB_WIDTH, THUMB_QUALITY);
