@@ -1,13 +1,6 @@
 /**
- * Regenerate one photo's thumbnail from its original: download → encode →
- * upload → save. Shared by the gallery's "Regenerate Thumbnails" batch action
- * and the photo modal's "Regen Thumb" button.
- *
- * Every step that can fail throws a `ThumbnailRegenError` naming the step and
- * the reason (HTTP status, server message or network error), so the UI can say
- * which photo failed and why. Before this module existed, both callers skipped
- * non-2xx responses silently and only network errors produced a (reason-less)
- * message.
+ * Regenerate a photo's thumbnail from its original (download → encode → upload → save).
+ * Each failed step throws a ThumbnailRegenError with the reason.
  */
 
 import { generateThumbnail } from "./gallery-utils.js";
@@ -26,10 +19,7 @@ export class ThumbnailRegenError extends Error {
   }
 }
 
-/**
- * The parts of a response we read. Lets `save` return either a plain fetch
- * Response or the typed Hono RPC client's response.
- */
+/** Satisfied by both fetch's Response and the Hono RPC client's response. */
 export type ApiResponse = Pick<Response, "ok" | "status" | "text">;
 
 export interface RegenDeps {
@@ -37,57 +27,26 @@ export interface RegenDeps {
   fetch?: typeof fetch;
   /** Defaults to generateThumbnail (canvas based, browser only). Injected in tests. */
   encode?: (file: File) => Promise<File>;
-  /** Persist the new thumbnail URL on the photo. Must resolve to the API response. */
+  /** Persist the new thumbnail URL on the photo. */
   save: (photoId: number, thumbnailUrl: string) => Promise<ApiResponse>;
 }
 
-/** Longest server error text we put in a message. Keeps the toast readable. */
+/** Longest server error text kept in a message. */
 const MAX_DETAIL = 120;
 
-/**
- * Same-origin URL for a photo's original, served by `GET /api/images/:prefix/:name`
- * straight from the R2 binding.
- *
- * Why: `photo.url` points at the R2 custom domain (blog-images.maneki.tech), so
- * fetching it from the admin is a cross-origin request that only works if the
- * bucket's CORS policy allows the admin's origin. On the PR preview
- * (*.pages.dev, Safari on iPhone) every photo failed with "Load failed" even
- * with the browser cache bypassed, so the cross-origin request itself is being
- * refused. Going through our own API removes CORS from the path entirely, for
- * production and for every preview host.
- *
- * Alternatives considered and rejected:
- * - Add a CORS policy on the bucket allowing the admin origins: works, but
- *   preview hosts change per branch (`<branch>.maneki-blog.pages.dev`), so it
- *   would need a wildcard or an update per preview, and it is an infra change
- *   outside the repo.
- * - Keep the cross-origin fetch and only bypass the cache (first version of
- *   this PR): the failure on the preview shows that isn't enough.
- *
- * Falls back to `photo.url` when a row has no `r2_key`.
- */
+/** Same-origin URL for a photo's original (avoids CORS); falls back to `photo.url` without an `r2_key`. */
 export function originalUrl(photo: { url: string; r2_key?: string }): string {
   if (!photo.r2_key) return photo.url;
   return `/api/images/${photo.r2_key.split("/").map(encodeURIComponent).join("/")}`;
 }
 
-/**
- * Download the original image for regeneration.
- *
- * Uses `cache: "no-store"`: originals are served with a 1-year immutable cache
- * header, and the admin only needs each one once here, so there's no reason
- * to read a cached copy or write these large files (up to 2400px) into the
- * browser cache. `cache: "reload"` was rejected because it writes every
- * original back into the cache.
- */
+/** Download an original without touching the browser cache (it's read once, and can be large). */
 export async function fetchOriginal(url: string, fetchImpl: typeof fetch = fetch): Promise<Blob> {
   let res: Response;
   try {
     res = await fetchImpl(url, { cache: "no-store" });
   } catch (err) {
-    // fetch only rejects for network-level failures: offline, DNS, or a CORS
-    // check that failed (only possible for the photo.url fallback). Browsers
-    // hide which one on purpose.
+    // fetch rejects only on network-level failures; browsers don't say which.
     throw new ThumbnailRegenError("download", `network error (${errorText(err)})`);
   }
   if (!res.ok) {
@@ -130,11 +89,7 @@ export function describeRegenFailure(photoId: number, err: unknown): string {
   return `#${photoId}: ${errorText(err)}`;
 }
 
-/**
- * One short summary for a batch: failures with the same reason are grouped, so
- * 19 identical network errors read as one line with the photo ids instead of
- * filling the screen (as they did on the first preview test).
- */
+/** Batch summary with failures grouped by reason, e.g. "download failed: HTTP 403 (#9, #10)". */
 export function summarizeRegenFailures(failures: { photoId: number; error: unknown }[]): string {
   const byReason = new Map<string, number[]>();
   for (const { photoId, error } of failures) {
