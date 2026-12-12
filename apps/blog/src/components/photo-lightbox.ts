@@ -217,7 +217,9 @@ class PhotoLightbox extends HTMLElement {
   private _container!: HTMLElement;
   private _pointerStartX = 0;
   private _pointerActive = false;
-  private _prevOverflow = "";
+  private _prevHtmlOverflow = "";
+  private _savedScrollY = 0;
+  private _scrollLocked = false;
   private _previouslyFocused: Element | null = null;
 
   private _boundKeyHandler = this._onKeyDown.bind(this);
@@ -271,8 +273,7 @@ class PhotoLightbox extends HTMLElement {
     this._exifOpen = false;
     this._exifPanel.classList.remove("open");
     this.setAttribute("open", "");
-    this._prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    this._lockScroll();
     document.addEventListener("keydown", this._boundKeyHandler);
     document.addEventListener("keydown", this._boundTrapFocus);
     this._show(false);
@@ -284,16 +285,42 @@ class PhotoLightbox extends HTMLElement {
     this.removeAttribute("open");
     this._img.removeAttribute("src");
     this._img.classList.add("fade");
-    document.body.style.overflow = this._prevOverflow;
+    this._unlockScroll(true);
     document.removeEventListener("keydown", this._boundKeyHandler);
     document.removeEventListener("keydown", this._boundTrapFocus);
     const url = new URL(window.location.href);
     url.searchParams.delete("photo");
     history.replaceState(null, "", url.pathname + url.search);
     if (this._previouslyFocused instanceof HTMLElement) {
-      this._previouslyFocused.focus();
+      this._previouslyFocused.focus({ preventScroll: true });
     }
     this._previouslyFocused = null;
+  }
+
+  disconnectedCallback(): void {
+    // The router can remove the page (e.g. Back while open) without close() being called.
+    this._unlockScroll(false);
+    document.removeEventListener("keydown", this._boundKeyHandler);
+    document.removeEventListener("keydown", this._boundTrapFocus);
+  }
+
+  // Lock on <html>, not <body>: index.html gives html/body `height: 100%` and
+  // `overflow-x: clip`, so `overflow: hidden` on <body> shrinks the page to one screen.
+  private _lockScroll(): void {
+    if (this._scrollLocked) return;
+    this._scrollLocked = true;
+    this._savedScrollY = window.scrollY;
+    this._prevHtmlOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+  }
+
+  private _unlockScroll(restorePosition: boolean): void {
+    if (!this._scrollLocked) return;
+    this._scrollLocked = false;
+    document.documentElement.style.overflow = this._prevHtmlOverflow;
+    if (restorePosition && window.scrollY !== this._savedScrollY) {
+      window.scrollTo({ top: this._savedScrollY, behavior: "instant" });
+    }
   }
 
   private _navigate(dir: number): void {
