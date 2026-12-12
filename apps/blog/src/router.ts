@@ -30,8 +30,7 @@ export interface Route {
    * Above-the-fold images (usually the LCP image). The prerender step emits
    * `<link rel="preload" as="image" fetchpriority="high">` for each, because images
    * inside a ui-image shadow root are invisible to the browser's preload scanner.
-   * Give `srcset`/`sizes` when the <img> has them: they become imagesrcset/imagesizes,
-   * so the preload fetches the same file the <img> will pick, not a second one.
+   * Pass the <img>'s `srcset`/`sizes` too, so the preload picks the same file.
    */
   preloadImages?: () => Array<string | PreloadImage>;
   /** Lazy loader — returns the full route with render/setup. Called once, then cached. */

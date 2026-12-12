@@ -198,10 +198,7 @@ class PhotoGrid extends HTMLElement {
       }
 
       const uiImage = document.createElement("ui-image");
-      // 400px + 800px thumbnails: desktop tiles (about 250-340 CSS px) get the 400px
-      // file; phones (one full-width column) and high-DPI screens still get 800px.
-      // Thumbnails made before the 400px variant existed have no srcset and load as before.
-      // Set before src, so the inner <img> already knows its candidates when it starts loading.
+      // Set before src so the <img> knows its candidates when it starts loading.
       const srcset = photo.thumbnailUrl ? thumbSrcset(photo.thumbnailUrl, photo.width) : "";
       if (srcset) {
         uiImage.setAttribute("srcset", srcset);

@@ -143,9 +143,7 @@ async function prerender(): Promise<void> {
 
       // Preload above-the-fold images (e.g. the LCP image). They render inside the
       // ui-image shadow root, which the browser's preload scanner can't see.
-      // With srcset/sizes the browser fetches the candidate imagesrcset picks, the same
-      // one the <img> picks, instead of the `href` (800px) file. Browsers that ignore
-      // imagesrcset fall back to href.
+      // Browsers without imagesrcset support fall back to href.
       const attr = (v: string) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
       const seen = new Set<string>();
       const imgPreloads = (route.preloadImages?.() ?? [])

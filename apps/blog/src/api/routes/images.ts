@@ -39,10 +39,7 @@ export const images = new Hono<Env>()
     const filename = `${stamp}-${file.name.replace(/[^\w.-]/g, "_")}`;
     const baseUrl = c.env.IMAGES_BASE_URL || "/api/images";
 
-    // Thumbnails may come with a 400px sibling in `file_small`. Both go up in this one
-    // request so they share a stem (the 400px URL is derived from the 800px one).
-    // Alternative rejected: two separate uploads and a client-chosen key, which would
-    // let a client overwrite any object under thumb/ and leave pairs half-written.
+    // Optional 400px sibling; same request so both share the server-chosen stem.
     if (prefix === "thumb" && body.file_small !== undefined) {
       const smallFile = body.file_small;
       if (smallFile instanceof File && !ALLOWED_TYPES.has(smallFile.type)) {

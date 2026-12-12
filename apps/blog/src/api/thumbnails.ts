@@ -1,7 +1,4 @@
-/**
- * Storing and deleting gallery thumbnails in R2, including the 400px sibling.
- * Naming scheme and reasoning: src/lib/thumb-variants.ts.
- */
+/** Gallery thumbnails in R2, including the 400px sibling (see lib/thumb-variants.ts). */
 
 import { thumbVariantNames, smallThumbUrl } from "../lib/thumb-variants.js";
 
@@ -12,15 +9,9 @@ const PUT_OPTIONS = (type: string): R2PutOptions => ({
 const EXT_BY_TYPE: Record<string, string> = { "image/webp": "webp", "image/jpeg": "jpg" };
 
 /**
- * Store a thumbnail, and its 400px sibling when one is given.
- *
- * The pair is written only when both files exist and share a type we can name
- * (WebP or JPEG), because the 400px URL is derived from the 800px one by file name.
- * Otherwise the 800px file is stored under `fallbackName`, exactly as before this
- * change, and pages simply show it without a srcset.
- *
- * Both files are written before the URL is returned, so a URL ending in `-w800.*`
- * always has its `-w400.*` sibling in the bucket.
+ * Store a thumbnail, and its 400px sibling when both are WebP or both JPEG.
+ * Otherwise only the large file is stored, under `fallbackName`. Both objects are
+ * written before the URL is returned, so a `-w800.*` URL always has its sibling.
  */
 export async function putThumbnail(
   bucket: R2Bucket,

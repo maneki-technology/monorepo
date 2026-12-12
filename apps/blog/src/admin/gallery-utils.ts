@@ -56,17 +56,8 @@ export async function generateThumbnail(file: File): Promise<File> {
 }
 
 /**
- * The 800px thumbnail plus a 400px one for srcset (see lib/thumb-variants.ts).
- *
- * Both are resized from the original, not the 400px from the 800px thumbnail, so the
- * small file isn't a re-encode of an already lossy WebP. `small` is null when there
- * is no point storing it: the 800px step returned the original (SVG, GIF, or a file
- * that re-encoding wouldn't shrink), or the two came out in different formats, which
- * the server can't pair by name.
- *
- * Alternative rejected: decoding the original once and drawing both sizes from one
- * bitmap. It saves one decode per photo, but needs a second code path next to
- * resizeAndEncode for little gain in an admin-only action.
+ * The 800px thumbnail plus a 400px one, both resized from the original. `small` is
+ * null when the 800px step kept the original or the formats differ (can't be paired).
  */
 export async function generateThumbnailPair(file: File): Promise<{ thumb: File; small: File | null }> {
   const thumb = await generateThumbnail(file);

@@ -18,11 +18,7 @@ function formatDate(dateStr: string): string {
   });
 }
 
-/**
- * srcset/sizes attributes for a polaroid. The polaroid image is 400 CSS px on desktop
- * and 228 px on phones, so desktop at 1x and most phones load the 400px thumbnail
- * instead of the 800px one. Empty for thumbnails that have no 400px sibling yet.
- */
+/** srcset/sizes for a polaroid; empty when the thumbnail has no 400px sibling. */
 function polaroidSrcset(p: (typeof featuredPhotos)[number]): string {
   const srcset = p.thumbnailUrl ? thumbSrcset(p.thumbnailUrl, p.width) : "";
   return srcset ? `srcset="${srcset}" sizes="${POLAROID_THUMB_SIZES}"` : "";
