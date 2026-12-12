@@ -5,7 +5,7 @@
  */
 
 import { LitElement, html, css } from "lit";
-import { customElement, state } from "lit/decorators.js";
+import { customElement, query, state } from "lit/decorators.js";
 import "@maneki/ui-components/components/ui-button.js";
 import "@maneki/ui-components/components/ui-icon.js";
 import "@maneki/ui-components/components/ui-tooltip.js";
@@ -15,6 +15,7 @@ import { api } from "../lib/api.js";
 export class DeployFab extends LitElement {
   @state() private _status: "idle" | "building" | "deploying" | "success" | "failure" = "idle";
   @state() private _expanded = false;
+  @query("ui-tooltip") private _tooltip?: HTMLElement & { open: boolean };
   private _pollTimer: ReturnType<typeof setInterval> | null = null;
 
   connectedCallback() {
@@ -85,6 +86,11 @@ export class DeployFab extends LitElement {
 
   private get _loading(): boolean {
     return this._status === "building" || this._status === "deploying";
+  }
+
+  /** Inline status label is shown: while busy, and for 3s after the result. */
+  private get _labelVisible(): boolean {
+    return this._loading || this._status === "success" || this._status === "failure";
   }
 
   private get _icon(): string {
@@ -206,12 +212,16 @@ export class DeployFab extends LitElement {
     }
   `;
 
+  // On touch, the tap opens the tooltip before click; close it once the label shows the same text.
+  protected updated(): void {
+    if (this._labelVisible && this._tooltip?.open) this._tooltip.open = false;
+  }
+
   render() {
+    // ui-tooltip only reacts to hover/focus when trigger is "hover".
     return html`
-      <span class="label" ?data-visible=${this._loading || this._status === "success" || this._status === "failure"}
-        >${this._label}</span
-      >
-      <ui-tooltip text=${this._label} position="left">
+      <span class="label" ?data-visible=${this._labelVisible}>${this._label}</span>
+      <ui-tooltip text=${this._label} placement="left" trigger=${this._labelVisible ? "manual" : "hover"}>
         <ui-button
           class="fab-btn"
           action="secondary"
