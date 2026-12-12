@@ -67,6 +67,23 @@ export async function generateThumbnailPair(file: File): Promise<{ thumb: File; 
   return { thumb, small };
 }
 
+/** Pixel size of `file` as the browser shows it, EXIF rotation applied. 0×0 if it can't be decoded. */
+export function measureImage(file: Blob): Promise<{ width: number; height: number }> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve({ width: img.naturalWidth, height: img.naturalHeight });
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve({ width: 0, height: 0 });
+    };
+    img.src = url;
+  });
+}
+
 export function slugify(text: string): string {
   return text
     .toLowerCase()

@@ -5,7 +5,7 @@ import { generateThumbHash } from "../lib/thumbhash.js";
 import "../components/map-picker.js";
 import { api } from "../lib/api.js";
 import type { Photo, Album, Tag } from "./gallery-types.js";
-import { optimizeImage, generateThumbnailPair, slugify } from "./gallery-utils.js";
+import { optimizeImage, generateThumbnailPair, measureImage, slugify } from "./gallery-utils.js";
 import "@maneki/ui-components/components/ui-button.js";
 import "@maneki/ui-components/components/ui-icon.js";
 import "@maneki/ui-components/components/ui-input.js";
@@ -828,8 +828,6 @@ export class GalleryUploadWizard extends LitElement {
     this._uploadStatuses = this._uploadStatuses.map((s, j) => (j === i ? "uploading" : s));
 
     let exif: Record<string, unknown> = {};
-    let width = 0;
-    let height = 0;
     try {
       const buffer = await file.arrayBuffer();
       const tags = ExifReader.load(buffer, { expanded: true });
@@ -843,10 +841,6 @@ export class GalleryUploadWizard extends LitElement {
         if (tags.exif.ISOSpeedRatings) exif.ISO = tags.exif.ISOSpeedRatings.description;
         if (tags.exif.DateTimeOriginal) exif.DateTimeOriginal = tags.exif.DateTimeOriginal.description;
       }
-      if (tags.file) {
-        if (tags.file["Image Width"]) width = Number(tags.file["Image Width"].value);
-        if (tags.file["Image Height"]) height = Number(tags.file["Image Height"].value);
-      }
     } catch {
       this._dispatchWarning("Could not read EXIF data \u2014 metadata will be missing");
     }
@@ -859,6 +853,7 @@ export class GalleryUploadWizard extends LitElement {
     }
 
     const optimized = await optimizeImage(file);
+    const { width, height } = await measureImage(optimized);
 
     const formData = new FormData();
     formData.append("file", optimized);

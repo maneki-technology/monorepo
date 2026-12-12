@@ -6,7 +6,7 @@ import "../components/loading-bounce.js";
 import { loadAdminState, saveThemeToBackend, setGalleryTab } from "./theme.js";
 import { api } from "../lib/api.js";
 import type { Photo, Album, Tag } from "./gallery-types.js";
-import { generateThumbnailPair, optimizeImage } from "./gallery-utils.js";
+import { generateThumbnailPair, measureImage, optimizeImage } from "./gallery-utils.js";
 import "./gallery-upload-wizard.js";
 import "./gallery-photo-modal.js";
 import "./gallery-album-modal.js";
@@ -677,12 +677,7 @@ export class AdminGallery extends LitElement {
       try {
         const optimized = await optimizeImage(file);
         const { thumb, small } = await generateThumbnailPair(file);
-        const dims = await new Promise<{ width: number; height: number }>((resolve) => {
-          const img = new Image();
-          img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight });
-          img.onerror = () => resolve({ width: 0, height: 0 });
-          img.src = URL.createObjectURL(optimized);
-        });
+        const dims = await measureImage(optimized);
         const formData = new FormData();
         formData.append("file", optimized);
         formData.append("thumbnail", thumb);
