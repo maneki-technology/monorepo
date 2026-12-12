@@ -607,13 +607,6 @@ export class GalleryPhotoModal extends LitElement {
     input.click();
   }
 
-  /**
-   * "Regen Thumb" for one photo. Uses the same helper as the gallery's batch
-   * action (original downloaded through our own API, every failed step throws
-   * a reason) and shows the reason in the modal's error alert. Before,
-   * a failed download or upload returned silently and a network error was an
-   * uncaught promise rejection, so the button just stopped spinning.
-   */
   private async _regenerateSingleThumbnail(photo: Photo) {
     this._regeneratingThumbs = true;
     this._saveError = "";

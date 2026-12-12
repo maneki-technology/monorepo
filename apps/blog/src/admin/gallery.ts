@@ -270,12 +270,7 @@ export class AdminGallery extends LitElement {
 
   private _toastTimer?: ReturnType<typeof setTimeout>;
 
-  /**
-   * Show a toast. `persist` keeps it until dismissed: used for the thumbnail
-   * failure summary, which lists photo ids and reasons that take longer than
-   * 5 seconds to read. Each call also cancels the previous auto-hide timer, so
-   * an older toast's timer can no longer hide a newer message early.
-   */
+  /** `persist` keeps the toast until dismissed instead of hiding it after 5 seconds. */
   private _showToast(message: string, status: "error" | "warning" | "success" = "error", persist = false) {
     clearTimeout(this._toastTimer);
     this._toastMessage = message;
@@ -325,22 +320,7 @@ export class AdminGallery extends LitElement {
     }
   }
 
-  /**
-   * Regenerate every photo's thumbnail from its original.
-   *
-   * Changed: the per-photo work lives in thumbnail-regen.ts, which downloads the
-   * original through our own API (same origin, so no CORS) and throws a reason
-   * for every failed step.
-   * Here we keep going after a failure (as before) and, at the end, show one
-   * summary that groups failures by reason with the photo ids, and stays until
-   * dismissed.
-   * Before, HTTP errors were skipped with no message, the thumbnail save (PUT)
-   * was not checked at all, and network errors showed a toast without a reason
-   * that the next photo's toast could replace.
-   *
-   * Rejected: one toast per failure (they overwrite each other during a batch)
-   * and stopping at the first failure (one bad original would block all others).
-   */
+  /** Regenerate all thumbnails; failures don't stop the batch and are summarized at the end. */
   private async _regenerateThumbnails() {
     this._regeneratingThumbs = true;
     const failures: { photoId: number; error: unknown }[] = [];
