@@ -266,13 +266,15 @@ export class DeployFab extends LitElement {
           action="secondary"
           size="l"
           icon="icon-only"
-          status=${this._loading
-            ? "loading"
-            : this._status === "success"
-              ? "success"
-              : this._status === "failure"
-                ? "error"
-                : ""}
+          status=${
+            this._loading
+              ? "loading"
+              : this._status === "success"
+                ? "success"
+                : this._status === "failure"
+                  ? "error"
+                  : ""
+          }
           aria-label=${this._label}
           @click=${() => this._triggerDeploy()}
         >
