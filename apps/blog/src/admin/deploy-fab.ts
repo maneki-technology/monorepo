@@ -5,7 +5,7 @@
  */
 
 import { LitElement, html, css } from "lit";
-import { customElement, state } from "lit/decorators.js";
+import { customElement, query, state } from "lit/decorators.js";
 import "@maneki/ui-components/components/ui-button.js";
 import "@maneki/ui-components/components/ui-icon.js";
 import "@maneki/ui-components/components/ui-tooltip.js";
@@ -15,6 +15,9 @@ import { api } from "../lib/api.js";
 export class DeployFab extends LitElement {
   @state() private _status: "idle" | "building" | "deploying" | "success" | "failure" = "idle";
   @state() private _expanded = false;
+  // Typed structurally instead of importing UiTooltip: the deep import path
+  // resolves to dist/ in builds and to src/ in dev, and only `open` is needed.
+  @query("ui-tooltip") private _tooltip?: HTMLElement & { open: boolean };
   private _pollTimer: ReturnType<typeof setInterval> | null = null;
 
   connectedCallback() {
@@ -85,6 +88,20 @@ export class DeployFab extends LitElement {
 
   private get _loading(): boolean {
     return this._status === "building" || this._status === "deploying";
+  }
+
+  /**
+   * True whenever the inline `.label` pill next to the button is visible
+   * (busy, or showing the success/failure result for 3s).
+   *
+   * Why: the label and the hover tooltip render the same `_label` text. On
+   * desktop the tooltip only shows while the pointer is over the button, but on
+   * touch devices (iOS Safari) a tap fires emulated mouseenter + focusin, and no
+   * mouseleave/focusout follows until the user taps elsewhere. The tooltip then
+   * stays open for the whole deploy and the status text appears twice.
+   */
+  private get _labelVisible(): boolean {
+    return this._loading || this._status === "success" || this._status === "failure";
   }
 
   private get _icon(): string {
@@ -206,18 +223,56 @@ export class DeployFab extends LitElement {
     }
   `;
 
+  /**
+   * Close the tooltip as soon as the inline label takes over.
+   *
+   * What: when `_labelVisible` is true and the tooltip is still open, close it.
+   * Why: the tap that starts a deploy has already opened the tooltip (iOS fires
+   * mouseenter/focusin before click), so switching `trigger` in render() alone
+   * would only stop it from opening again; this closes the copy already shown.
+   * Setting the `open` property (not removing the attribute) lets ui-tooltip
+   * also drop its aria-describedby link from the button.
+   */
+  protected updated(): void {
+    if (this._labelVisible && this._tooltip?.open) this._tooltip.open = false;
+  }
+
   render() {
+    // What: while the inline label is visible, put the tooltip in a non-hover
+    // trigger mode ("manual"; ui-tooltip only reacts to the value "hover") so
+    // a tap, hover or focus can't reopen it. In idle it goes back to "hover",
+    // so desktop users still get the "Deploy" hint.
+    //
+    // Alternatives considered and rejected:
+    // - Rendering <ui-tooltip> only when idle: switching between two template
+    //   shapes makes Lit recreate <ui-button> on each status change, so the
+    //   button loses keyboard focus right after a deploy starts.
+    // - Binding text="" while busy: ui-tooltip would still open an empty dark
+    //   pill (the panel keeps its padding).
+    // - Ignoring touch in ui-tooltip itself (pointerType check): the right
+    //   long-term fix for every tooltip, but it changes a shared design-system
+    //   component and its tests for a bug seen only here.
+    // - Dropping the inline label and keeping only the tooltip: the label is
+    //   the only status feedback on touch, where hover never happens.
+    //
+    // Also fixed: the attribute was `position="left"`, but ui-tooltip reads
+    // `placement` (and defaults to "top"), which is why the second copy showed
+    // above the button instead of beside it.
     return html`
-      <span class="label" ?data-visible=${this._loading || this._status === "success" || this._status === "failure"}
-        >${this._label}</span
-      >
-      <ui-tooltip text=${this._label} position="left">
+      <span class="label" ?data-visible=${this._labelVisible}>${this._label}</span>
+      <ui-tooltip text=${this._label} placement="left" trigger=${this._labelVisible ? "manual" : "hover"}>
         <ui-button
           class="fab-btn"
           action="secondary"
           size="l"
           icon="icon-only"
-          status=${this._loading ? "loading" : this._status === "success" ? "success" : this._status === "failure" ? "error" : ""}
+          status=${this._loading
+            ? "loading"
+            : this._status === "success"
+              ? "success"
+              : this._status === "failure"
+                ? "error"
+                : ""}
           aria-label=${this._label}
           @click=${() => this._triggerDeploy()}
         >
