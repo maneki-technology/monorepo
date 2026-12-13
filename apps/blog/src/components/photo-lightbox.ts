@@ -491,12 +491,17 @@ class PhotoLightbox extends HTMLElement {
   private _preloadAdjacent(): void {
     const len = this._photos.length;
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    for (const offset of [-1, 1]) {
-      const adj = this._photos[(this._index + offset + len) % len];
+    const seen = new Set([this._index]);
+    // Thumbnails: previous, next and two more ahead. Originals: previous and next only.
+    for (const offset of [-1, 1, 2, 3]) {
+      const i = (((this._index + offset) % len) + len) % len;
+      if (seen.has(i)) continue;
+      seen.add(i);
+      const adj = this._photos[i];
       if (!adj) continue;
       const preview = this._previewUrl(adj);
       if (preview) new Image().src = preview;
-      if (!connection?.saveData) new Image().src = adj.url;
+      if (Math.abs(offset) === 1 && !connection?.saveData) new Image().src = adj.url;
     }
   }
 
