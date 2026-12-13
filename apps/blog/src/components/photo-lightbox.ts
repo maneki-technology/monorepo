@@ -1,5 +1,6 @@
 import type { Photo } from "./photo-types.js";
 import { thumbHashBase64ToDataURL } from "../lib/thumbhash.js";
+import { formatAperture, formatCamera, formatExifDate, formatShutter } from "../lib/exif-format.js";
 
 const styles = new CSSStyleSheet();
 styles.replaceSync(/*css*/ `
@@ -25,12 +26,22 @@ styles.replaceSync(/*css*/ `
   }
 
   .container {
+    --panel-space: 0px;
+    --caption-space: 0px;
     position: relative;
     width: 100%;
     height: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
+    box-sizing: border-box;
+    padding-right: var(--panel-space);
+    padding-bottom: var(--caption-space);
+    transition: padding 0.25s ease;
+  }
+
+  .container.has-caption {
+    --caption-space: 40px;
   }
 
   .image-wrapper {
@@ -42,7 +53,7 @@ styles.replaceSync(/*css*/ `
   /* Both layers fill the same box, sized from --ar (width / height). */
   .image-wrapper img {
     grid-area: 1 / 1;
-    width: min(96vw, calc(96vh * var(--ar, 1.5)));
+    width: min(calc(96vw - var(--panel-space)), calc((96vh - var(--caption-space)) * var(--ar, 1.5)));
     height: auto;
     aspect-ratio: var(--ar, 1.5);
     object-fit: contain;
@@ -65,9 +76,30 @@ styles.replaceSync(/*css*/ `
     transition: opacity 0.2s ease;
   }
 
+  .caption {
+    position: absolute;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    left: calc(50% - var(--panel-space) / 2);
+    transform: translateX(-50%);
+    max-width: calc(90vw - var(--panel-space));
+    margin: 0;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 13px;
+    font-family: var(--fd-font-family, sans-serif);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .caption:empty {
+    display: none;
+  }
+
   .status {
     position: absolute;
-    bottom: var(--fd-space-4, 16px);
+    bottom: calc(var(--caption-space) + var(--fd-space-4, 16px));
     left: 50%;
     transform: translateX(-50%);
     display: flex;
@@ -90,7 +122,7 @@ styles.replaceSync(/*css*/ `
 
   .spinner {
     position: absolute;
-    bottom: var(--fd-space-4, 16px);
+    bottom: calc(var(--caption-space) + var(--fd-space-4, 16px));
     left: 50%;
     width: 20px;
     height: 20px;
@@ -214,7 +246,7 @@ styles.replaceSync(/*css*/ `
   }
 
   .nav-next {
-    right: var(--fd-space-4, 16px);
+    right: calc(var(--panel-space) + var(--fd-space-4, 16px));
   }
 
   .exif-panel {
@@ -222,10 +254,10 @@ styles.replaceSync(/*css*/ `
     top: 0;
     right: 0;
     bottom: 0;
-    width: 300px;
-    background: rgba(0, 0, 0, 0.85);
+    width: 320px;
+    background: #111;
     color: #fff;
-    padding: var(--fd-space-6, 24px);
+    padding: 64px var(--fd-space-6, 24px) var(--fd-space-6, 24px);
     font-family: var(--fd-font-family, sans-serif);
     transform: translateX(100%);
     transition: transform 0.25s ease;
@@ -236,6 +268,48 @@ styles.replaceSync(/*css*/ `
 
   .exif-panel.open {
     transform: translateX(0);
+  }
+
+  /* Desktop: the photo moves aside instead of being covered. */
+  .container.exif-open {
+    --panel-space: 320px;
+  }
+
+  /* Phone: the panel is a sheet from the bottom. */
+  @media (max-width: 640px) {
+    .container.exif-open {
+      --panel-space: 0px;
+    }
+
+    .exif-panel {
+      top: auto;
+      left: 0;
+      width: auto;
+      max-height: 60vh;
+      padding: 28px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+      border-radius: 16px 16px 0 0;
+      transform: translateY(100%);
+    }
+
+    .exif-panel::before {
+      content: "";
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      width: 36px;
+      height: 4px;
+      margin-left: -18px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    .exif-panel.open {
+      transform: translateY(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .container, .exif-panel { transition: none; }
   }
 
   .exif-title {
@@ -282,6 +356,7 @@ class PhotoLightbox extends HTMLElement {
   private _counter!: HTMLElement;
   private _exifPanel!: HTMLElement;
   private _container!: HTMLElement;
+  private _caption!: HTMLElement;
   private _pointerStartX = 0;
   private _pointerActive = false;
   private _prevHtmlOverflow = "";
@@ -311,6 +386,7 @@ class PhotoLightbox extends HTMLElement {
           <img class="preview" alt="" aria-hidden="true" />
           <img class="full" alt="" />
         </div>
+        <p class="caption" aria-hidden="true"></p>
         <div class="spinner" aria-hidden="true"></div>
         <p class="status" role="status"></p>
         <button class="nav-btn nav-next" aria-label="Next photo"><svg viewBox="0 0 24 24"><polyline points="9 6 15 12 9 18"/></svg></button>
@@ -324,6 +400,7 @@ class PhotoLightbox extends HTMLElement {
     this._counter = shadow.querySelector(".counter")!;
     this._exifPanel = shadow.querySelector(".exif-panel")!;
     this._container = shadow.querySelector(".container")!;
+    this._caption = shadow.querySelector(".caption")!;
 
     shadow.querySelector(".backdrop")!.addEventListener("click", () => this.close());
     shadow.querySelector(".info-btn")!.addEventListener("click", () => this._toggleExif());
@@ -344,6 +421,8 @@ class PhotoLightbox extends HTMLElement {
     this._index = index;
     this._exifOpen = false;
     this._exifPanel.classList.remove("open");
+    this._container.classList.remove("exif-open");
+    this.shadowRoot!.querySelector(".info-btn")?.classList.remove("active");
     this.setAttribute("open", "");
     this._lockScroll();
     document.addEventListener("keydown", this._boundKeyHandler);
@@ -513,14 +592,17 @@ class PhotoLightbox extends HTMLElement {
       ["Tags", photo.tags?.length ? photo.tags.join(", ") : null],
     ];
     const exifRows: [string, unknown][] = [
-      ["Camera", exif.Make && exif.Model ? `${exif.Make} ${exif.Model}` : exif.Make || exif.Model],
+      ["Camera", formatCamera(exif.Make, exif.Model)],
       ["Lens", exif.LensModel],
       ["Focal Length", exif.FocalLength],
-      ["Aperture", exif.FNumber != null ? `ƒ/${String(exif.FNumber).replace(/^f\//, "")}` : null],
-      ["Shutter Speed", exif.ExposureTime],
+      ["Aperture", formatAperture(exif.FNumber)],
+      ["Shutter Speed", formatShutter(exif.ExposureTime)],
       ["ISO", exif.ISO],
-      ["Date", exif.DateTimeOriginal],
+      ["Date", formatExifDate(exif.DateTimeOriginal)],
     ];
+
+    this._caption.textContent = photo.title || "";
+    this._container.classList.toggle("has-caption", Boolean(photo.title));
 
     const filteredInfo = infoRows.filter(([, v]) => v != null && v !== "");
     const filteredExif = exifRows.filter(([, v]) => v != null && v !== "");
@@ -580,6 +662,7 @@ class PhotoLightbox extends HTMLElement {
   private _toggleExif(): void {
     this._exifOpen = !this._exifOpen;
     this._exifPanel.classList.toggle("open", this._exifOpen);
+    this._container.classList.toggle("exif-open", this._exifOpen);
     this.shadowRoot!.querySelector(".info-btn")?.classList.toggle("active", this._exifOpen);
   }
 
