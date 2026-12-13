@@ -119,7 +119,7 @@ export const homeRoute: Route = {
     <section class="reveal">
       <div class="row items-center" style="justify-content:space-between;">
         <h2 class="heading-05">Featured projects</h2>
-        <a href="/portfolio" class="body-02 text-link arrow-link" style="text-decoration:none;">View my projects <span class="arrow-right">→</span></a>
+        <a href="/portfolio" class="body-02 text-link arrow-link" style="text-decoration:none;">View my portfolio <span class="arrow-right">→</span></a>
       </div>
       <div class="project-grid mt-3 reveal-stagger">
         ${pinnedProjects

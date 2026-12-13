@@ -23,7 +23,7 @@ export const postRoutes: Route[] = posts.map((post) => ({
         ${post.content}
       </div>
       <div style="border-top:1px solid var(--fd-border-minimal,#e4e4e7);padding-top:24px;margin-top:48px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
-        <a href="/blog" class="inline-link body-02">← <span class="link-text">Back to all posts</span></a>
+        <a href="/blog" class="inline-link body-02">← <span class="link-text">Back to blog</span></a>
       </div>
       <div style="margin-top:24px;padding:20px 0;text-align:center;">
         <p class="body-02" style="margin:0 0 8px;">Enjoyed this post? Get notified when I publish new ones.</p>

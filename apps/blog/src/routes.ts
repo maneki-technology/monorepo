@@ -20,7 +20,7 @@ export const routes: Route[] = [
   },
   {
     id: "blog",
-    meta: { title: "Blog", description: "Posts about fullstack development, design systems, and the web." },
+    meta: { title: "Blog", description: "Engineering notes and longer write-ups." },
     load: () => import("./pages/blog.js").then((m) => m.blogRoute),
   },
   {
