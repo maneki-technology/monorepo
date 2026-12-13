@@ -134,6 +134,10 @@ styles.replaceSync(/*css*/ `
     display: none;
   }
 
+  :host([dragging]) .caption {
+    opacity: 0;
+  }
+
   .status {
     position: absolute;
     bottom: calc(var(--caption-space) + var(--fd-space-4, 16px));
@@ -424,6 +428,7 @@ class PhotoLightbox extends HTMLElement {
   } | null = null;
   private _slideTimer = 0;
   private _closeTimer = 0;
+  private _sheetDrag: { y: number; time: number; onHandle: boolean; active: boolean } | null = null;
   private _queuedDir = 0;
   private _sliding = false;
   private _prevHtmlOverflow = "";
@@ -484,6 +489,27 @@ class PhotoLightbox extends HTMLElement {
     this._container.addEventListener("pointermove", this._boundPointerMove);
     this._container.addEventListener("pointerup", this._boundPointerUp);
     this._container.addEventListener("pointercancel", this._boundPointerCancel);
+
+    // Phone sheet: drag down to close. Touch events, so a pull at the top can stop the scroll.
+    const panel = this._exifPanel;
+    panel.addEventListener("touchstart", (e) => e.touches.length === 1 && this._sheetStart(e.touches[0].clientY), {
+      passive: true,
+    });
+    panel.addEventListener("touchmove", (e) => this._sheetMove(e.touches[0].clientY) && e.preventDefault(), {
+      passive: false,
+    });
+    panel.addEventListener("touchend", (e) => this._sheetEnd(e.changedTouches[0].clientY));
+    panel.addEventListener("touchcancel", () => this._sheetEnd(null));
+    panel.addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "mouse" || e.button !== 0 || !this._sheetStart(e.clientY)) return;
+      if (!this._sheetDrag?.onHandle) {
+        this._sheetDrag = null;
+        return;
+      }
+      panel.setPointerCapture(e.pointerId);
+    });
+    panel.addEventListener("pointermove", (e) => e.pointerType === "mouse" && this._sheetMove(e.clientY));
+    panel.addEventListener("pointerup", (e) => e.pointerType === "mouse" && this._sheetEnd(e.clientY));
   }
 
   open(index: number, photos: Photo[]): void {
@@ -492,6 +518,9 @@ class PhotoLightbox extends HTMLElement {
     this._index = index;
     this._exifOpen = false;
     this._exifPanel.classList.remove("open");
+    this._sheetDrag = null;
+    this._exifPanel.style.transition = "";
+    this._exifPanel.style.transform = "";
     this._container.classList.remove("exif-open");
     this.shadowRoot!.querySelector(".info-btn")?.classList.remove("active");
     this.removeAttribute("controls-hidden");
@@ -746,7 +775,8 @@ class PhotoLightbox extends HTMLElement {
   private _onKeyDown(e: KeyboardEvent): void {
     switch (e.key) {
       case "Escape":
-        this.close();
+        if (this._exifOpen) this._toggleExif();
+        else this.close();
         break;
       case "ArrowLeft":
         this._go(-1);
@@ -785,6 +815,52 @@ class PhotoLightbox extends HTMLElement {
     this._exifPanel.classList.toggle("open", this._exifOpen);
     this._container.classList.toggle("exif-open", this._exifOpen);
     this.shadowRoot!.querySelector(".info-btn")?.classList.toggle("active", this._exifOpen);
+  }
+
+  private _isSheet(): boolean {
+    return window.matchMedia("(max-width: 640px)").matches;
+  }
+
+  private _sheetStart(y: number): boolean {
+    this._sheetDrag = null;
+    if (!this._exifOpen || !this._isSheet()) return false;
+    const onHandle = y - this._exifPanel.getBoundingClientRect().top < 32;
+    if (!onHandle && this._exifPanel.scrollTop > 0) return false;
+    this._sheetDrag = { y, time: performance.now(), onHandle, active: false };
+    return true;
+  }
+
+  /** Returns true while the sheet follows the finger (the caller then blocks scrolling). */
+  private _sheetMove(y: number): boolean {
+    const drag = this._sheetDrag;
+    if (!drag) return false;
+    const dy = y - drag.y;
+    if (!drag.active) {
+      if (dy < -6 && !drag.onHandle) this._sheetDrag = null;
+      if (dy <= 6) return drag.onHandle || dy > 0;
+      drag.active = true;
+      this._exifPanel.style.transition = "none";
+    }
+    this._exifPanel.style.transform = `translateY(${Math.max(dy, 0)}px)`;
+    return true;
+  }
+
+  private _sheetEnd(y: number | null): void {
+    const drag = this._sheetDrag;
+    this._sheetDrag = null;
+    if (!drag?.active) return;
+    const panel = this._exifPanel;
+    const dy = y == null ? 0 : y - drag.y;
+    const dt = Math.max(performance.now() - drag.time, 1);
+    const dismiss = dy > 80 || dy / dt > 0.5;
+    let ms = dismiss ? Math.round(Math.min(250, Math.max(120, (panel.offsetHeight - dy) / Math.max(dy / dt, 1)))) : 200;
+    if (this._reducedMotion()) ms = 0;
+    panel.style.transition = ms ? `transform ${ms}ms ${SLIDE_EASE}` : "none";
+    panel.style.transform = "";
+    if (dismiss) this._toggleExif();
+    window.setTimeout(() => {
+      if (!this._sheetDrag) panel.style.transition = "";
+    }, ms);
   }
 
   private _onPointerDown(e: PointerEvent): void {
