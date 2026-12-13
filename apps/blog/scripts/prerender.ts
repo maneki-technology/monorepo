@@ -12,6 +12,7 @@ import { createServer } from "vite";
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { applyPageMeta } from "../src/lib/page-meta.js";
 
 if (typeof globalThis.CSSStyleSheet === "undefined") {
   Object.defineProperty(globalThis, "CSSStyleSheet", {
@@ -122,18 +123,11 @@ async function prerender(): Promise<void> {
       const pageUrl = route.id === "home" ? `${SITE_URL}/` : `${SITE_URL}/${route.id}`;
 
       // Inject content + meta into shell
-      let page = shell
-        .replace(/<main id="content">[\s\S]*?<\/main>/, `<main id="content" data-prerendered>${html}</main>`)
-        .replace(/<title>.*?<\/title>/, `<title>${pageTitle}</title>`)
-        .replace(/og:title" content="[^"]*"/, `og:title" content="${pageTitle}"`)
-        .replace(/og:url" content="[^"]*"/, `og:url" content="${pageUrl}"`)
-        .replace(/rel="canonical" href="[^"]*"/, `rel="canonical" href="${pageUrl}"`);
-
-      if (route.meta?.description) {
-        page = page
-          .replace(/og:description" content="[^"]*"/, `og:description" content="${route.meta.description}"`)
-          .replace(/name="description" content="[^"]*"/, `name="description" content="${route.meta.description}"`);
-      }
+      let page = shell.replace(
+        /<main id="content">[\s\S]*?<\/main>/,
+        () => `<main id="content" data-prerendered>${html}</main>`,
+      );
+      page = applyPageMeta(page, { title: pageTitle, url: pageUrl, description: route.meta?.description });
 
       // Preload above-the-fold images (e.g. the LCP image). They render inside the
       // ui-image shadow root, which the browser's preload scanner can't see.
