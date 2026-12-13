@@ -128,7 +128,9 @@ for (const [from, to] of [
     await page.locator(to === "home" ? ".site-name" : `nav a[data-route="${to}"]`).click();
     const clone = page.locator(".sig-clone");
     await expect(clone).toBeAttached();
-    const target = await page.locator(to === "home" ? ".hero-accent" : ".site-name").evaluate((el) => {
+    const target = await page.locator(to === "home" ? ".hero-accent" : ".site-name").evaluate(async (el) => {
+      // The header may still be easing into its new size; read the size it settles at.
+      await Promise.all(el.getAnimations().map((animation) => animation.finished));
       const style = getComputedStyle(el);
       const scale = new DOMMatrixReadOnly(style.transform).a;
       return { font: parseFloat(style.fontSize) * scale, stroke: parseFloat(style.webkitTextStrokeWidth) * scale };
