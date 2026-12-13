@@ -64,6 +64,8 @@ test.describe("photo lightbox gestures", () => {
 
     await page.keyboard.press("ArrowRight");
     await expect(counter).toHaveText(/^2 \//);
+    // Wake the arrows, which fade out when the mouse rests.
+    await page.mouse.move(5, 5);
     await page.locator("photo-lightbox .nav-next").click();
     await expect(counter).toHaveText(/^3 \//);
     await page.keyboard.press("ArrowLeft");
@@ -78,12 +80,17 @@ test.describe("photo lightbox gestures", () => {
     await expect(lightbox).not.toHaveAttribute("open", "");
   });
 
-  test("tapping the photo hides the buttons, tapping outside closes", async ({ page }) => {
+  test("clicking either half of the photo goes back or forward, clicking outside closes", async ({ page }) => {
     const lightbox = await openFirstPhoto(page);
-    const vp = page.viewportSize()!;
-    await page.mouse.click(vp.width / 2, vp.height / 2);
-    await expect(lightbox).toHaveAttribute("controls-hidden", "");
-    await page.mouse.click(vp.width / 2, vp.height / 2);
+    const counter = page.locator("photo-lightbox .counter");
+    const total = Number((await counter.textContent())?.split("/")[1]);
+    test.skip(!(total > 1), "needs at least two photos");
+
+    const box = (await page.locator("photo-lightbox .image-wrapper").boundingBox())!;
+    await page.mouse.click(box.x + box.width * 0.75, box.y + box.height / 2);
+    await expect(counter).toHaveText(/^2 \//);
+    await page.mouse.click(box.x + box.width * 0.25, box.y + box.height / 2);
+    await expect(counter).toHaveText(/^1 \//);
     await expect(lightbox).not.toHaveAttribute("controls-hidden", "");
 
     // Find a point on the black area beside the photo.
@@ -95,5 +102,30 @@ test.describe("photo lightbox gestures", () => {
     });
     await page.mouse.click(outside.x, outside.y);
     await expect(lightbox).not.toHaveAttribute("open", "");
+  });
+
+  test("the arrows fade out when the mouse rests and come back when it moves", async ({ page }) => {
+    const lightbox = await openFirstPhoto(page);
+    const next = page.locator("photo-lightbox .nav-next");
+    await page.mouse.move(5, 5);
+    await expect(next).toHaveCSS("opacity", "0.7");
+    await expect(lightbox).toHaveAttribute("idle", "", { timeout: 4000 });
+    await expect(next).toHaveCSS("opacity", "0");
+    await page.mouse.move(20, 20);
+    await expect(lightbox).not.toHaveAttribute("idle", "");
+    await expect(next).toHaveCSS("opacity", "0.7");
+  });
+
+  test.describe("on a touch screen", () => {
+    test.use({ hasTouch: true });
+
+    test("tapping the photo hides and shows the buttons", async ({ page }) => {
+      const lightbox = await openFirstPhoto(page);
+      const vp = page.viewportSize()!;
+      await page.touchscreen.tap(vp.width / 2, vp.height / 2);
+      await expect(lightbox).toHaveAttribute("controls-hidden", "");
+      await page.touchscreen.tap(vp.width / 2, vp.height / 2);
+      await expect(lightbox).not.toHaveAttribute("controls-hidden", "");
+    });
   });
 });
