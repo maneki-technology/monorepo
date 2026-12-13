@@ -628,7 +628,7 @@ class PhotoLightbox extends HTMLElement {
       id: e.pointerId,
       x: e.clientX,
       y: e.clientY,
-      time: e.timeStamp,
+      time: performance.now(),
       axis: "",
       onImage: path.some((el) => el instanceof HTMLImageElement),
     };
@@ -661,7 +661,7 @@ class PhotoLightbox extends HTMLElement {
     this._drag = null;
     const dx = e.clientX - drag.x;
     const dy = e.clientY - drag.y;
-    const dt = Math.max(e.timeStamp - drag.time, 1);
+    const dt = Math.max(performance.now() - drag.time, 1);
 
     if (!drag.axis) {
       if (dt < 500) this._onTap(drag.onImage);
