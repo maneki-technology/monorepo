@@ -135,6 +135,9 @@ export async function renderRoute(): Promise<void> {
       window.location.reload();
       return;
     }
+    // The prerendered markup is gone, so the next route must render instead of hydrating.
+    content.removeAttribute("data-prerendered");
+    content.dataset.hydrated = "true";
     content.innerHTML = renderNotFound();
     updateMeta(routeId, undefined);
     document.title = `${NOT_FOUND_TITLE} — ${SITE_TITLE}`;
