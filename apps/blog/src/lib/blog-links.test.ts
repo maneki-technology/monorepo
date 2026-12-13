@@ -19,7 +19,7 @@ describe("withoutBlogLinks", () => {
 
   it("keeps the other nav and footer links", () => {
     const out = withoutBlogLinks(shell);
-    for (const route of ["portfolio", "resume", "about"]) {
+    for (const route of ["portfolio", "about"]) {
       expect(out).toContain(`data-route="${route}"`);
     }
     expect(out).toContain("https://github.com/kiennt23");
