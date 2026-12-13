@@ -13,6 +13,7 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { applyPageMeta } from "../src/lib/page-meta.js";
+import { withoutBlogLinks } from "../src/lib/blog-links.js";
 
 if (typeof globalThis.CSSStyleSheet === "undefined") {
   Object.defineProperty(globalThis, "CSSStyleSheet", {
@@ -115,6 +116,10 @@ async function prerender(): Promise<void> {
     let shell = readFileSync(resolve(root, "dist/index.html"), "utf-8");
     shell = shell.replace("</body>", `${analyticsScripts}\n</body>`);
     shell = shell.replace("</head>", `${fontPreload}\n${fontFaceStyle}\n</head>`);
+
+    // No posts yet: hide Blog and RSS; /blog and feed.xml still work for direct links.
+    const { posts } = (await vite.ssrLoadModule("virtual:posts")) as { posts: unknown[] };
+    if (posts.length === 0) shell = withoutBlogLinks(shell);
     console.log(`Prerendering ${allRoutes.length} routes...`);
 
     for (const route of allRoutes) {

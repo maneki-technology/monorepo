@@ -19,8 +19,8 @@ test.describe("FLIP signature animation", () => {
   });
 
   test("forward: clone appears when navigating away from home", async ({ page }) => {
-    // Click Blog nav link
-    await page.click('nav a[data-route="blog"]');
+    // Click Portfolio nav link
+    await page.click('nav a[data-route="portfolio"]');
 
     // Clone should appear briefly during animation
     const clone = page.locator("strong.sig-clone");
@@ -28,7 +28,7 @@ test.describe("FLIP signature animation", () => {
   });
 
   test("forward: clone is removed after animation completes", async ({ page }) => {
-    await page.click('nav a[data-route="blog"]');
+    await page.click('nav a[data-route="portfolio"]');
 
     // Wait for animation to finish (400ms + buffer)
     await page.waitForTimeout(600);
@@ -38,7 +38,7 @@ test.describe("FLIP signature animation", () => {
   });
 
   test("forward: site-name becomes visible after animation", async ({ page }) => {
-    await page.click('nav a[data-route="blog"]');
+    await page.click('nav a[data-route="portfolio"]');
     await page.waitForTimeout(600);
 
     const siteName = page.locator(".site-name");
@@ -47,7 +47,7 @@ test.describe("FLIP signature animation", () => {
   });
 
   test("forward: data-page is cleared on non-home pages", async ({ page }) => {
-    await page.click('nav a[data-route="blog"]');
+    await page.click('nav a[data-route="portfolio"]');
     await page.waitForTimeout(600);
 
     const dataPage = await page.evaluate(() => document.documentElement.dataset.page);
@@ -56,7 +56,7 @@ test.describe("FLIP signature animation", () => {
 
   test("reverse: navigating back to home animates site-name to hero", async ({ page }) => {
     // Navigate away first
-    await page.click('nav a[data-route="blog"]');
+    await page.click('nav a[data-route="portfolio"]');
     await page.waitForTimeout(600);
 
     // Navigate back to home
@@ -68,7 +68,7 @@ test.describe("FLIP signature animation", () => {
   });
 
   test("reverse: hero is visible after returning to home", async ({ page }) => {
-    await page.click('nav a[data-route="blog"]');
+    await page.click('nav a[data-route="portfolio"]');
     await page.waitForTimeout(600);
 
     await page.click(".site-name");
@@ -79,7 +79,7 @@ test.describe("FLIP signature animation", () => {
   });
 
   test("reverse: site-name is hidden again on home", async ({ page }) => {
-    await page.click('nav a[data-route="blog"]');
+    await page.click('nav a[data-route="portfolio"]');
     await page.waitForTimeout(600);
 
     await page.click(".site-name");
@@ -90,7 +90,7 @@ test.describe("FLIP signature animation", () => {
   });
 
   test("reverse: SVG underline re-triggers draw animation", async ({ page }) => {
-    await page.click('nav a[data-route="blog"]');
+    await page.click('nav a[data-route="portfolio"]');
     await page.waitForTimeout(600);
 
     await page.click(".site-name");
@@ -128,7 +128,7 @@ test.describe("FLIP signature animation", () => {
     await page.goto("/");
     await page.waitForLoadState("networkidle");
 
-    await page.click('nav a[data-route="blog"]');
+    await page.click('nav a[data-route="portfolio"]');
     await page.waitForTimeout(100);
 
     // No clone should appear
@@ -157,7 +157,7 @@ test.describe("FLIP signature animation", () => {
       observer.observe(document.body, { childList: true });
     });
 
-    await page.click('nav a[data-route="blog"]');
+    await page.click('nav a[data-route="portfolio"]');
     await page.waitForTimeout(600);
 
     const cloneFont = await page.evaluate(() => (window as unknown as Record<string, string>).__cloneFont);
@@ -174,7 +174,7 @@ test.describe("FLIP signature animation", () => {
     });
     expect(heroRect).not.toBeNull();
 
-    await page.click('nav a[data-route="blog"]');
+    await page.click('nav a[data-route="portfolio"]');
 
     // Wait for clone to appear and read its position
     const clonePos = await page.evaluate(() => {
@@ -198,7 +198,7 @@ test.describe("FLIP signature animation", () => {
     expect(Math.abs(clonePos!.left - heroRect!.left)).toBeLessThan(5);
   });
 
-  test("round trip: home → blog → home preserves layout", async ({ page }) => {
+  test("round trip: home → portfolio → home preserves layout", async ({ page }) => {
     // Capture initial hero rect
     const initialRect = await page.evaluate(() => {
       const hero = document.querySelector(".hero-accent");
@@ -208,7 +208,7 @@ test.describe("FLIP signature animation", () => {
     });
 
     // Navigate away and back
-    await page.click('nav a[data-route="blog"]');
+    await page.click('nav a[data-route="portfolio"]');
     await page.waitForTimeout(600);
     await page.click(".site-name");
     await page.waitForTimeout(600);

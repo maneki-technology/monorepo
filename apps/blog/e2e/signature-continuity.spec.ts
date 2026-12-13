@@ -91,8 +91,8 @@ test("a new navigation cancels the previous signature and layout changes", async
   await page.goto("/");
   await page.locator('nav a[data-route="photography"]').click();
   await expect(page.locator(".sig-clone")).toBeAttached();
-  await page.locator('nav a[data-route="blog"]').click();
-  await expect(page.locator("h1")).toHaveText("Blog");
+  await page.locator('nav a[data-route="portfolio"]').click();
+  await expect(page.locator("h1")).toHaveText("Portfolio");
   await page.waitForTimeout(600);
   await expect(page.locator("body")).not.toHaveClass(/wide-layout/);
   await expect(page.locator(".sig-clone")).toHaveCount(0);
@@ -101,7 +101,7 @@ test("a new navigation cancels the previous signature and layout changes", async
 });
 
 for (const [from, to] of [
-  ["home", "blog"],
+  ["home", "portfolio"],
   ["home", "photography"],
   ["blog", "home"],
   ["photography", "home"],
