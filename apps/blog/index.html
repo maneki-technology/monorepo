@@ -798,6 +798,65 @@
         background: color-mix(in srgb, var(--blog-accent) 12%, var(--fd-surface-secondary, #18181b));
       }
 
+      .project-card-media.is-empty {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-image:
+          radial-gradient(color-mix(in srgb, var(--blog-accent) 22%, transparent) 1px, transparent 1px),
+          linear-gradient(135deg, var(--blog-accent-subtle), transparent 70%);
+        background-size:
+          16px 16px,
+          100% 100%;
+      }
+
+      .project-card-initials {
+        font-size: 44px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        color: color-mix(in srgb, var(--blog-accent) 70%, transparent);
+        transition: transform 300ms ease;
+      }
+
+      .project-card-media--featured .project-card-initials {
+        font-size: 38px;
+      }
+
+      ui-card:hover .project-card-initials {
+        transform: scale(1.03);
+      }
+
+      [data-muted] .project-card-initials {
+        color: var(--fd-text-tertiary);
+      }
+
+      /* Whole card opens the project; the title link's box covers the card. */
+      .project-card-title::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+      }
+
+      .project-card-links {
+        position: relative;
+        z-index: 1;
+      }
+
+      ui-card:hover .project-card-title {
+        color: var(--blog-accent);
+      }
+
+      @supports selector(:has(*)) {
+        ui-card:has(.project-card-title:focus-visible) {
+          outline: 2px solid var(--blog-accent);
+          outline-offset: 2px;
+        }
+
+        .project-card-title:focus-visible {
+          outline: none;
+        }
+      }
+
       /* ─── Polaroid Stack ─── */
 
       .polaroid-stack {

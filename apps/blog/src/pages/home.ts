@@ -2,6 +2,7 @@ import { posts } from "virtual:posts";
 import { pinnedProjects } from "virtual:projects";
 import { featuredPhotos } from "virtual:photos";
 import { getPage } from "virtual:pages";
+import { projectCardMedia } from "../lib/project-card.js";
 import { thumbHashBase64ToDataURL } from "../lib/thumbhash.js";
 import { thumbSrcset, POLAROID_THUMB_SIZES } from "../lib/thumb-variants.js";
 import type { Route } from "../router.js";
@@ -126,16 +127,14 @@ export const homeRoute: Route = {
             (project) => `
           <div class="reveal">
             <ui-card class="featured-project-card" size="m" bordered>
-              <div class="project-card-media project-card-media--featured${project.image ? "" : " is-empty"}" slot="image">
-                ${project.image ? `<ui-image src="${project.image}" alt="${project.title}" loading="lazy" decoding="async" style="width:100%;height:100%;--ui-image-fit:cover;"></ui-image>` : ""}
-              </div>
+              ${projectCardMedia(project, true)}
               <div class="stack gap-1" style="padding:20px;">
                 <a href="/project/${project.slug}" class="project-card-title heading-05">${project.title}</a>
                 <p class="featured-project-description body-02 text-secondary">${project.description}</p>
                 <div class="tags">
                   ${project.tech.map((t) => `<ui-badge size="s" emphasis="subtle">${t}</ui-badge>`).join("")}
                 </div>
-                <div class="row gap-2 mt-1">
+                <div class="project-card-links row gap-2 mt-1">
                   ${project.url ? `<ui-link size="s" href="${project.url}" external>Live</ui-link>` : ""}
                   ${project.repo ? `<ui-link size="s" href="${project.repo}" external>Source</ui-link>` : ""}
                 </div>
