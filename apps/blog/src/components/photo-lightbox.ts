@@ -1,6 +1,9 @@
 import type { Photo } from "./photo-types.js";
 import { thumbHashBase64ToDataURL } from "../lib/thumbhash.js";
 
+const PEEK_GAP = 24;
+const SLIDE_EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
+
 const styles = new CSSStyleSheet();
 styles.replaceSync(/*css*/ `
   :host {
@@ -36,6 +39,30 @@ styles.replaceSync(/*css*/ `
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
+    overflow: hidden;
+  }
+
+  /* Previous and next photos, parked one screen away and moved with the swipe. */
+  .peek {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: min(96vw, calc(96vh * var(--ar, 1.5)));
+    height: auto;
+    aspect-ratio: var(--ar, 1.5);
+    object-fit: contain;
+    background-size: cover;
+    pointer-events: none;
+    -webkit-user-drag: none;
+    will-change: transform;
+  }
+
+  .peek-prev {
+    transform: translate(-50%, -50%) translateX(calc(-100vw - 24px));
+  }
+
+  .peek-next {
+    transform: translate(-50%, -50%) translateX(calc(100vw + 24px));
   }
 
   .image-wrapper {
@@ -305,6 +332,9 @@ class PhotoLightbox extends HTMLElement {
   private _exifPanel!: HTMLElement;
   private _container!: HTMLElement;
   private _wrapper!: HTMLElement;
+  private _peekPrev!: HTMLImageElement;
+  private _peekNext!: HTMLImageElement;
+  private _holdPeeks = false;
   private _drag: {
     id: number;
     x: number;
@@ -339,6 +369,8 @@ class PhotoLightbox extends HTMLElement {
         <button class="info-btn" aria-label="Toggle photo info">i</button>
         <button class="close-btn" aria-label="Close lightbox">&times;</button>
         <button class="nav-btn nav-prev" aria-label="Previous photo"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+        <img class="peek peek-prev" alt="" aria-hidden="true" draggable="false" hidden />
+        <img class="peek peek-next" alt="" aria-hidden="true" draggable="false" hidden />
         <div class="image-wrapper">
           <img class="preview" alt="" aria-hidden="true" draggable="false" />
           <img class="full" alt="" draggable="false" />
@@ -357,6 +389,8 @@ class PhotoLightbox extends HTMLElement {
     this._exifPanel = shadow.querySelector(".exif-panel")!;
     this._container = shadow.querySelector(".container")!;
     this._wrapper = shadow.querySelector(".image-wrapper")!;
+    this._peekPrev = shadow.querySelector(".peek-prev")!;
+    this._peekNext = shadow.querySelector(".peek-next")!;
 
     shadow.querySelector(".info-btn")!.addEventListener("click", () => this._toggleExif());
     shadow.querySelector(".close-btn")!.addEventListener("click", () => this.close());
@@ -390,6 +424,8 @@ class PhotoLightbox extends HTMLElement {
     this.removeAttribute("open");
     this._drag = null;
     this._sliding = false;
+    this._holdPeeks = false;
+    this._wrapper.style.visibility = "";
     window.clearTimeout(this._slideTimer);
     this._resetImage();
     this._unlockScroll(true);
@@ -450,6 +486,38 @@ class PhotoLightbox extends HTMLElement {
     url.searchParams.set("photo", String(photo.id));
     history.replaceState(null, "", url.pathname + url.search);
     this._preloadAdjacent();
+    if (!this._holdPeeks) this._updatePeeks();
+  }
+
+  private _updatePeeks(): void {
+    const len = this._photos.length;
+    const pairs: [HTMLImageElement, number][] = [
+      [this._peekPrev, -1],
+      [this._peekNext, 1],
+    ];
+    for (const [peek, offset] of pairs) {
+      const photo = len > 1 ? this._photos[(this._index + offset + len) % len] : undefined;
+      peek.onload = null;
+      if (!photo) {
+        peek.hidden = true;
+        peek.removeAttribute("src");
+        continue;
+      }
+      peek.hidden = false;
+      if (photo.width > 0 && photo.height > 0) peek.style.setProperty("--ar", String(photo.width / photo.height));
+      const placeholder = this._placeholder(photo);
+      peek.style.backgroundImage = placeholder ? `url("${placeholder}")` : "";
+      const src = this._previewUrl(photo) || placeholder;
+      if (!src) {
+        peek.removeAttribute("src");
+        continue;
+      }
+      peek.onload = () => {
+        peek.style.backgroundImage = "";
+      };
+      peek.src = src;
+      peek.decode().catch(() => {});
+    }
   }
 
   private _loadImage(photo: Photo): void {
@@ -646,7 +714,7 @@ class PhotoLightbox extends HTMLElement {
       this._wrapper.style.transition = "none";
     }
     if (drag.axis === "x") {
-      this._wrapper.style.transform = `translateX(${dx}px)`;
+      this._moveTrack(dx);
     } else {
       // Down follows the finger; up only gives a little.
       const y = dy > 0 ? dy : dy / 4;
@@ -668,7 +736,7 @@ class PhotoLightbox extends HTMLElement {
       return;
     }
     if (drag.axis === "x" && (Math.abs(dx) > window.innerWidth * 0.2 || Math.abs(dx) / dt > 0.4)) {
-      this._slide(dx < 0 ? 1 : -1);
+      this._slide(dx < 0 ? 1 : -1, dx, dt);
     } else if (drag.axis === "y" && (dy > 120 || dy / dt > 0.5)) {
       this.close();
     } else {
@@ -692,31 +760,61 @@ class PhotoLightbox extends HTMLElement {
     }
   }
 
-  private _slide(dir: number): void {
+  private _slide(dir: number, dx = 0, dt = 1): void {
     if (this._reducedMotion()) {
       this._resetDrag();
       this._navigate(dir);
       return;
     }
-    const w = this._wrapper;
-    w.style.transition = "transform 0.18s ease-out";
-    w.style.transform = `translateX(${dir > 0 ? -100 : 100}vw)`;
-    window.clearTimeout(this._slideTimer);
+    const step = window.innerWidth + PEEK_GAP;
+    const remaining = Math.max(step - Math.abs(dx), 0);
+    const speed = Math.max(Math.abs(dx) / dt, 1.5);
+    const ms = Math.round(Math.min(320, Math.max(140, remaining / speed)));
     this._sliding = true;
-    this._slideTimer = window.setTimeout(() => {
-      this._sliding = false;
-      this._navigate(dir);
-      w.style.transition = "none";
-      w.style.transform = `translateX(${dir > 0 ? 30 : -30}vw)`;
-      void w.offsetWidth;
-      w.style.transition = "transform 0.18s ease-out";
-      w.style.transform = "";
-    }, 180);
+    this._moveTrack(-dir * step, ms, SLIDE_EASE);
+    window.clearTimeout(this._slideTimer);
+    this._slideTimer = window.setTimeout(() => this._finishSlide(dir), ms);
+  }
+
+  private _finishSlide(dir: number): void {
+    // Keep the incoming peek in place until the new photo can paint.
+    const w = this._wrapper;
+    this._holdPeeks = true;
+    w.style.visibility = "hidden";
+    w.style.transition = "none";
+    w.style.transform = "";
+    this._navigate(dir);
+    const never = () => new Promise<void>(() => {});
+    const ready: Promise<unknown>[] = [this._full.decode().catch(never), new Promise((r) => window.setTimeout(r, 400))];
+    if (this._preview.getAttribute("src")) ready.push(this._preview.decode().catch(never));
+    void Promise.race(ready).then(() => {
+      if (!this._holdPeeks) return;
+      this._releasePeeks();
+    });
+  }
+
+  private _releasePeeks(): void {
+    this._holdPeeks = false;
+    this._sliding = false;
+    this._wrapper.style.visibility = "";
+    this._moveTrack(0);
+    this._updatePeeks();
+  }
+
+  /** Moves the photo and both peeks together by x px. */
+  private _moveTrack(x: number, ms = 0, ease = "ease-out"): void {
+    const transition = ms ? `transform ${ms}ms ${ease}` : "none";
+    const step = window.innerWidth + PEEK_GAP;
+    this._wrapper.style.transition = transition;
+    this._wrapper.style.transform = x ? `translateX(${x}px)` : "";
+    this._peekPrev.style.transition = transition;
+    this._peekPrev.style.transform = `translate(-50%, -50%) translateX(${x - step}px)`;
+    this._peekNext.style.transition = transition;
+    this._peekNext.style.transform = `translate(-50%, -50%) translateX(${x + step}px)`;
   }
 
   private _snapBack(): void {
-    this._wrapper.style.transition = this._reducedMotion() ? "none" : "transform 0.2s ease-out";
-    this._wrapper.style.transform = "";
+    this._moveTrack(0, this._reducedMotion() ? 0 : 200);
     this.style.removeProperty("--backdrop-opacity");
   }
 
@@ -724,8 +822,9 @@ class PhotoLightbox extends HTMLElement {
     this._drag = null;
     this._sliding = false;
     window.clearTimeout(this._slideTimer);
-    this._wrapper.style.transition = "none";
-    this._wrapper.style.transform = "";
+    this._holdPeeks = false;
+    this._wrapper.style.visibility = "";
+    this._moveTrack(0);
     this.style.removeProperty("--backdrop-opacity");
   }
 

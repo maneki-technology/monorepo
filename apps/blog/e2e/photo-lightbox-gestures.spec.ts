@@ -35,6 +35,25 @@ test.describe("photo lightbox gestures", () => {
     await expect(lightbox).toHaveAttribute("open", "");
   });
 
+  test("the next photo is already showing while dragging", async ({ page }) => {
+    await openFirstPhoto(page);
+    const vp = page.viewportSize()!;
+    const mid = { x: vp.width / 2, y: vp.height / 2 };
+    await page.mouse.move(mid.x, mid.y);
+    await page.mouse.down();
+    await page.mouse.move(mid.x - vp.width * 0.3, mid.y, { steps: 6 });
+    const peek = await page.evaluate(() => {
+      const img = document.querySelector("photo-lightbox")?.shadowRoot?.querySelector<HTMLImageElement>(".peek-next");
+      if (!img || img.hidden) return null;
+      const r = img.getBoundingClientRect();
+      return { left: r.left, hasImage: Boolean(img.getAttribute("src") || img.style.backgroundImage) };
+    });
+    await page.mouse.up();
+    test.skip(peek === null, "needs at least two photos");
+    expect(peek!.hasImage).toBe(true);
+    expect(peek!.left).toBeLessThan(vp.width);
+  });
+
   test("swiping down closes the lightbox", async ({ page }) => {
     const lightbox = await openFirstPhoto(page);
     const vp = page.viewportSize()!;
