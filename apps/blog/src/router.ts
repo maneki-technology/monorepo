@@ -176,14 +176,23 @@ export async function renderRoute(): Promise<void> {
     content.classList.remove("page-exit");
     window.scrollTo(0, 0);
 
+    const wasWide = document.body.classList.contains("wide-layout");
+    const isWide = routeId === "photography";
     document.body.classList.toggle("signature-transition", source !== null);
-    document.body.classList.toggle("wide-layout", routeId === "photography");
+    document.body.classList.toggle("wide-layout", isWide);
     content.offsetHeight;
     updateMeta(routeId, route);
 
     const target = isLeavingHome ? siteName : content.querySelector<HTMLElement>(".hero-accent");
     if (source && target) {
       cancelSignature = animateSignature(source, target);
+    }
+    if (source && wasWide !== isWide) {
+      // The signature has measured where it lands; put the old header back so it animates to the new width.
+      document.body.classList.toggle("wide-layout", wasWide);
+      content.offsetHeight;
+      document.body.classList.remove("signature-transition");
+      document.body.classList.toggle("wide-layout", isWide);
     }
     document.body.classList.remove("signature-transition");
     content.style.animation = "none";

@@ -71,6 +71,8 @@ test("home to photography lands at the final header size without a second jump",
   const clone = page.locator(".sig-clone");
   await expect(clone).toBeAttached();
   const flight = await clone.boundingBox();
+  // The header widens over 0.4s alongside the flight; compare against where it settles.
+  await page.waitForTimeout(500);
   const target = await page.locator(".site-name").boundingBox();
   expect(flight).not.toBeNull();
   expect(target).not.toBeNull();
