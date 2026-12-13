@@ -1,6 +1,7 @@
 import type { Photo } from "./photo-types.js";
 import { thumbHashBase64ToDataURL } from "../lib/thumbhash.js";
 import { thumbSrcset, GRID_THUMB_SIZES } from "../lib/thumb-variants.js";
+import { formatCamera } from "../lib/exif-format.js";
 import "@maneki/ui-components/components/ui-image.js";
 
 const styles = new CSSStyleSheet();
@@ -24,6 +25,16 @@ styles.replaceSync(/*css*/ `
   }
 
   .grid-item {
+    appearance: none;
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    background-color: transparent;
     border-radius: 8px;
     overflow: hidden;
     cursor: pointer;
@@ -33,9 +44,15 @@ styles.replaceSync(/*css*/ `
     transition: transform 0.2s ease, box-shadow 0.2s ease;
   }
 
-  .grid-item:hover {
+  .grid-item:hover,
+  .grid-item:focus-visible {
     transform: scale(1.02);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  }
+
+  .grid-item:focus-visible {
+    outline: 2px solid var(--blog-accent, #c2785c);
+    outline-offset: 3px;
   }
 
   .grid-item ui-image {
@@ -65,7 +82,8 @@ styles.replaceSync(/*css*/ `
     pointer-events: none;
   }
 
-  .grid-item:hover .grid-item-info { opacity: 1; }
+  .grid-item:hover .grid-item-info,
+  .grid-item:focus-visible .grid-item-info { opacity: 1; }
 
   .grid-item-info:empty { display: none; }
 
@@ -180,9 +198,11 @@ class PhotoGrid extends HTMLElement {
 
     for (let i = 0; i < photos.length; i++) {
       const photo = photos[i];
-      const item = document.createElement("div");
+      const item = document.createElement("button");
+      item.type = "button";
       item.className = "grid-item";
       item.dataset.index = String(i);
+      item.setAttribute("aria-label", photo.title || `Photo ${i + 1}`);
 
       if (photo.width && photo.height) {
         item.style.aspectRatio = `${photo.width} / ${photo.height}`;
@@ -240,19 +260,25 @@ class PhotoGrid extends HTMLElement {
       // EXIF caption
       const exif = photo.exif || {};
       const parts: string[] = [];
-      if (exif.Make || exif.Model)
-        parts.push(String(exif.Make && exif.Model ? `${exif.Make} ${exif.Model}` : exif.Make || exif.Model));
+      const camera = formatCamera(exif.Make, exif.Model);
+      if (camera) parts.push(camera);
       if (exif.FocalLength) parts.push(`${String(exif.FocalLength).replace(/\s*mm$/i, "")} mm`);
       if (exif.FNumber != null) parts.push(`ƒ/${String(exif.FNumber).replace(/^f\//, "")}`);
       if (exif.ExposureTime) parts.push(`${exif.ExposureTime}s`);
       if (exif.ISO) parts.push(`ISO ${exif.ISO}`);
 
       if (photo.title || parts.length > 0) {
-        const info = document.createElement("div");
+        // A span: a <button> may only hold phrasing content.
+        const info = document.createElement("span");
         info.className = "grid-item-info";
-        const titleHtml = photo.title ? `<span class="grid-item-title">${photo.title}</span>` : "";
-        const exifHtml = parts.map((p) => `<span>${p}</span>`).join("");
-        info.innerHTML = titleHtml + exifHtml;
+        info.setAttribute("aria-hidden", "true");
+        const texts = photo.title ? [photo.title, ...parts] : parts;
+        texts.forEach((text, n) => {
+          const span = document.createElement("span");
+          if (photo.title && n === 0) span.className = "grid-item-title";
+          span.textContent = text;
+          info.appendChild(span);
+        });
         item.appendChild(info);
       }
 

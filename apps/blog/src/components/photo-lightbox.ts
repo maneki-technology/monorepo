@@ -586,7 +586,10 @@ class PhotoLightbox extends HTMLElement {
   }
 
   private _openView(index: number, photos: Photo[]): void {
-    this._previouslyFocused = document.activeElement;
+    // Follow focus into shadow roots, so closing returns to the grid tile, not its host.
+    let active = document.activeElement;
+    while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+    this._previouslyFocused = active;
     this._photos = photos;
     this._index = index;
     this._exifOpen = false;
