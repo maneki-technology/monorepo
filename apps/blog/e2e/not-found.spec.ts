@@ -7,12 +7,12 @@ test.describe("404 page", () => {
     await expect(page).toHaveTitle(/^Page not found — /);
 
     const main = page.locator("#content");
-    for (const href of ["/", "/blog", "/portfolio", "/photography"]) {
+    for (const href of ["/", "/portfolio", "/photography"]) {
       await expect(main.locator(`a[href="${href}"]`)).toBeVisible();
     }
 
-    await main.locator('a[href="/blog"]').click();
-    await expect(page).toHaveURL(/\/blog$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Blog" })).toBeVisible();
+    await main.locator('a[href="/portfolio"]').click();
+    await expect(page).toHaveURL(/\/portfolio$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Portfolio" })).toBeVisible();
   });
 });

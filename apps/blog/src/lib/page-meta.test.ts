@@ -35,4 +35,11 @@ describe("applyPageMeta", () => {
     const out = applyPageMeta(shell, { title: "T", url: "https://x/" });
     expect(content(out, 'property="og:description"')).toBe(content(shell, 'property="og:description"'));
   });
+
+  it("drops og:url and canonical when the page has no address, and sets robots", () => {
+    const out = applyPageMeta(shell, { title: "Page not found", robots: "noindex" });
+    expect(out).not.toContain('property="og:url"');
+    expect(out).not.toContain('rel="canonical"');
+    expect(content(out, 'name="robots"')).toBe("noindex");
+  });
 });

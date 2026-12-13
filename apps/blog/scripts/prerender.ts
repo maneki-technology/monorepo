@@ -167,13 +167,17 @@ async function prerender(): Promise<void> {
     }
 
     // Generate 404.html — Cloudflare Pages serves this for unknown routes
-    const { renderNotFound, NOT_FOUND_TITLE } = (await vite.ssrLoadModule("/src/pages/not-found.ts")) as {
+    const { renderNotFound, NOT_FOUND_TITLE, NOT_FOUND_TEXT } = (await vite.ssrLoadModule(
+      "/src/pages/not-found.ts",
+    )) as {
       renderNotFound: () => string;
       NOT_FOUND_TITLE: string;
+      NOT_FOUND_TEXT: string;
     };
-    const notFoundHtml = shell
-      .replace(/<main id="content">[\s\S]*?<\/main>/, `<main id="content">${renderNotFound()}</main>`)
-      .replace(/<title>.*?<\/title>/, `<title>${NOT_FOUND_TITLE} \u2014 ${SITE_TITLE}</title>`);
+    const notFoundHtml = applyPageMeta(
+      shell.replace(/<main id="content">[\s\S]*?<\/main>/, () => `<main id="content">${renderNotFound()}</main>`),
+      { title: `${NOT_FOUND_TITLE} \u2014 ${SITE_TITLE}`, description: NOT_FOUND_TEXT, robots: "noindex" },
+    );
     writeFileSync(resolve(root, "dist/404.html"), notFoundHtml);
     console.log("  \u2713 /404.html");
 
