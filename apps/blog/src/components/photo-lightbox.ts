@@ -1,4 +1,5 @@
 import type { Photo } from "./photo-types.js";
+import { thumbHashBase64ToDataURL } from "../lib/thumbhash.js";
 
 const styles = new CSSStyleSheet();
 styles.replaceSync(/*css*/ `
@@ -20,7 +21,7 @@ styles.replaceSync(/*css*/ `
   .backdrop {
     position: absolute;
     inset: 0;
-    background: rgba(0, 0, 0, 0.92);
+    background: #000;
   }
 
   .container {
@@ -34,23 +35,85 @@ styles.replaceSync(/*css*/ `
 
   .image-wrapper {
     position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    max-width: 96vw;
-    max-height: 96vh;
+    display: grid;
+    place-items: center;
   }
 
+  /* Both layers fill the same box, sized from --ar (width / height). */
   .image-wrapper img {
-    max-width: 96vw;
-    max-height: 96vh;
+    grid-area: 1 / 1;
+    width: min(96vw, calc(96vh * var(--ar, 1.5)));
+    height: auto;
+    aspect-ratio: var(--ar, 1.5);
     object-fit: contain;
+  }
+
+  .image-wrapper img.preview {
+    background-size: cover;
+  }
+
+  .image-wrapper img.preview:not([src]) {
+    visibility: hidden;
+  }
+
+  .image-wrapper img.full {
+    opacity: 0;
+  }
+
+  .image-wrapper img.full.loaded {
     opacity: 1;
     transition: opacity 0.2s ease;
   }
 
-  .image-wrapper img.fade {
-    opacity: 0;
+  .status {
+    position: absolute;
+    bottom: var(--fd-space-4, 16px);
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    font-size: 13px;
+    font-family: var(--fd-font-family, sans-serif);
+    white-space: nowrap;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .status:empty {
+    display: none;
+  }
+
+  .spinner {
+    position: absolute;
+    bottom: var(--fd-space-4, 16px);
+    left: 50%;
+    width: 20px;
+    height: 20px;
+    margin-left: -10px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    z-index: 2;
+    display: none;
+  }
+
+  :host([loading]) .spinner {
+    display: block;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .image-wrapper img.full.loaded { transition: none; }
+    .spinner { animation-duration: 2s; }
   }
 
   .counter {
@@ -211,7 +274,11 @@ class PhotoLightbox extends HTMLElement {
   private _photos: Photo[] = [];
   private _index = 0;
   private _exifOpen = false;
-  private _img!: HTMLImageElement;
+  private _preview!: HTMLImageElement;
+  private _full!: HTMLImageElement;
+  private _status!: HTMLElement;
+  private _loadToken = 0;
+  private _spinnerTimer = 0;
   private _counter!: HTMLElement;
   private _exifPanel!: HTMLElement;
   private _container!: HTMLElement;
@@ -241,14 +308,19 @@ class PhotoLightbox extends HTMLElement {
         <button class="close-btn" aria-label="Close lightbox">&times;</button>
         <button class="nav-btn nav-prev" aria-label="Previous photo"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
         <div class="image-wrapper">
-          <img alt="" />
+          <img class="preview" alt="" aria-hidden="true" />
+          <img class="full" alt="" />
         </div>
+        <div class="spinner" aria-hidden="true"></div>
+        <p class="status" role="status"></p>
         <button class="nav-btn nav-next" aria-label="Next photo"><svg viewBox="0 0 24 24"><polyline points="9 6 15 12 9 18"/></svg></button>
         <div class="exif-panel"></div>
       </div>
     `;
 
-    this._img = shadow.querySelector("img")!;
+    this._preview = shadow.querySelector("img.preview")!;
+    this._full = shadow.querySelector("img.full")!;
+    this._status = shadow.querySelector(".status")!;
     this._counter = shadow.querySelector(".counter")!;
     this._exifPanel = shadow.querySelector(".exif-panel")!;
     this._container = shadow.querySelector(".container")!;
@@ -276,15 +348,14 @@ class PhotoLightbox extends HTMLElement {
     this._lockScroll();
     document.addEventListener("keydown", this._boundKeyHandler);
     document.addEventListener("keydown", this._boundTrapFocus);
-    this._show(false);
+    this._show();
     const closeBtn = this.shadowRoot!.querySelector<HTMLElement>(".close-btn");
     closeBtn?.focus();
   }
 
   close(): void {
     this.removeAttribute("open");
-    this._img.removeAttribute("src");
-    this._img.classList.add("fade");
+    this._resetImage();
     this._unlockScroll(true);
     document.removeEventListener("keydown", this._boundKeyHandler);
     document.removeEventListener("keydown", this._boundTrapFocus);
@@ -326,10 +397,10 @@ class PhotoLightbox extends HTMLElement {
   private _navigate(dir: number): void {
     const len = this._photos.length;
     this._index = (this._index + dir + len) % len;
-    this._show(true);
+    this._show();
   }
 
-  private _show(crossfade: boolean): void {
+  private _show(): void {
     const photo = this._photos[this._index];
     if (!photo) return;
 
@@ -337,19 +408,7 @@ class PhotoLightbox extends HTMLElement {
     this._container.setAttribute("aria-label", `Photo lightbox, ${this._index + 1} of ${this._photos.length}`);
     this._updateExif(photo);
 
-    if (crossfade) {
-      this._img.classList.add("fade");
-      setTimeout(() => {
-        this._img.src = photo.url;
-        this._img.alt = photo.title || "";
-        this._img.onload = () => this._img.classList.remove("fade");
-      }, 200);
-    } else {
-      this._img.classList.add("fade");
-      this._img.src = photo.url;
-      this._img.alt = photo.title || "";
-      this._img.onload = () => this._img.classList.remove("fade");
-    }
+    this._loadImage(photo);
 
     const url = new URL(window.location.href);
     url.searchParams.set("photo", String(photo.id));
@@ -357,14 +416,87 @@ class PhotoLightbox extends HTMLElement {
     this._preloadAdjacent();
   }
 
+  private _loadImage(photo: Photo): void {
+    this._resetImage();
+    const token = this._loadToken;
+
+    if (photo.width > 0 && photo.height > 0) this._setAspect(photo.width, photo.height);
+
+    const placeholder = this._placeholder(photo);
+    this._preview.style.backgroundImage = placeholder ? `url("${placeholder}")` : "";
+    const previewSrc = this._previewUrl(photo) || placeholder;
+    if (previewSrc) {
+      this._preview.onload = () => {
+        if (token !== this._loadToken) return;
+        this._preview.style.backgroundImage = "";
+        // Stored sizes can be wrong for older uploads; the file's own size wins.
+        this._setAspect(this._preview.naturalWidth, this._preview.naturalHeight);
+      };
+      this._preview.src = previewSrc;
+    }
+
+    this._full.alt = photo.title || "";
+    this._full.src = photo.url;
+    this._spinnerTimer = window.setTimeout(() => {
+      if (token === this._loadToken) this.setAttribute("loading", "");
+    }, 400);
+    this._full
+      .decode()
+      .then(() => {
+        if (token !== this._loadToken) return;
+        this._setAspect(this._full.naturalWidth, this._full.naturalHeight);
+        this._full.classList.add("loaded");
+        this._stopSpinner();
+      })
+      .catch(() => {
+        if (token !== this._loadToken) return;
+        this._stopSpinner();
+        this._status.textContent = previewSrc ? "Couldn't load the full-size photo" : "Couldn't load this photo";
+      });
+  }
+
+  private _resetImage(): void {
+    this._loadToken++;
+    this._stopSpinner();
+    this._status.textContent = "";
+    this._full.classList.remove("loaded");
+    this._full.removeAttribute("src");
+    this._preview.onload = null;
+    this._preview.removeAttribute("src");
+    this._preview.style.backgroundImage = "";
+  }
+
+  private _stopSpinner(): void {
+    window.clearTimeout(this._spinnerTimer);
+    this.removeAttribute("loading");
+  }
+
+  private _setAspect(width: number, height: number): void {
+    if (width > 0 && height > 0) this._container.style.setProperty("--ar", String(width / height));
+  }
+
+  private _previewUrl(photo: Photo): string {
+    return photo.thumbnailUrl && photo.thumbnailUrl !== photo.url ? photo.thumbnailUrl : "";
+  }
+
+  private _placeholder(photo: Photo): string {
+    if (!photo.thumbhash) return "";
+    try {
+      return thumbHashBase64ToDataURL(photo.thumbhash);
+    } catch {
+      return "";
+    }
+  }
+
   private _preloadAdjacent(): void {
     const len = this._photos.length;
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
     for (const offset of [-1, 1]) {
       const adj = this._photos[(this._index + offset + len) % len];
-      if (adj) {
-        const img = new Image();
-        img.src = adj.url;
-      }
+      if (!adj) continue;
+      const preview = this._previewUrl(adj);
+      if (preview) new Image().src = preview;
+      if (!connection?.saveData) new Image().src = adj.url;
     }
   }
 
