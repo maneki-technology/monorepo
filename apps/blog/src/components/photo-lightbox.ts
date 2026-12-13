@@ -254,6 +254,26 @@ styles.replaceSync(/*css*/ `
     right: var(--fd-space-4, 16px);
   }
 
+  /* Mouse: arrows fade out when the mouse rests; clicking either half of the photo also moves. */
+  :host([idle]) .nav-btn:not(:hover, :focus-visible) {
+    opacity: 0;
+    pointer-events: none;
+    transition-duration: 0.4s;
+  }
+
+  @media (hover: hover) {
+    .image-wrapper {
+      cursor: pointer;
+    }
+  }
+
+  /* Touch screens: swiping replaces the arrows. */
+  @media (hover: none) and (pointer: coarse) {
+    .nav-btn {
+      display: none;
+    }
+  }
+
   .exif-panel {
     position: absolute;
     top: 0;
@@ -346,8 +366,10 @@ class PhotoLightbox extends HTMLElement {
     time: number;
     axis: "" | "x" | "y";
     onImage: boolean;
+    mouse: boolean;
   } | null = null;
   private _slideTimer = 0;
+  private _idleTimer = 0;
   private _closeTimer = 0;
   private _queuedDir = 0;
   private _sliding = false;
@@ -409,6 +431,7 @@ class PhotoLightbox extends HTMLElement {
     this._container.addEventListener("pointermove", this._boundPointerMove);
     this._container.addEventListener("pointerup", this._boundPointerUp);
     this._container.addEventListener("pointercancel", this._boundPointerCancel);
+    this._container.addEventListener("pointermove", (e) => e.pointerType === "mouse" && this._wake());
   }
 
   connectedCallback(): void {
@@ -440,6 +463,7 @@ class PhotoLightbox extends HTMLElement {
     this._exifPanel.classList.remove("open");
     this.removeAttribute("controls-hidden");
     window.clearTimeout(this._closeTimer);
+    this._wake();
     this._resetDrag();
     this.setAttribute("open", "");
     this._lockScroll();
@@ -452,6 +476,7 @@ class PhotoLightbox extends HTMLElement {
 
   private _closeView(): void {
     this.removeAttribute("open");
+    window.clearTimeout(this._idleTimer);
     this._drag = null;
     this._sliding = false;
     this._holdPeeks = false;
@@ -480,6 +505,7 @@ class PhotoLightbox extends HTMLElement {
     // The router can remove the page (e.g. Back while open) without close() being called.
     window.removeEventListener("popstate", this._boundPopState);
     window.clearTimeout(this._closeTimer);
+    window.clearTimeout(this._idleTimer);
     this._ownsHistoryEntry = false;
     this._unlockScroll(false);
     document.removeEventListener("keydown", this._boundKeyHandler);
@@ -765,10 +791,15 @@ class PhotoLightbox extends HTMLElement {
   }
 
   private _onPointerDown(e: PointerEvent): void {
-    if (!e.isPrimary || e.button !== 0 || this._drag || this._sliding) return;
+    if (!e.isPrimary || e.button !== 0 || this._drag) return;
     const path = e.composedPath();
     const skip = (el: EventTarget) => el instanceof HTMLButtonElement || el === this._exifPanel || el === this._counter;
     if (path.some(skip)) return;
+    if (this._sliding) {
+      // A click while the photo is still moving: queue the next move rather than drop it.
+      if (e.pointerType === "mouse" && !this._exifOpen) this._go(e.clientX < window.innerWidth / 2 ? -1 : 1);
+      return;
+    }
     this._drag = {
       id: e.pointerId,
       x: e.clientX,
@@ -776,6 +807,7 @@ class PhotoLightbox extends HTMLElement {
       time: performance.now(),
       axis: "",
       onImage: path.some((el) => el instanceof HTMLImageElement),
+      mouse: e.pointerType === "mouse",
     };
     this._container.setPointerCapture(e.pointerId);
   }
@@ -812,7 +844,7 @@ class PhotoLightbox extends HTMLElement {
     const dt = Math.max(performance.now() - drag.time, 1);
 
     if (!drag.axis) {
-      if (dt < 500) this._onTap(drag.onImage);
+      if (dt < 500) this._onTap(drag.onImage, drag.mouse ? e.clientX : null);
       return;
     }
     if (drag.axis === "x" && (Math.abs(dx) > window.innerWidth * 0.2 || Math.abs(dx) / dt > 0.4)) {
@@ -831,9 +863,13 @@ class PhotoLightbox extends HTMLElement {
     this._snapBack();
   }
 
-  private _onTap(onImage: boolean): void {
+  /** mouseX is set for a mouse click: there each half of the photo goes back or forward. */
+  private _onTap(onImage: boolean, mouseX: number | null): void {
     if (this._exifOpen) {
       this._toggleExif();
+    } else if (onImage && mouseX != null) {
+      const box = this._wrapper.getBoundingClientRect();
+      this._go(mouseX < box.left + box.width / 2 ? -1 : 1);
     } else if (onImage) {
       this.toggleAttribute("controls-hidden");
     } else {
@@ -940,6 +976,15 @@ class PhotoLightbox extends HTMLElement {
     this.removeAttribute("dragging");
     this._moveTrack(0);
     this.style.removeProperty("--backdrop-opacity");
+  }
+
+  /** Shows the arrows again and hides them after 2 s without mouse movement. */
+  private _wake(): void {
+    this.removeAttribute("idle");
+    window.clearTimeout(this._idleTimer);
+    this._idleTimer = window.setTimeout(() => {
+      if (this.hasAttribute("open")) this.setAttribute("idle", "");
+    }, 2000);
   }
 
   private _reducedMotion(): boolean {
