@@ -1,25 +1,51 @@
 import { expect, test } from "@playwright/test";
 
-test("the header stays put when opening photography on a wide screen", async ({ page }) => {
+type Sample = { headerHeight: number; nameSize: number; linkSize: number; columns: number };
+
+test("opening photography on a wide screen animates the header without jumps", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/blog");
   await page.waitForLoadState("networkidle");
-  const before = {
-    name: await page.locator(".site-name").boundingBox(),
-    nav: await page.locator("nav").boundingBox(),
-  };
   const mainBefore = await page.locator("main").boundingBox();
+
+  // Sample the header and the photo grid on every frame through the navigation.
+  await page.evaluate(() => {
+    const samples: Sample[] = [];
+    (window as unknown as { __samples: Sample[] }).__samples = samples;
+    const tick = () => {
+      const grid = document.querySelector("photo-grid");
+      samples.push({
+        headerHeight: document.querySelector("header")!.getBoundingClientRect().height,
+        nameSize: parseFloat(getComputedStyle(document.querySelector(".site-name")!).fontSize),
+        linkSize: parseFloat(getComputedStyle(document.querySelector("nav a")!).fontSize),
+        columns: grid?.shadowRoot?.querySelectorAll(".grid-column").length ?? 0,
+      });
+      if (samples.length < 120) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
 
   await page.locator('nav a[data-route="photography"]').click();
   await expect(page.locator("body")).toHaveClass(/wide-layout/);
-  // Wait past the 0.4s width transition.
-  await page.waitForTimeout(600);
+  await page.waitForFunction(() => (window as unknown as { __samples: Sample[] }).__samples.length >= 120);
+  const samples = await page.evaluate(() => (window as unknown as { __samples: Sample[] }).__samples);
 
-  expect(await page.locator(".site-name").boundingBox()).toEqual(before.name);
-  // The active link turns bold, so the menu's width changes by a few pixels; its right edge must not move.
-  const nav = await page.locator("nav").boundingBox();
-  expect(nav!.x + nav!.width).toBeCloseTo(before.nav!.x + before.nav!.width, 1);
-  expect(nav!.y).toBe(before.nav!.y);
-  const mainAfter = await page.locator("main").boundingBox();
-  expect(mainAfter!.width).toBeGreaterThan(mainBefore!.width + 400);
+  // The wide header and the larger signature are kept.
+  const last = samples[samples.length - 1];
+  expect(last.nameSize).toBe(50);
+  expect(last.linkSize).toBe(16);
+  const header = await page.locator("header").boundingBox();
+  expect(header!.width).toBeGreaterThan(mainBefore!.width + 400);
+
+  // The signature and the menu links grow gradually instead of snapping to their new size.
+  expect(samples.some((s) => s.nameSize > 32 && s.nameSize < 50)).toBe(true);
+  expect(samples.some((s) => s.linkSize > 14 && s.linkSize < 16)).toBe(true);
+
+  // The content below the header does not move up or down.
+  const heights = samples.map((s) => s.headerHeight);
+  expect(Math.max(...heights) - Math.min(...heights), `header heights ${[...new Set(heights)]}`).toBeLessThanOrEqual(1);
+
+  // The photo grid is laid out once, at its final width.
+  const columnCounts = new Set(samples.map((s) => s.columns).filter((c) => c > 0));
+  expect(columnCounts.size, `column counts ${[...columnCounts]}`).toBe(1);
 });
