@@ -4,7 +4,8 @@ import "@maneki/ui-components/components/ui-button.js";
  * <theme-toggle> — shared theme toggle button.
  * Vanilla Web Component — no Lit dependency.
  * Uses <ui-button> from the design system internally.
- * Reads/writes "blog-theme" localStorage key.
+ * Writes the "blog-theme" localStorage key once the reader picks a theme;
+ * until then index.html follows the system theme.
  * Shows ☀️ in light mode, 🌙 in dark mode.
  */
 class ThemeToggle extends HTMLElement {
@@ -21,10 +22,9 @@ class ThemeToggle extends HTMLElement {
     btn.setAttribute("action", "secondary");
     btn.setAttribute("emphasis", "minimal");
     btn.setAttribute("size", "s");
-    btn.setAttribute("aria-label", "Toggle dark mode");
-    btn.textContent = this._dark ? "\u{1F319}" : "\u{2600}\u{FE0F}";
     btn.addEventListener("click", () => this._toggle());
     this._btn = btn;
+    this._render();
     this.appendChild(btn);
 
     this._observer = new MutationObserver(() => {
@@ -63,7 +63,11 @@ class ThemeToggle extends HTMLElement {
   }
 
   private _render() {
-    if (this._btn) this._btn.textContent = this._dark ? "\u{1F319}" : "\u{2600}\u{FE0F}";
+    if (!this._btn) return;
+    const label = this._dark ? "Switch to light mode" : "Switch to dark mode";
+    this._btn.textContent = this._dark ? "\u{1F319}" : "\u{2600}\u{FE0F}";
+    this._btn.setAttribute("aria-label", label);
+    this._btn.title = label;
   }
 }
 

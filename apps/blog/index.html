@@ -42,9 +42,18 @@
     <!-- Prevent dark mode flash: apply theme before any rendering -->
     <script>
       (function () {
-        var t = localStorage.getItem("blog-theme");
-        if (t === "dark") document.documentElement.setAttribute("data-theme", "heroui-dark");
-        else document.documentElement.setAttribute("data-theme", "heroui");
+        var root = document.documentElement;
+        var systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+        // No saved choice means the site follows the system theme, live.
+        function applyTheme() {
+          var t = localStorage.getItem("blog-theme");
+          var dark = t ? t === "dark" : systemDark.matches;
+          root.setAttribute("data-theme", dark ? "heroui-dark" : "heroui");
+        }
+        applyTheme();
+        systemDark.addEventListener("change", function () {
+          if (!localStorage.getItem("blog-theme")) applyTheme();
+        });
         if (localStorage.getItem("blog-muted") === "true") document.documentElement.setAttribute("data-muted", "");
         var p = location.pathname;
         if (p === "/" || p === "") document.documentElement.dataset.page = "home";
@@ -214,19 +223,18 @@
         color: var(--fd-text-primary, #27272a);
         font-weight: 500;
       }
-      #theme-toggle {
-        background: none;
-        border: none;
-        cursor: pointer;
-        font-size: 16px;
-        padding: 4px;
-        color: var(--fd-text-secondary, #52525b);
-        line-height: 1;
-        width: 28px;
-        height: 28px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
+      /* Invisible hit area so the small header links and buttons are easier to tap */
+      nav a::before,
+      nav ui-button::before {
+        content: "";
+        position: absolute;
+        inset: -10px -6px;
+      }
+      nav ui-button {
+        position: relative;
+      }
+      nav ui-button::before {
+        inset: -10px -2px;
       }
 
       /* ─── Content ─── */
@@ -1324,7 +1332,7 @@
           <a href="/blog" data-route="blog">Blog</a>
           <a href="/portfolio" data-route="portfolio">Portfolio</a>
           <a href="/about" data-route="about">About</a>
-          <div style="display: inline-flex; align-items: center; gap: 2px">
+          <div style="display: inline-flex; align-items: center; gap: 4px">
             <mute-toggle></mute-toggle>
             <theme-toggle></theme-toggle>
           </div>

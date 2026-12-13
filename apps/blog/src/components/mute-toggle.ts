@@ -1,11 +1,11 @@
 import "@maneki/ui-components/components/ui-button.js";
 
 /**
- * <mute-toggle> — contrast mute toggle button.
+ * <mute-toggle> — softens text contrast across the site.
  * Vanilla Web Component — no Lit dependency.
  * Uses <ui-button> from the design system internally.
  * Toggles data-muted attribute on :root, persisted to localStorage.
- * Shows ◐ when normal, ◑ when muted.
+ * Shows ◐ at full contrast, ◑ when softened.
  */
 class MuteToggle extends HTMLElement {
   private _muted = false;
@@ -19,11 +19,9 @@ class MuteToggle extends HTMLElement {
     btn.setAttribute("action", "secondary");
     btn.setAttribute("emphasis", "minimal");
     btn.setAttribute("size", "s");
-    btn.setAttribute("aria-label", "Toggle muted colors");
-    btn.textContent = this._muted ? "\u25D1" : "\u25D0";
-    btn.style.opacity = this._muted ? "0.7" : "0.4";
     btn.addEventListener("click", () => this._toggle());
     this._btn = btn;
+    this._render();
     this.appendChild(btn);
 
     this._observer = new MutationObserver(() => {
@@ -39,21 +37,21 @@ class MuteToggle extends HTMLElement {
 
   private _toggle() {
     this._muted = !this._muted;
-    if (this._muted) {
-      document.documentElement.setAttribute("data-muted", "");
-      localStorage.setItem("blog-muted", "true");
-    } else {
-      document.documentElement.removeAttribute("data-muted");
-      localStorage.removeItem("blog-muted");
-    }
+    if (this._muted) document.documentElement.setAttribute("data-muted", "");
+    else document.documentElement.removeAttribute("data-muted");
+    try {
+      if (this._muted) localStorage.setItem("blog-muted", "true");
+      else localStorage.removeItem("blog-muted");
+    } catch {}
     this._render();
   }
 
   private _render() {
-    if (this._btn) {
-      this._btn.textContent = this._muted ? "\u25D1" : "\u25D0";
-      this._btn.style.opacity = this._muted ? "0.7" : "0.4";
-    }
+    if (!this._btn) return;
+    const label = this._muted ? "Restore full text contrast" : "Soften text contrast";
+    this._btn.textContent = this._muted ? "\u25D1" : "\u25D0";
+    this._btn.setAttribute("aria-label", label);
+    this._btn.title = label;
   }
 }
 
