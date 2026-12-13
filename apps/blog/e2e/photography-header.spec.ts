@@ -16,7 +16,10 @@ test("the header stays put when opening photography on a wide screen", async ({ 
   await page.waitForTimeout(600);
 
   expect(await page.locator(".site-name").boundingBox()).toEqual(before.name);
-  expect(await page.locator("nav").boundingBox()).toEqual(before.nav);
+  // The active link turns bold, so the menu's width changes by a few pixels; its right edge must not move.
+  const nav = await page.locator("nav").boundingBox();
+  expect(nav!.x + nav!.width).toBeCloseTo(before.nav!.x + before.nav!.width, 1);
+  expect(nav!.y).toBe(before.nav!.y);
   const mainAfter = await page.locator("main").boundingBox();
   expect(mainAfter!.width).toBeGreaterThan(mainBefore!.width + 400);
 });
