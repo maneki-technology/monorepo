@@ -1,5 +1,6 @@
 import { SITE_URL, SITE_TITLE, GA_MEASUREMENT_ID } from "./config.js";
 import { animateSignature, captureSignature } from "./signature-animation.js";
+import { renderNotFound, NOT_FOUND_TITLE } from "./pages/not-found.js";
 /** Minimal History API router for the blog app. */
 
 declare global {
@@ -134,8 +135,9 @@ export async function renderRoute(): Promise<void> {
       window.location.reload();
       return;
     }
-    content.innerHTML = `<p class="body-01 text-secondary">Page not found.</p>`;
+    content.innerHTML = renderNotFound();
     updateMeta(routeId, undefined);
+    document.title = `${NOT_FOUND_TITLE} — ${SITE_TITLE}`;
     previousRoute = routeId;
     return;
   }
