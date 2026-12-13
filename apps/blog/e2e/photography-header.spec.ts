@@ -69,3 +69,47 @@ test("the menu slides to the wide layout when coming from the home page", async 
   const partway = rights.filter((r) => r > start + 20 && r < end - 20);
   expect(partway.length, `menu right edges ${[...new Set(rights.map(Math.round))]}`).toBeGreaterThanOrEqual(5);
 });
+
+for (const [from, to] of [
+  ["blog", "photography"],
+  ["photography", "blog"],
+  ["home", "photography"],
+  ["photography", "home"],
+  ["home", "blog"],
+  ["blog", "home"],
+]) {
+  test(`the menu stays at the same height from ${from} to ${to}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(from === "home" ? "/" : `/${from}`);
+    await page.waitForLoadState("networkidle");
+    await page.evaluate(() => document.fonts.ready);
+
+    await page.evaluate(() => {
+      const rows: number[][] = [];
+      (window as unknown as { __rows: number[][] }).__rows = rows;
+      const centre = (el: Element | null) => {
+        if (!el) return NaN;
+        const r = el.getBoundingClientRect();
+        return Math.round((r.top + r.height / 2) * 10) / 10;
+      };
+      const tick = () => {
+        const clone = document.querySelector(".sig-clone");
+        const name = document.querySelector<HTMLElement>(".site-name")!;
+        const nameVisible = getComputedStyle(name).opacity !== "0" && name.style.visibility !== "hidden";
+        rows.push([centre(document.querySelector("nav")), centre(clone ?? (nameVisible ? name : null))]);
+        if (rows.length < 60) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    await page.locator(to === "home" ? ".site-name" : `nav a[data-route="${to}"]`).click();
+    await page.waitForFunction(() => (window as unknown as { __rows: number[][] }).__rows.length >= 60);
+    const rows = await page.evaluate(() => (window as unknown as { __rows: number[][] }).__rows);
+
+    const menu = rows.map((r) => r[0]);
+    const signature = rows.map((r) => r[1]).filter((y) => !Number.isNaN(y));
+    console.log(
+      `${from} -> ${to}: menu centre ${[...new Set(menu)].join(", ")} | signature centre ${[...new Set(signature)].join(", ")}`,
+    );
+    expect(Math.max(...menu) - Math.min(...menu)).toBeLessThanOrEqual(1);
+  });
+}
