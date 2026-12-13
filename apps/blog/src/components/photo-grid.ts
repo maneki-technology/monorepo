@@ -97,6 +97,10 @@ class PhotoGrid extends HTMLElement {
   private _photos: Photo[] = [];
   private _resizeObserver: ResizeObserver | null = null;
   private _lastColCount = 0;
+  private _items: HTMLElement[] = [];
+  private _laidOut = false;
+  /** Where the grid sat when it was added, before the page switched to its wide layout. */
+  private _connectRect: DOMRect | null = null;
 
   constructor() {
     super();
@@ -152,9 +156,11 @@ class PhotoGrid extends HTMLElement {
   }
 
   connectedCallback(): void {
+    this._connectRect = this.getBoundingClientRect();
     this._resizeObserver = new ResizeObserver(() => {
+      if (this._items.length === 0) return;
       const cols = this._getColumnCount();
-      if (cols !== this._lastColCount) this._layout();
+      if (cols !== this._lastColCount) this._slide(() => this._place(cols));
     });
     this._resizeObserver.observe(this);
   }
@@ -164,8 +170,7 @@ class PhotoGrid extends HTMLElement {
     this._resizeObserver = null;
   }
 
-  private _getColumnCount(): number {
-    const w = this.clientWidth;
+  private _getColumnCount(w = this.clientWidth): number {
     if (w >= 2200) return 6;
     if (w >= 1400) return 5;
     if (w >= 1024) return 4;
@@ -175,19 +180,58 @@ class PhotoGrid extends HTMLElement {
 
   setPhotos(photos: Photo[]): void {
     this._photos = photos;
-    this._layout();
+    const from = this._laidOut ? null : this._connectRect;
+    this._laidOut = true;
+    const colCount = this._getColumnCount();
+    this._build(colCount);
+    const now = this.getBoundingClientRect();
+    if (from && from.width > 0 && Math.abs(from.width - now.width) > 1) {
+      // The page widened after the grid was added: lay out at the old width first, then slide into place.
+      this._place(this._getColumnCount(from.width), from.width, from.left - now.left);
+      this._slide(() => this._place(colCount));
+    } else {
+      this._place(colCount);
+    }
   }
 
-  private _layout(): void {
-    const photos = this._photos;
-    this._container.innerHTML = "";
-    if (photos.length === 0) return;
+  /** Moves each tile from where it was to where `change` puts it, so a new column count slides instead of jumping. */
+  private _slide(change: () => void): void {
+    if (!matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+      change();
+      return;
+    }
+    const first = this._items.map((item) => item.getBoundingClientRect());
+    change();
+    const offscreen = (r: DOMRect) => r.bottom < 0 || r.top > window.innerHeight;
+    this._items.forEach((item, i) => {
+      const a = first[i];
+      const b = item.getBoundingClientRect();
+      if (b.width === 0 || (offscreen(a) && offscreen(b))) return;
+      const dx = a.left - b.left;
+      const dy = a.top - b.top;
+      const scale = a.width / b.width;
+      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(scale - 1) < 0.001) return;
+      item.animate(
+        [
+          { transformOrigin: "0 0", transform: `translate(${dx}px, ${dy}px) scale(${scale})` },
+          { transformOrigin: "0 0", transform: "none" },
+        ],
+        { duration: 400, easing: "ease" },
+      );
+    });
+  }
 
-    const colCount = this._getColumnCount();
+  /** Puts the tiles into `colCount` masonry columns. `width` and `offset` lay them out as if the grid were narrower. */
+  private _place(colCount: number, width?: number, offset = 0): void {
     this._lastColCount = colCount;
+    this._container.style.width = width ? `${width}px` : "";
+    this._container.style.marginLeft = width ? `${offset}px` : "";
+    const focused = this.shadowRoot?.activeElement as HTMLElement | null;
+    this._container.replaceChildren();
+    if (this._items.length === 0) return;
+
     const columns: HTMLDivElement[] = [];
     const heights: number[] = [];
-
     for (let c = 0; c < colCount; c++) {
       const col = document.createElement("div");
       col.className = "grid-column";
@@ -195,6 +239,22 @@ class PhotoGrid extends HTMLElement {
       heights.push(0);
       this._container.appendChild(col);
     }
+    this._items.forEach((item, i) => {
+      const photo = this._photos[i];
+      let shortest = 0;
+      for (let c = 1; c < colCount; c++) {
+        if (heights[c] < heights[shortest]) shortest = c;
+      }
+      columns[shortest].appendChild(item);
+      heights[shortest] += photo.height && photo.width ? photo.height / photo.width : 1;
+    });
+    focused?.focus({ preventScroll: true });
+  }
+
+  /** Creates one tile per photo. `colCount` decides which tiles load first. */
+  private _build(colCount: number): void {
+    const photos = this._photos;
+    this._items = [];
 
     for (let i = 0; i < photos.length; i++) {
       const photo = photos[i];
@@ -282,13 +342,7 @@ class PhotoGrid extends HTMLElement {
         item.appendChild(info);
       }
 
-      // Place in shortest column
-      let shortest = 0;
-      for (let c = 1; c < colCount; c++) {
-        if (heights[c] < heights[shortest]) shortest = c;
-      }
-      columns[shortest].appendChild(item);
-      heights[shortest] += photo.height && photo.width ? photo.height / photo.width : 1;
+      this._items.push(item);
     }
   }
 

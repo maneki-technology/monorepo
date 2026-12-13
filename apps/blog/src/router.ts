@@ -189,14 +189,10 @@ export async function renderRoute(): Promise<void> {
     }
     if (source && wasWide !== isWide) {
       // The signature has measured where it lands; put the old header back so it animates to the new width.
-      // The content takes its new width at once, so the signature's landing spot stays put.
       document.body.classList.toggle("wide-layout", wasWide);
       content.offsetHeight;
       document.body.classList.remove("signature-transition");
-      document.body.classList.add("signature-flight");
       document.body.classList.toggle("wide-layout", isWide);
-      content.offsetHeight;
-      document.body.classList.remove("signature-flight");
     }
     document.body.classList.remove("signature-transition");
     content.style.animation = "none";
