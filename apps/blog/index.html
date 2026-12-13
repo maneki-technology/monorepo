@@ -251,14 +251,13 @@
         transition: max-width 0.4s ease;
       }
 
-      body.wide-layout header,
+      /* Only the content widens; the header keeps the same column on every page */
       body.wide-layout main,
       body.wide-layout footer {
         max-width: 100vw;
       }
 
       @media (min-width: 1400px) {
-        body.wide-layout header,
         body.wide-layout main,
         body.wide-layout footer {
           padding-inline: 24px;
@@ -276,20 +275,6 @@
       ui-tag[type="selectable"][state="selected"] {
         --ui-tag-bg: var(--fd-text-primary);
         --ui-tag-color: var(--fd-surface-primary);
-      }
-      @media (min-width: 1024px) {
-        /* Font size, not transform: scale, so the signature clone lands on the same glyph metrics */
-        body.wide-layout .site-name {
-          font-size: 50px;
-          -webkit-text-stroke-width: 2.34375px;
-          line-height: 41px;
-        }
-        body.wide-layout nav {
-          gap: var(--fd-space-4);
-        }
-        body.wide-layout nav a {
-          font-size: 16px;
-        }
       }
 
       /* ─── Footer ─── */
