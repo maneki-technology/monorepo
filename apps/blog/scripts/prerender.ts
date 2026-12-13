@@ -106,16 +106,10 @@ async function prerender(): Promise<void> {
       .join("\n");
     const fontFaceStyle = fontFace ? `<style>${fontFace}</style>` : "";
 
-    // Analytics
-    const analyticsScripts = `<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-TFK84DSH0B"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-TFK84DSH0B');
-</script>
-<script src="https://analytics.ahrefs.com/analytics.js" data-key="rIT8Ie5siYYFl5VWI52zlw" async></script>`;
+    const { analyticsSnippet } = (await vite.ssrLoadModule("/src/lib/analytics.ts")) as {
+      analyticsSnippet: () => string;
+    };
+    const analyticsScripts = analyticsSnippet();
 
     let shell = readFileSync(resolve(root, "dist/index.html"), "utf-8");
     shell = shell.replace("</body>", `${analyticsScripts}\n</body>`);

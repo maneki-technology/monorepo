@@ -1,8 +1,6 @@
-import { SITE_URL, SITE_TITLE } from "./config.js";
+import { SITE_URL, SITE_TITLE, GA_MEASUREMENT_ID } from "./config.js";
 import { animateSignature, captureSignature } from "./signature-animation.js";
 /** Minimal History API router for the blog app. */
-
-const GA_MEASUREMENT_ID = "G-TFK84DSH0B";
 
 declare global {
   interface Window {
