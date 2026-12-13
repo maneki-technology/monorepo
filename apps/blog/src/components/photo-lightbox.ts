@@ -5,6 +5,8 @@ import { formatAperture, formatCamera, formatExifDate, formatShutter } from "../
 const PEEK_GAP = 24;
 const SLIDE_EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
 const SHEET_EDGE_ZONE = 48;
+const MAX_ZOOM = 4;
+const DOUBLE_TAP_ZOOM = 2.5;
 
 const styles = new CSSStyleSheet();
 styles.replaceSync(/*css*/ `
@@ -103,6 +105,22 @@ styles.replaceSync(/*css*/ `
 
   .image-wrapper img.preview:not([src]) {
     visibility: hidden;
+  }
+
+  /* Pinch zoom moves both layers together. */
+  .image-wrapper img {
+    transform: translate(var(--zx, 0px), var(--zy, 0px)) scale(var(--zs, 1));
+  }
+
+  :host([zoom-settling]) .image-wrapper img.full,
+  :host([zoom-settling]) .image-wrapper img.preview {
+    transition:
+      transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      opacity 0.2s ease;
+  }
+
+  :host([zoomed]) .caption {
+    opacity: 0;
   }
 
   .image-wrapper img.full {
@@ -444,9 +462,11 @@ class PhotoLightbox extends HTMLElement {
     x: number;
     y: number;
     time: number;
-    axis: "" | "x" | "y" | "up";
+    axis: "" | "x" | "y" | "up" | "pan";
     onImage: boolean;
     mouse: boolean;
+    zx: number;
+    zy: number;
   } | null = null;
   private _slideTimer = 0;
   private _idleTimer = 0;
@@ -454,6 +474,12 @@ class PhotoLightbox extends HTMLElement {
   private _sheetDrag: { y: number; time: number; onHandle: boolean; active: boolean } | null = null;
   private _queuedDir = 0;
   private _sliding = false;
+  private _zoom = { s: 1, x: 0, y: 0 };
+  private _touches = new Map<number, { x: number; y: number }>();
+  private _pinch: { d: number; s: number; x: number; y: number; mx: number; my: number } | null = null;
+  private _lastTap: { t: number; x: number; y: number } | null = null;
+  private _tapTimer = 0;
+  private _zoomTimer = 0;
   private _prevHtmlOverflow = "";
   private _savedScrollY = 0;
   private _scrollLocked = false;
@@ -574,6 +600,10 @@ class PhotoLightbox extends HTMLElement {
     window.clearTimeout(this._closeTimer);
     this._wake();
     this._resetDrag();
+    this._touches.clear();
+    this._pinch = null;
+    this._lastTap = null;
+    window.clearTimeout(this._tapTimer);
     this.setAttribute("open", "");
     this._lockScroll();
     document.addEventListener("keydown", this._boundKeyHandler);
@@ -586,6 +616,8 @@ class PhotoLightbox extends HTMLElement {
   private _closeView(): void {
     this.removeAttribute("open");
     window.clearTimeout(this._idleTimer);
+    window.clearTimeout(this._tapTimer);
+    this._pinch = null;
     this._drag = null;
     this._sliding = false;
     this._holdPeeks = false;
@@ -611,6 +643,8 @@ class PhotoLightbox extends HTMLElement {
   }
 
   disconnectedCallback(): void {
+    window.clearTimeout(this._tapTimer);
+    window.clearTimeout(this._zoomTimer);
     // The router can remove the page (e.g. Back while open) without close() being called.
     window.removeEventListener("popstate", this._boundPopState);
     window.clearTimeout(this._closeTimer);
@@ -693,6 +727,7 @@ class PhotoLightbox extends HTMLElement {
     this._counter.textContent = `${this._index + 1} / ${this._photos.length}`;
     this._container.setAttribute("aria-label", `Photo lightbox, ${this._index + 1} of ${this._photos.length}`);
     this._updateExif(photo);
+    this._setZoom(1, 0, 0);
 
     this._loadImage(photo);
 
@@ -951,10 +986,18 @@ class PhotoLightbox extends HTMLElement {
   }
 
   private _onPointerDown(e: PointerEvent): void {
-    if (!e.isPrimary || e.button !== 0 || this._drag) return;
+    if (e.button !== 0) return;
     const path = e.composedPath();
     const skip = (el: EventTarget) => el instanceof HTMLButtonElement || el === this._exifPanel || el === this._counter;
     if (path.some(skip)) return;
+    if (e.pointerType === "touch") {
+      this._touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this._touches.size === 2) {
+        this._startPinch();
+        return;
+      }
+    }
+    if (!e.isPrimary || this._drag || this._pinch) return;
     if (this._sliding) {
       // A click while the photo is still moving: queue the next move rather than drop it.
       if (e.pointerType === "mouse" && !this._exifOpen) this._go(e.clientX < window.innerWidth / 2 ? -1 : 1);
@@ -968,11 +1011,18 @@ class PhotoLightbox extends HTMLElement {
       axis: "",
       onImage: path.some((el) => el instanceof HTMLImageElement),
       mouse: e.pointerType === "mouse",
+      zx: 0,
+      zy: 0,
     };
     this._container.setPointerCapture(e.pointerId);
   }
 
   private _onPointerMove(e: PointerEvent): void {
+    if (this._touches.has(e.pointerId)) this._touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this._pinch) {
+      if (this._touches.size >= 2) this._movePinch();
+      return;
+    }
     const drag = this._drag;
     if (!drag || e.pointerId !== drag.id) return;
     const dx = e.clientX - drag.x;
@@ -980,14 +1030,23 @@ class PhotoLightbox extends HTMLElement {
     if (!drag.axis) {
       if (Math.hypot(dx, dy) < 10) return;
       drag.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
-      if (drag.axis === "y" && this._canSwipeUpSheet(drag, dx, dy)) {
+      if (this._zoom.s > 1) {
+        drag.axis = "pan";
+        drag.zx = this._zoom.x;
+        drag.zy = this._zoom.y;
+      } else if (drag.axis === "y" && this._canSwipeUpSheet(drag, dx, dy)) {
         drag.axis = "up";
         this._exifPanel.style.transition = "none";
       }
       this._wrapper.style.transition = "none";
       this.setAttribute("dragging", "");
     }
-    if (drag.axis === "x") {
+    if (drag.axis === "pan") {
+      // Past the photo's edge the pan slows down, then springs back on release.
+      const [bx, by] = this._zoomBounds(this._zoom.s);
+      const give = (v: number, [lo, hi]: number[]) => (v < lo ? lo + (v - lo) / 3 : v > hi ? hi + (v - hi) / 3 : v);
+      this._setZoom(this._zoom.s, give(drag.zx + dx, bx), give(drag.zy + dy, by));
+    } else if (drag.axis === "x") {
       this._moveTrack(dx);
     } else if (drag.axis === "up") {
       // The sheet comes up with the finger from its closed position.
@@ -1002,6 +1061,11 @@ class PhotoLightbox extends HTMLElement {
   }
 
   private _onPointerUp(e: PointerEvent): void {
+    this._touches.delete(e.pointerId);
+    if (this._pinch) {
+      if (this._touches.size < 2) this._endPinch();
+      return;
+    }
     const drag = this._drag;
     if (!drag || e.pointerId !== drag.id) return;
     this._drag = null;
@@ -1011,10 +1075,12 @@ class PhotoLightbox extends HTMLElement {
     const dt = Math.max(performance.now() - drag.time, 1);
 
     if (!drag.axis) {
-      if (dt < 500) this._onTap(drag.onImage, drag.mouse ? e.clientX : null);
+      if (dt < 500) this._onTap(drag.onImage, drag.mouse, e.clientX, e.clientY);
       return;
     }
-    if (drag.axis === "x" && (Math.abs(dx) > window.innerWidth * 0.2 || Math.abs(dx) / dt > 0.4)) {
+    if (drag.axis === "pan") {
+      this._settleZoom(this._zoom.s, this._zoom.x, this._zoom.y);
+    } else if (drag.axis === "x" && (Math.abs(dx) > window.innerWidth * 0.2 || Math.abs(dx) / dt > 0.4)) {
       this._slide(dx < 0 ? 1 : -1, dx, dt);
     } else if (drag.axis === "up") {
       this._settleSwipeUp(-dy, dt);
@@ -1026,12 +1092,129 @@ class PhotoLightbox extends HTMLElement {
   }
 
   private _onPointerCancel(e: PointerEvent): void {
+    this._touches.delete(e.pointerId);
+    if (this._pinch) {
+      if (this._touches.size < 2) this._endPinch();
+      return;
+    }
     if (!this._drag || e.pointerId !== this._drag.id) return;
-    const up = this._drag.axis === "up";
+    const axis = this._drag.axis;
     this._drag = null;
     this.removeAttribute("dragging");
-    if (up) this._settleSwipeUp(0, 1);
+    if (axis === "up") this._settleSwipeUp(0, 1);
+    else if (axis === "pan") this._settleZoom(this._zoom.s, this._zoom.x, this._zoom.y);
     else this._snapBack();
+  }
+
+  /** Centre of the photo's untransformed box, in viewport coordinates. */
+  private _zoomCenter(): { x: number; y: number } {
+    const box = this._container.getBoundingClientRect();
+    const w = this._wrapper;
+    return { x: box.left + w.offsetLeft + w.offsetWidth / 2, y: box.top + w.offsetTop + w.offsetHeight / 2 };
+  }
+
+  /** How far the zoomed photo may move on each axis while still covering the screen. */
+  private _zoomBounds(s: number): [number, number][] {
+    const box = this._container.getBoundingClientRect();
+    const c = this._zoomCenter();
+    const range = (lo: number, hi: number, centre: number, size: number): [number, number] =>
+      size <= hi - lo ? [0, 0] : [hi - centre - size / 2, lo - centre + size / 2];
+    return [
+      range(box.left, box.right, c.x, this._full.offsetWidth * s),
+      range(box.top, box.bottom, c.y, this._full.offsetHeight * s),
+    ];
+  }
+
+  private _setZoom(s: number, x: number, y: number, animate = false): void {
+    this._zoom = { s, x, y };
+    window.clearTimeout(this._zoomTimer);
+    if (animate && !this._reducedMotion()) {
+      this.setAttribute("zoom-settling", "");
+      this._zoomTimer = window.setTimeout(() => this.removeAttribute("zoom-settling"), 220);
+    } else {
+      this.removeAttribute("zoom-settling");
+    }
+    const w = this._wrapper.style;
+    if (s === 1 && x === 0 && y === 0) {
+      w.removeProperty("--zs");
+      w.removeProperty("--zx");
+      w.removeProperty("--zy");
+    } else {
+      w.setProperty("--zs", String(s));
+      w.setProperty("--zx", `${x}px`);
+      w.setProperty("--zy", `${y}px`);
+    }
+    this.toggleAttribute("zoomed", s > 1);
+  }
+
+  /** Brings the zoom back inside 1x to MAX_ZOOM and the photo back over the screen. */
+  private _settleZoom(s: number, x: number, y: number): void {
+    if (s <= 1.02) {
+      this._setZoom(1, 0, 0, true);
+      return;
+    }
+    if (s > MAX_ZOOM) {
+      x *= MAX_ZOOM / s;
+      y *= MAX_ZOOM / s;
+      s = MAX_ZOOM;
+    }
+    const [bx, by] = this._zoomBounds(s);
+    const clamp = (v: number, [lo, hi]: number[]) => Math.min(Math.max(v, lo), hi);
+    this._setZoom(s, clamp(x, bx), clamp(y, by), true);
+  }
+
+  private _startPinch(): void {
+    if (this._exifOpen || this._sliding) return;
+    const drag = this._drag;
+    if (drag) {
+      // The first finger's swipe gives way to the pinch.
+      this._drag = null;
+      this.removeAttribute("dragging");
+      if (drag.axis === "up") this._settleSwipeUp(0, 1);
+      else if (drag.axis && drag.axis !== "pan") this._snapBack();
+    }
+    window.clearTimeout(this._tapTimer);
+    this._lastTap = null;
+    const [a, b] = [...this._touches.values()];
+    const c = this._zoomCenter();
+    this._pinch = {
+      d: Math.max(Math.hypot(a.x - b.x, a.y - b.y), 1),
+      s: this._zoom.s,
+      x: this._zoom.x,
+      y: this._zoom.y,
+      mx: (a.x + b.x) / 2 - c.x,
+      my: (a.y + b.y) / 2 - c.y,
+    };
+    for (const id of this._touches.keys()) {
+      if (!this._container.hasPointerCapture(id)) this._container.setPointerCapture(id);
+    }
+  }
+
+  private _movePinch(): void {
+    const p = this._pinch!;
+    const [a, b] = [...this._touches.values()];
+    const c = this._zoomCenter();
+    const s = Math.min(Math.max((p.s * Math.hypot(a.x - b.x, a.y - b.y)) / p.d, 0.7), MAX_ZOOM * 1.25);
+    // Keep the point that was under the fingers under them as they move apart and pan.
+    const ux = (p.mx - p.x) / p.s;
+    const uy = (p.my - p.y) / p.s;
+    this._setZoom(s, (a.x + b.x) / 2 - c.x - ux * s, (a.y + b.y) / 2 - c.y - uy * s);
+  }
+
+  private _endPinch(): void {
+    this._pinch = null;
+    this._settleZoom(this._zoom.s, this._zoom.x, this._zoom.y);
+  }
+
+  /** Double tap: zoom in on that point, or back out when already zoomed. */
+  private _toggleZoomAt(px: number, py: number): void {
+    if (this._zoom.s > 1) {
+      this._setZoom(1, 0, 0, true);
+      return;
+    }
+    const c = this._zoomCenter();
+    const s = DOUBLE_TAP_ZOOM;
+    this._settleZoom(s, (px - c.x) * (1 - s), (py - c.y) * (1 - s));
   }
 
   /** A clearly upward touch swipe on a phone, not started at the bottom edge where the system gesture lives. */
@@ -1061,15 +1244,28 @@ class PhotoLightbox extends HTMLElement {
     }, ms);
   }
 
-  /** mouseX is set for a mouse click: there each half of the photo goes back or forward. */
-  private _onTap(onImage: boolean, mouseX: number | null): void {
+  /** A mouse click on either half of the photo goes back or forward; a touch tap shows or hides the controls. */
+  private _onTap(onImage: boolean, mouse: boolean, x: number, y: number): void {
     if (this._exifOpen) {
       this._toggleExif();
-    } else if (onImage && mouseX != null) {
+    } else if (onImage && mouse) {
       const box = this._wrapper.getBoundingClientRect();
-      this._go(mouseX < box.left + box.width / 2 ? -1 : 1);
+      this._go(x < box.left + box.width / 2 ? -1 : 1);
     } else if (onImage) {
-      this.toggleAttribute("controls-hidden");
+      // Wait briefly, so a double tap zooms without flashing the controls.
+      const last = this._lastTap;
+      const now = performance.now();
+      window.clearTimeout(this._tapTimer);
+      if (last && now - last.t < 300 && Math.hypot(x - last.x, y - last.y) < 30) {
+        this._lastTap = null;
+        this._toggleZoomAt(x, y);
+      } else {
+        this._lastTap = { t: now, x, y };
+        this._tapTimer = window.setTimeout(() => {
+          this._lastTap = null;
+          if (this.hasAttribute("open")) this.toggleAttribute("controls-hidden");
+        }, 300);
+      }
     } else {
       this.close();
     }
@@ -1077,7 +1273,8 @@ class PhotoLightbox extends HTMLElement {
 
   /** Previous/next from a button or arrow key, with the same slide as a swipe. */
   private _go(dir: number): void {
-    if (this._drag) return;
+    if (this._drag || this._pinch) return;
+    if (this._zoom.s > 1) this._setZoom(1, 0, 0);
     if (this._sliding) {
       this._queuedDir = dir;
       return;
