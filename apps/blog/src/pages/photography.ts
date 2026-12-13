@@ -57,7 +57,7 @@ export const photographyRoute: Route = {
     ${
       allTags.length > 0
         ? `
-      <div id="photo-filters" class="row gap-1 mb-4" style="flex-wrap:wrap;">
+      <div id="photo-filters" class="photo-filters row gap-1 mb-4">
         <ui-tag type="selectable" size="s" data-tag="all" state="selected">All</ui-tag>
         ${allTags.map((t) => `<ui-tag type="selectable" size="s" data-tag="${t}">${t}</ui-tag>`).join("")}
       </div>
@@ -149,14 +149,18 @@ export const photographyRoute: Route = {
       // Restore filter from URL
       const tagParams = params.getAll("tag");
       if (tagParams.length > 0) {
+        let firstSelected: HTMLElement | null = null;
         for (const t of tagParams) {
           const tagEl = filters.querySelector(`ui-tag[data-tag="${t}"]`) as HTMLElement | null;
           if (tagEl) {
             selectedTags.add(t);
             tagEl.setAttribute("state", "selected");
+            firstSelected ??= tagEl;
           }
         }
         applyFilter();
+        // On phones the filters scroll sideways; bring the selected tag into view.
+        if (firstSelected) filters.scrollLeft = firstSelected.offsetLeft - filters.offsetLeft;
       }
     }
   },

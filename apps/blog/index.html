@@ -872,6 +872,29 @@
         }
       }
 
+      .photo-filters {
+        flex-wrap: wrap;
+      }
+
+      @media (max-width: 639px) {
+        .photo-filters {
+          flex-wrap: nowrap;
+          overflow-x: auto;
+          padding-block: 4px;
+          padding-right: 24px;
+          scrollbar-width: none;
+          mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+        }
+
+        .photo-filters::-webkit-scrollbar {
+          display: none;
+        }
+
+        .photo-filters > ui-tag {
+          flex-shrink: 0;
+        }
+      }
+
       /* ─── Polaroid Stack ─── */
 
       .polaroid-stack {
