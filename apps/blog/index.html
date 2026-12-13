@@ -810,6 +810,19 @@
           100% 100%;
       }
 
+      [data-theme="heroui-dark"] .project-card-media.is-empty {
+        background-image:
+          radial-gradient(color-mix(in srgb, var(--blog-accent) 30%, transparent) 1px, transparent 1px),
+          radial-gradient(
+            ellipse 80% 90% at 20% 15%,
+            color-mix(in srgb, var(--blog-accent) 22%, transparent),
+            transparent 70%
+          );
+        background-size:
+          16px 16px,
+          100% 100%;
+      }
+
       .project-card-initials {
         font-size: 44px;
         font-weight: 600;
@@ -826,8 +839,14 @@
         transform: scale(1.03);
       }
 
+      [data-theme="heroui-dark"] .project-card-initials {
+        color: color-mix(in srgb, var(--blog-accent) 85%, transparent);
+        text-shadow: 0 0 24px color-mix(in srgb, var(--blog-accent) 35%, transparent);
+      }
+
       [data-muted] .project-card-initials {
         color: var(--fd-text-tertiary);
+        text-shadow: none;
       }
 
       /* Whole card opens the project; the title link's box covers the card. */
