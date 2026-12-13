@@ -8,6 +8,8 @@ async function openFirstPhoto(page: Page) {
   await tiles.first().click();
   const lightbox = page.locator("photo-lightbox");
   await expect(lightbox).toHaveAttribute("open", "");
+  // Wait for the fade-in: while it starts, a click can still land on the grid behind.
+  await expect.poll(() => lightbox.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
   return lightbox;
 }
 
