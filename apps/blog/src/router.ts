@@ -259,6 +259,8 @@ export function initRouter(): void {
 
   // Handle browser back/forward
   window.addEventListener("popstate", () => {
+    // Same page, only the query changed (e.g. the photo lightbox): the page handles it.
+    if (getCurrentRoute() === previousRoute) return;
     renderRoute();
   });
 

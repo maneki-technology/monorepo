@@ -435,9 +435,11 @@ class PhotoLightbox extends HTMLElement {
   private _savedScrollY = 0;
   private _scrollLocked = false;
   private _previouslyFocused: Element | null = null;
+  private _ownsHistoryEntry = false;
 
   private _boundKeyHandler = this._onKeyDown.bind(this);
   private _boundTrapFocus = this._trapFocus.bind(this);
+  private _boundPopState = this._onPopState.bind(this);
   private _boundPointerDown = this._onPointerDown.bind(this);
   private _boundPointerMove = this._onPointerMove.bind(this);
   private _boundPointerUp = this._onPointerUp.bind(this);
@@ -512,7 +514,28 @@ class PhotoLightbox extends HTMLElement {
     panel.addEventListener("pointerup", (e) => e.pointerType === "mouse" && this._sheetEnd(e.clientY));
   }
 
+  connectedCallback(): void {
+    window.addEventListener("popstate", this._boundPopState);
+  }
+
   open(index: number, photos: Photo[]): void {
+    this._openView(index, photos);
+    this._pushHistoryEntry();
+  }
+
+  close(): void {
+    this._closeView();
+    // Drop our history entry, so Back afterwards leaves the page as expected.
+    if (this._ownsHistoryEntry && isLightboxState(history.state)) {
+      this._ownsHistoryEntry = false;
+      history.back();
+    } else {
+      this._ownsHistoryEntry = false;
+      this._replaceUrl(null);
+    }
+  }
+
+  private _openView(index: number, photos: Photo[]): void {
     this._previouslyFocused = document.activeElement;
     this._photos = photos;
     this._index = index;
@@ -535,7 +558,7 @@ class PhotoLightbox extends HTMLElement {
     closeBtn?.focus();
   }
 
-  close(): void {
+  private _closeView(): void {
     this.removeAttribute("open");
     this._drag = null;
     this._sliding = false;
@@ -555,9 +578,6 @@ class PhotoLightbox extends HTMLElement {
     this._unlockScroll(true);
     document.removeEventListener("keydown", this._boundKeyHandler);
     document.removeEventListener("keydown", this._boundTrapFocus);
-    const url = new URL(window.location.href);
-    url.searchParams.delete("photo");
-    history.replaceState(null, "", url.pathname + url.search);
     if (this._previouslyFocused instanceof HTMLElement) {
       this._previouslyFocused.focus({ preventScroll: true });
     }
@@ -566,7 +586,9 @@ class PhotoLightbox extends HTMLElement {
 
   disconnectedCallback(): void {
     // The router can remove the page (e.g. Back while open) without close() being called.
+    window.removeEventListener("popstate", this._boundPopState);
     window.clearTimeout(this._closeTimer);
+    this._ownsHistoryEntry = false;
     this._unlockScroll(false);
     document.removeEventListener("keydown", this._boundKeyHandler);
     document.removeEventListener("keydown", this._boundTrapFocus);
@@ -591,6 +613,46 @@ class PhotoLightbox extends HTMLElement {
     }
   }
 
+  private _pushHistoryEntry(): void {
+    const photo = this._photos[this._index];
+    if (!photo) return;
+    this._ownsHistoryEntry = true;
+    if (isLightboxState(history.state)) {
+      // Reload or Forward onto an entry we made earlier: reuse it.
+      this._replaceUrl(photo.id, history.state);
+      return;
+    }
+    // A deep link (?photo=) becomes the plain page plus a lightbox entry on top.
+    this._replaceUrl(null, history.state);
+    const url = new URL(window.location.href);
+    url.searchParams.set("photo", String(photo.id));
+    history.pushState({ photoLightbox: true }, "", url.pathname + url.search);
+  }
+
+  private _replaceUrl(photoId: number | null, state: unknown = null): void {
+    const url = new URL(window.location.href);
+    if (photoId == null) url.searchParams.delete("photo");
+    else url.searchParams.set("photo", String(photoId));
+    history.replaceState(state, "", url.pathname + url.search);
+  }
+
+  private _onPopState(): void {
+    const open = this.hasAttribute("open");
+    if (open && !isLightboxState(history.state)) {
+      // Back (button, gesture or key) while open: close without touching history again.
+      this._ownsHistoryEntry = false;
+      this._closeView();
+    } else if (!open && isLightboxState(history.state) && this._photos.length) {
+      // Forward onto a lightbox entry: open that photo again.
+      const id = Number(new URLSearchParams(window.location.search).get("photo"));
+      const index = this._photos.findIndex((p) => p.id === id);
+      if (index >= 0) {
+        this._ownsHistoryEntry = true;
+        this._openView(index, this._photos);
+      }
+    }
+  }
+
   private _navigate(dir: number): void {
     const len = this._photos.length;
     this._index = (this._index + dir + len) % len;
@@ -607,9 +669,7 @@ class PhotoLightbox extends HTMLElement {
 
     this._loadImage(photo);
 
-    const url = new URL(window.location.href);
-    url.searchParams.set("photo", String(photo.id));
-    history.replaceState(null, "", url.pathname + url.search);
+    if (this.hasAttribute("open")) this._replaceUrl(photo.id, history.state);
     this._preloadAdjacent();
     if (!this._holdPeeks) this._updatePeeks();
   }
@@ -1044,6 +1104,10 @@ class PhotoLightbox extends HTMLElement {
   private _reducedMotion(): boolean {
     return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
+}
+
+function isLightboxState(state: unknown): boolean {
+  return typeof state === "object" && state !== null && (state as { photoLightbox?: unknown }).photoLightbox === true;
 }
 
 customElements.define("photo-lightbox", PhotoLightbox);
