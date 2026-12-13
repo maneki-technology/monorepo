@@ -10,6 +10,7 @@ import { unsafeCSS } from "lit";
 import { loadAdminState, saveThemeToBackend, getPagesSelectedSlug, setPagesSelectedSlug } from "./theme.js";
 import { getMd, mdSync, wrapCodeBlocks } from "../pages/editor/preview.js";
 import { setupScrollSync } from "../pages/editor/scroll-sync.js";
+import { fitTextareaToContent } from "../lib/textarea-fit.js";
 import { TEXT_PRIMARY, TEXT_SECONDARY, BORDER_MINIMAL, FORM_INPUT_BG } from "@maneki/foundation";
 import "@maneki/ui-components/components/ui-button.js";
 import "@maneki/ui-components/components/ui-icon.js";
@@ -782,6 +783,7 @@ export class AdminPages extends LitElement {
           </ui-accordion-item>
           <textarea
             id="page-content"
+            ${ref((el) => el && fitTextareaToContent(el as HTMLTextAreaElement))}
             .value=${page.content}
             @input=${(e: Event) => {
               page.content = (e.target as HTMLTextAreaElement).value;

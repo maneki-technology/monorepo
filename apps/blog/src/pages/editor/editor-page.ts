@@ -33,6 +33,7 @@ import "./delete-modal.js";
 import { setSidebarRoot } from "./sidebar.js";
 import "./tabbar.js";
 import { EditorStoreController } from "./editor-store.js";
+import { fitTextareaToContent } from "../../lib/textarea-fit.js";
 
 import "@maneki/ui-components/components/ui-toolbar.js";
 import "@maneki/ui-components/components/ui-toolbar-separator.js";
@@ -1117,6 +1118,7 @@ export class EditorPage extends LitElement {
     // Plugins
     setupContextMenu(textarea);
     setupUndoStack(textarea);
+    fitTextareaToContent(textarea);
 
     // Scroll sync between textarea and preview
     const textareaWrap = this._textareaWrapRef.value;
