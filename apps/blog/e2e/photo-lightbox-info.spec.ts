@@ -64,3 +64,46 @@ test.describe("photo lightbox info panel", () => {
     await expect(panel).toHaveClass(/\bopen\b/);
   });
 });
+
+test.describe("photo lightbox info sheet on a touch screen", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  async function open(page: Page) {
+    await page.goto("/photography");
+    await page.waitForLoadState("networkidle");
+    const tiles = page.locator("photo-grid .grid-item");
+    await expect(tiles.first()).toBeVisible();
+    await tiles.first().click();
+    const lightbox = page.locator("photo-lightbox");
+    await expect(lightbox).toHaveAttribute("open", "");
+    await expect.poll(() => lightbox.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+    return { lightbox, panel: page.locator("photo-lightbox .exif-panel") };
+  }
+
+  async function swipe(page: Page, x: number, fromY: number, toY: number) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y: fromY }] });
+    for (let i = 1; i <= 8; i++) {
+      const y = fromY + ((toY - fromY) * i) / 8;
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y }] });
+    }
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  }
+
+  test("swiping up on the photo opens the info sheet", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "touch is driven through the Chromium protocol");
+    const { lightbox, panel } = await open(page);
+    await swipe(page, 195, 500, 250);
+    await expect(panel).toHaveClass(/\bopen\b/);
+    await expect(lightbox).toHaveAttribute("open", "");
+  });
+
+  test("a swipe up from the bottom edge leaves the sheet closed", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "touch is driven through the Chromium protocol");
+    const { lightbox, panel } = await open(page);
+    await swipe(page, 195, 834, 584);
+    await page.waitForTimeout(400);
+    await expect(panel).not.toHaveClass(/\bopen\b/);
+    await expect(lightbox).toHaveAttribute("open", "");
+  });
+});

@@ -4,6 +4,7 @@ import { formatAperture, formatCamera, formatExifDate, formatShutter } from "../
 
 const PEEK_GAP = 24;
 const SLIDE_EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
+const SHEET_EDGE_ZONE = 48;
 
 const styles = new CSSStyleSheet();
 styles.replaceSync(/*css*/ `
@@ -443,7 +444,7 @@ class PhotoLightbox extends HTMLElement {
     x: number;
     y: number;
     time: number;
-    axis: "" | "x" | "y";
+    axis: "" | "x" | "y" | "up";
     onImage: boolean;
     mouse: boolean;
   } | null = null;
@@ -979,11 +980,18 @@ class PhotoLightbox extends HTMLElement {
     if (!drag.axis) {
       if (Math.hypot(dx, dy) < 10) return;
       drag.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+      if (drag.axis === "y" && this._canSwipeUpSheet(drag, dx, dy)) {
+        drag.axis = "up";
+        this._exifPanel.style.transition = "none";
+      }
       this._wrapper.style.transition = "none";
       this.setAttribute("dragging", "");
     }
     if (drag.axis === "x") {
       this._moveTrack(dx);
+    } else if (drag.axis === "up") {
+      // The sheet comes up with the finger from its closed position.
+      this._exifPanel.style.transform = `translateY(${Math.max(this._exifPanel.offsetHeight + dy, 0)}px)`;
     } else {
       // Down follows the finger; up only gives a little.
       const y = dy > 0 ? dy : dy / 4;
@@ -1008,6 +1016,8 @@ class PhotoLightbox extends HTMLElement {
     }
     if (drag.axis === "x" && (Math.abs(dx) > window.innerWidth * 0.2 || Math.abs(dx) / dt > 0.4)) {
       this._slide(dx < 0 ? 1 : -1, dx, dt);
+    } else if (drag.axis === "up") {
+      this._settleSwipeUp(-dy, dt);
     } else if (drag.axis === "y" && (dy > 120 || dy / dt > 0.5)) {
       this._dismissDown(dy, dt);
     } else {
@@ -1017,9 +1027,38 @@ class PhotoLightbox extends HTMLElement {
 
   private _onPointerCancel(e: PointerEvent): void {
     if (!this._drag || e.pointerId !== this._drag.id) return;
+    const up = this._drag.axis === "up";
     this._drag = null;
     this.removeAttribute("dragging");
-    this._snapBack();
+    if (up) this._settleSwipeUp(0, 1);
+    else this._snapBack();
+  }
+
+  /** A clearly upward touch swipe on a phone, not started at the bottom edge where the system gesture lives. */
+  private _canSwipeUpSheet(drag: { y: number; mouse: boolean }, dx: number, dy: number): boolean {
+    return (
+      dy < 0 &&
+      Math.abs(dy) > Math.abs(dx) * 1.5 &&
+      !drag.mouse &&
+      !this._exifOpen &&
+      this._isSheet() &&
+      drag.y < window.innerHeight - SHEET_EDGE_ZONE
+    );
+  }
+
+  private _settleSwipeUp(dist: number, dt: number): void {
+    const panel = this._exifPanel;
+    const open = dist > 80 || dist / dt > 0.5;
+    let ms = open
+      ? Math.round(Math.min(250, Math.max(120, (panel.offsetHeight - dist) / Math.max(dist / dt, 1))))
+      : 200;
+    if (this._reducedMotion()) ms = 0;
+    panel.style.transition = ms ? `transform ${ms}ms ${SLIDE_EASE}` : "none";
+    panel.style.transform = "";
+    if (open) this._toggleExif();
+    window.setTimeout(() => {
+      if (this._drag?.axis !== "up") panel.style.transition = "";
+    }, ms);
   }
 
   /** mouseX is set for a mouse click: there each half of the photo goes back or forward. */
