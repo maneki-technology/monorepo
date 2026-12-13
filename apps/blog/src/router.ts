@@ -119,6 +119,13 @@ async function resolveRoute(routeId: string): Promise<Route | undefined> {
   return undefined;
 }
 
+/** The menu item that stands for a route: a post belongs to Blog, a project to Portfolio. */
+function navRouteFor(routeId: string): string {
+  if (routeId.startsWith("post/")) return "blog";
+  if (routeId.startsWith("project/")) return "portfolio";
+  return routeId;
+}
+
 export async function renderRoute(): Promise<void> {
   const version = ++renderVersion;
   cancelSignature?.();
@@ -236,22 +243,11 @@ function updateMeta(routeId: string, route: Route | undefined): void {
   // Update active nav link with directional underline
   const navLinks = Array.from(document.querySelectorAll("nav a[data-route]")) as HTMLAnchorElement[];
   const oldIndex = navLinks.findIndex((a) => a.classList.contains("active"));
-  let newIndex = -1;
-  navLinks.forEach((el, i) => {
-    const isActive =
-      el.dataset.route === routeId ||
-      (routeId === "home" && !el.dataset.route) ||
-      (routeId.startsWith("post/") && el.dataset.route === "blog");
-    routeId.startsWith("photography/") && el.dataset.route === "photography";
-    if (isActive) newIndex = i;
-  });
+  const activeRoute = navRouteFor(routeId);
+  const newIndex = navLinks.findIndex((a) => a.dataset.route === activeRoute);
   const dir = oldIndex >= 0 && newIndex >= 0 && oldIndex !== newIndex ? (newIndex > oldIndex ? "right" : "left") : null;
   navLinks.forEach((el, i) => {
-    const isActive =
-      el.dataset.route === routeId ||
-      (routeId === "home" && !el.dataset.route) ||
-      (routeId.startsWith("post/") && el.dataset.route === "blog");
-    routeId.startsWith("photography/") && el.dataset.route === "photography";
+    const isActive = i === newIndex;
     if (dir) {
       // Outgoing: shrink toward the new item. Incoming: grow from the old item.
       el.dataset.navDir = i === oldIndex ? dir : i === newIndex ? (dir === "right" ? "left" : "right") : "";
