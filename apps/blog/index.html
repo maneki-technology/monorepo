@@ -285,6 +285,10 @@
         --ui-tag-color: var(--fd-surface-primary);
       }
       @media (min-width: 1024px) {
+        /* Same as the font's normal line height at 32px, but fixed, so the header keeps its height while the signature grows or shrinks */
+        .site-name {
+          line-height: 41px;
+        }
         /* Font size, not transform: scale, so the signature clone lands on the same glyph metrics */
         body.wide-layout .site-name {
           font-size: 50px;
