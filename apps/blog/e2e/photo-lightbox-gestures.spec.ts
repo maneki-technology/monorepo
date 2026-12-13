@@ -1,0 +1,62 @@
+import { test, expect, type Page } from "@playwright/test";
+
+async function openFirstPhoto(page: Page) {
+  await page.goto("/photography");
+  await page.waitForLoadState("networkidle");
+  const tiles = page.locator("photo-grid .grid-item");
+  await expect(tiles.first()).toBeVisible();
+  await tiles.first().click();
+  const lightbox = page.locator("photo-lightbox");
+  await expect(lightbox).toHaveAttribute("open", "");
+  return lightbox;
+}
+
+async function drag(page: Page, from: { x: number; y: number }, to: { x: number; y: number }) {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 8 });
+  await page.mouse.up();
+}
+
+test.describe("photo lightbox gestures", () => {
+  test("swiping left shows the next photo", async ({ page }) => {
+    const lightbox = await openFirstPhoto(page);
+    const counter = page.locator("photo-lightbox .counter");
+    await expect(counter).toHaveText(/^1 \//);
+    const total = Number((await counter.textContent())?.split("/")[1]);
+    test.skip(!(total > 1), "needs at least two photos");
+
+    const vp = page.viewportSize()!;
+    const mid = { x: vp.width / 2, y: vp.height / 2 };
+    await drag(page, mid, { x: mid.x - vp.width * 0.4, y: mid.y });
+    await expect(counter).toHaveText(/^2 \//);
+    await expect(lightbox).toHaveAttribute("open", "");
+  });
+
+  test("swiping down closes the lightbox", async ({ page }) => {
+    const lightbox = await openFirstPhoto(page);
+    const vp = page.viewportSize()!;
+    const mid = { x: vp.width / 2, y: vp.height / 2 };
+    await drag(page, mid, { x: mid.x, y: mid.y + 250 });
+    await expect(lightbox).not.toHaveAttribute("open", "");
+  });
+
+  test("tapping the photo hides the buttons, tapping outside closes", async ({ page }) => {
+    const lightbox = await openFirstPhoto(page);
+    const vp = page.viewportSize()!;
+    await page.mouse.click(vp.width / 2, vp.height / 2);
+    await expect(lightbox).toHaveAttribute("controls-hidden", "");
+    await page.mouse.click(vp.width / 2, vp.height / 2);
+    await expect(lightbox).not.toHaveAttribute("controls-hidden", "");
+
+    // Find a point on the black area beside the photo.
+    const outside = await page.evaluate(() => {
+      const img = document.querySelector("photo-lightbox")?.shadowRoot?.querySelector("img.full");
+      const r = img!.getBoundingClientRect();
+      if (r.left > 20) return { x: r.left / 2, y: window.innerHeight / 2 + 120 };
+      return { x: window.innerWidth / 2, y: (r.bottom + window.innerHeight) / 2 };
+    });
+    await page.mouse.click(outside.x, outside.y);
+    await expect(lightbox).not.toHaveAttribute("open", "");
+  });
+});

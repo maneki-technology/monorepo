@@ -22,6 +22,7 @@ styles.replaceSync(/*css*/ `
     position: absolute;
     inset: 0;
     background: #000;
+    opacity: var(--backdrop-opacity, 1);
   }
 
   .container {
@@ -31,12 +32,21 @@ styles.replaceSync(/*css*/ `
     display: flex;
     align-items: center;
     justify-content: center;
+    /* Swipes are handled in script; the info panel keeps its own scrolling. */
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
   }
 
   .image-wrapper {
     position: relative;
     display: grid;
     place-items: center;
+    will-change: transform;
+  }
+
+  .image-wrapper img {
+    -webkit-user-drag: none;
   }
 
   /* Both layers fill the same box, sized from --ar (width / height). */
@@ -238,6 +248,18 @@ styles.replaceSync(/*css*/ `
     transform: translateX(0);
   }
 
+  .exif-panel {
+    touch-action: pan-y;
+  }
+
+  :host([controls-hidden]) .counter,
+  :host([controls-hidden]) .info-btn,
+  :host([controls-hidden]) .close-btn,
+  :host([controls-hidden]) .nav-btn {
+    opacity: 0;
+    pointer-events: none;
+  }
+
   .exif-title {
     font-size: 18px;
     font-weight: 600;
@@ -282,8 +304,17 @@ class PhotoLightbox extends HTMLElement {
   private _counter!: HTMLElement;
   private _exifPanel!: HTMLElement;
   private _container!: HTMLElement;
-  private _pointerStartX = 0;
-  private _pointerActive = false;
+  private _wrapper!: HTMLElement;
+  private _drag: {
+    id: number;
+    x: number;
+    y: number;
+    time: number;
+    axis: "" | "x" | "y";
+    onImage: boolean;
+  } | null = null;
+  private _slideTimer = 0;
+  private _sliding = false;
   private _prevHtmlOverflow = "";
   private _savedScrollY = 0;
   private _scrollLocked = false;
@@ -294,6 +325,7 @@ class PhotoLightbox extends HTMLElement {
   private _boundPointerDown = this._onPointerDown.bind(this);
   private _boundPointerMove = this._onPointerMove.bind(this);
   private _boundPointerUp = this._onPointerUp.bind(this);
+  private _boundPointerCancel = this._onPointerCancel.bind(this);
 
   constructor() {
     super();
@@ -308,8 +340,8 @@ class PhotoLightbox extends HTMLElement {
         <button class="close-btn" aria-label="Close lightbox">&times;</button>
         <button class="nav-btn nav-prev" aria-label="Previous photo"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
         <div class="image-wrapper">
-          <img class="preview" alt="" aria-hidden="true" />
-          <img class="full" alt="" />
+          <img class="preview" alt="" aria-hidden="true" draggable="false" />
+          <img class="full" alt="" draggable="false" />
         </div>
         <div class="spinner" aria-hidden="true"></div>
         <p class="status" role="status"></p>
@@ -324,18 +356,17 @@ class PhotoLightbox extends HTMLElement {
     this._counter = shadow.querySelector(".counter")!;
     this._exifPanel = shadow.querySelector(".exif-panel")!;
     this._container = shadow.querySelector(".container")!;
+    this._wrapper = shadow.querySelector(".image-wrapper")!;
 
-    shadow.querySelector(".backdrop")!.addEventListener("click", () => this.close());
     shadow.querySelector(".info-btn")!.addEventListener("click", () => this._toggleExif());
     shadow.querySelector(".close-btn")!.addEventListener("click", () => this.close());
     shadow.querySelector(".nav-prev")!.addEventListener("click", () => this._navigate(-1));
     shadow.querySelector(".nav-next")!.addEventListener("click", () => this._navigate(1));
 
-    const wrapper = shadow.querySelector(".image-wrapper") as HTMLElement;
-    wrapper.addEventListener("pointerdown", this._boundPointerDown);
-    wrapper.addEventListener("pointermove", this._boundPointerMove);
-    wrapper.addEventListener("pointerup", this._boundPointerUp);
-    wrapper.addEventListener("pointercancel", this._boundPointerUp);
+    this._container.addEventListener("pointerdown", this._boundPointerDown);
+    this._container.addEventListener("pointermove", this._boundPointerMove);
+    this._container.addEventListener("pointerup", this._boundPointerUp);
+    this._container.addEventListener("pointercancel", this._boundPointerCancel);
   }
 
   open(index: number, photos: Photo[]): void {
@@ -344,6 +375,8 @@ class PhotoLightbox extends HTMLElement {
     this._index = index;
     this._exifOpen = false;
     this._exifPanel.classList.remove("open");
+    this.removeAttribute("controls-hidden");
+    this._resetDrag();
     this.setAttribute("open", "");
     this._lockScroll();
     document.addEventListener("keydown", this._boundKeyHandler);
@@ -355,6 +388,9 @@ class PhotoLightbox extends HTMLElement {
 
   close(): void {
     this.removeAttribute("open");
+    this._drag = null;
+    this._sliding = false;
+    window.clearTimeout(this._slideTimer);
     this._resetImage();
     this._unlockScroll(true);
     document.removeEventListener("keydown", this._boundKeyHandler);
@@ -584,22 +620,117 @@ class PhotoLightbox extends HTMLElement {
   }
 
   private _onPointerDown(e: PointerEvent): void {
-    this._pointerStartX = e.clientX;
-    this._pointerActive = true;
+    if (!e.isPrimary || e.button !== 0 || this._drag || this._sliding) return;
+    const path = e.composedPath();
+    const skip = (el: EventTarget) => el instanceof HTMLButtonElement || el === this._exifPanel || el === this._counter;
+    if (path.some(skip)) return;
+    this._drag = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      time: e.timeStamp,
+      axis: "",
+      onImage: path.some((el) => el instanceof HTMLImageElement),
+    };
+    this._container.setPointerCapture(e.pointerId);
   }
 
   private _onPointerMove(e: PointerEvent): void {
-    if (!this._pointerActive) return;
-    e.preventDefault();
+    const drag = this._drag;
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    if (!drag.axis) {
+      if (Math.hypot(dx, dy) < 10) return;
+      drag.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+      this._wrapper.style.transition = "none";
+    }
+    if (drag.axis === "x") {
+      this._wrapper.style.transform = `translateX(${dx}px)`;
+    } else {
+      // Down follows the finger; up only gives a little.
+      const y = dy > 0 ? dy : dy / 4;
+      this._wrapper.style.transform = `translateY(${y}px)`;
+      this.style.setProperty("--backdrop-opacity", String(1 - Math.min(Math.max(y, 0) / 400, 0.6)));
+    }
   }
 
   private _onPointerUp(e: PointerEvent): void {
-    if (!this._pointerActive) return;
-    this._pointerActive = false;
-    const dx = e.clientX - this._pointerStartX;
-    if (Math.abs(dx) > 50) {
-      this._navigate(dx < 0 ? 1 : -1);
+    const drag = this._drag;
+    if (!drag || e.pointerId !== drag.id) return;
+    this._drag = null;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    const dt = Math.max(e.timeStamp - drag.time, 1);
+
+    if (!drag.axis) {
+      if (dt < 500) this._onTap(drag.onImage);
+      return;
     }
+    if (drag.axis === "x" && (Math.abs(dx) > window.innerWidth * 0.2 || Math.abs(dx) / dt > 0.4)) {
+      this._slide(dx < 0 ? 1 : -1);
+    } else if (drag.axis === "y" && (dy > 120 || dy / dt > 0.5)) {
+      this.close();
+    } else {
+      this._snapBack();
+    }
+  }
+
+  private _onPointerCancel(e: PointerEvent): void {
+    if (!this._drag || e.pointerId !== this._drag.id) return;
+    this._drag = null;
+    this._snapBack();
+  }
+
+  private _onTap(onImage: boolean): void {
+    if (this._exifOpen) {
+      this._toggleExif();
+    } else if (onImage) {
+      this.toggleAttribute("controls-hidden");
+    } else {
+      this.close();
+    }
+  }
+
+  private _slide(dir: number): void {
+    if (this._reducedMotion()) {
+      this._resetDrag();
+      this._navigate(dir);
+      return;
+    }
+    const w = this._wrapper;
+    w.style.transition = "transform 0.18s ease-out";
+    w.style.transform = `translateX(${dir > 0 ? -100 : 100}vw)`;
+    window.clearTimeout(this._slideTimer);
+    this._sliding = true;
+    this._slideTimer = window.setTimeout(() => {
+      this._sliding = false;
+      this._navigate(dir);
+      w.style.transition = "none";
+      w.style.transform = `translateX(${dir > 0 ? 30 : -30}vw)`;
+      void w.offsetWidth;
+      w.style.transition = "transform 0.18s ease-out";
+      w.style.transform = "";
+    }, 180);
+  }
+
+  private _snapBack(): void {
+    this._wrapper.style.transition = this._reducedMotion() ? "none" : "transform 0.2s ease-out";
+    this._wrapper.style.transform = "";
+    this.style.removeProperty("--backdrop-opacity");
+  }
+
+  private _resetDrag(): void {
+    this._drag = null;
+    this._sliding = false;
+    window.clearTimeout(this._slideTimer);
+    this._wrapper.style.transition = "none";
+    this._wrapper.style.transform = "";
+    this.style.removeProperty("--backdrop-opacity");
+  }
+
+  private _reducedMotion(): boolean {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
 }
 
