@@ -282,7 +282,11 @@ styles.replaceSync(/*css*/ `
   :host([controls-hidden]) .counter,
   :host([controls-hidden]) .info-btn,
   :host([controls-hidden]) .close-btn,
-  :host([controls-hidden]) .nav-btn {
+  :host([controls-hidden]) .nav-btn,
+  :host([dragging]) .counter,
+  :host([dragging]) .info-btn,
+  :host([dragging]) .close-btn,
+  :host([dragging]) .nav-btn {
     opacity: 0;
     pointer-events: none;
   }
@@ -344,6 +348,8 @@ class PhotoLightbox extends HTMLElement {
     onImage: boolean;
   } | null = null;
   private _slideTimer = 0;
+  private _closeTimer = 0;
+  private _queuedDir = 0;
   private _sliding = false;
   private _prevHtmlOverflow = "";
   private _savedScrollY = 0;
@@ -394,8 +400,8 @@ class PhotoLightbox extends HTMLElement {
 
     shadow.querySelector(".info-btn")!.addEventListener("click", () => this._toggleExif());
     shadow.querySelector(".close-btn")!.addEventListener("click", () => this.close());
-    shadow.querySelector(".nav-prev")!.addEventListener("click", () => this._navigate(-1));
-    shadow.querySelector(".nav-next")!.addEventListener("click", () => this._navigate(1));
+    shadow.querySelector(".nav-prev")!.addEventListener("click", () => this._go(-1));
+    shadow.querySelector(".nav-next")!.addEventListener("click", () => this._go(1));
 
     this._container.addEventListener("pointerdown", this._boundPointerDown);
     this._container.addEventListener("pointermove", this._boundPointerMove);
@@ -410,6 +416,7 @@ class PhotoLightbox extends HTMLElement {
     this._exifOpen = false;
     this._exifPanel.classList.remove("open");
     this.removeAttribute("controls-hidden");
+    window.clearTimeout(this._closeTimer);
     this._resetDrag();
     this.setAttribute("open", "");
     this._lockScroll();
@@ -425,9 +432,18 @@ class PhotoLightbox extends HTMLElement {
     this._drag = null;
     this._sliding = false;
     this._holdPeeks = false;
+    this._queuedDir = 0;
     this._wrapper.style.visibility = "";
+    this.removeAttribute("dragging");
     window.clearTimeout(this._slideTimer);
-    this._resetImage();
+    // Clear the photo once the fade-out is over, so it fades with the lightbox.
+    window.clearTimeout(this._closeTimer);
+    this._closeTimer = window.setTimeout(() => {
+      if (this.hasAttribute("open")) return;
+      this._resetImage();
+      this._moveTrack(0);
+      this.style.removeProperty("--backdrop-opacity");
+    }, 300);
     this._unlockScroll(true);
     document.removeEventListener("keydown", this._boundKeyHandler);
     document.removeEventListener("keydown", this._boundTrapFocus);
@@ -442,6 +458,7 @@ class PhotoLightbox extends HTMLElement {
 
   disconnectedCallback(): void {
     // The router can remove the page (e.g. Back while open) without close() being called.
+    window.clearTimeout(this._closeTimer);
     this._unlockScroll(false);
     document.removeEventListener("keydown", this._boundKeyHandler);
     document.removeEventListener("keydown", this._boundTrapFocus);
@@ -650,10 +667,10 @@ class PhotoLightbox extends HTMLElement {
         this.close();
         break;
       case "ArrowLeft":
-        this._navigate(-1);
+        this._go(-1);
         break;
       case "ArrowRight":
-        this._navigate(1);
+        this._go(1);
         break;
       case "i":
         this._toggleExif();
@@ -712,13 +729,15 @@ class PhotoLightbox extends HTMLElement {
       if (Math.hypot(dx, dy) < 10) return;
       drag.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
       this._wrapper.style.transition = "none";
+      this.setAttribute("dragging", "");
     }
     if (drag.axis === "x") {
       this._moveTrack(dx);
     } else {
       // Down follows the finger; up only gives a little.
       const y = dy > 0 ? dy : dy / 4;
-      this._wrapper.style.transform = `translateY(${y}px)`;
+      const scale = 1 - Math.min(Math.max(y, 0) / window.innerHeight, 1) * 0.25;
+      this._wrapper.style.transform = `translateY(${y}px) scale(${scale})`;
       this.style.setProperty("--backdrop-opacity", String(1 - Math.min(Math.max(y, 0) / 400, 0.6)));
     }
   }
@@ -727,6 +746,7 @@ class PhotoLightbox extends HTMLElement {
     const drag = this._drag;
     if (!drag || e.pointerId !== drag.id) return;
     this._drag = null;
+    this.removeAttribute("dragging");
     const dx = e.clientX - drag.x;
     const dy = e.clientY - drag.y;
     const dt = Math.max(performance.now() - drag.time, 1);
@@ -738,7 +758,7 @@ class PhotoLightbox extends HTMLElement {
     if (drag.axis === "x" && (Math.abs(dx) > window.innerWidth * 0.2 || Math.abs(dx) / dt > 0.4)) {
       this._slide(dx < 0 ? 1 : -1, dx, dt);
     } else if (drag.axis === "y" && (dy > 120 || dy / dt > 0.5)) {
-      this.close();
+      this._dismissDown(dy, dt);
     } else {
       this._snapBack();
     }
@@ -747,6 +767,7 @@ class PhotoLightbox extends HTMLElement {
   private _onPointerCancel(e: PointerEvent): void {
     if (!this._drag || e.pointerId !== this._drag.id) return;
     this._drag = null;
+    this.removeAttribute("dragging");
     this._snapBack();
   }
 
@@ -760,7 +781,31 @@ class PhotoLightbox extends HTMLElement {
     }
   }
 
+  /** Previous/next from a button or arrow key, with the same slide as a swipe. */
+  private _go(dir: number): void {
+    if (this._drag) return;
+    if (this._sliding) {
+      this._queuedDir = dir;
+      return;
+    }
+    this._slide(dir);
+  }
+
+  private _dismissDown(dy: number, dt: number): void {
+    if (!this._reducedMotion()) {
+      const speed = Math.max(dy / dt, 1);
+      const ms = Math.round(Math.min(250, Math.max(120, (window.innerHeight - dy) / speed)));
+      this._wrapper.style.transition = `transform ${ms}ms ${SLIDE_EASE}`;
+      this._wrapper.style.transform = `translateY(${window.innerHeight}px) scale(0.75)`;
+    }
+    this.close();
+  }
+
   private _slide(dir: number, dx = 0, dt = 1): void {
+    if (this._photos.length < 2) {
+      this._snapBack();
+      return;
+    }
     if (this._reducedMotion()) {
       this._resetDrag();
       this._navigate(dir);
@@ -799,6 +844,13 @@ class PhotoLightbox extends HTMLElement {
     this._wrapper.style.visibility = "";
     this._moveTrack(0);
     this._updatePeeks();
+    const queued = this._queuedDir;
+    this._queuedDir = 0;
+    if (queued) {
+      // Apply the reset positions first, or the peeks would animate from where they were.
+      void this._container.offsetWidth;
+      this._slide(queued);
+    }
   }
 
   /** Moves the photo and both peeks together by x px. */
@@ -823,7 +875,9 @@ class PhotoLightbox extends HTMLElement {
     this._sliding = false;
     window.clearTimeout(this._slideTimer);
     this._holdPeeks = false;
+    this._queuedDir = 0;
     this._wrapper.style.visibility = "";
+    this.removeAttribute("dragging");
     this._moveTrack(0);
     this.style.removeProperty("--backdrop-opacity");
   }

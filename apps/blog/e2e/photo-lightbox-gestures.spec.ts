@@ -36,12 +36,13 @@ test.describe("photo lightbox gestures", () => {
   });
 
   test("the next photo is already showing while dragging", async ({ page }) => {
-    await openFirstPhoto(page);
+    const lightbox = await openFirstPhoto(page);
     const vp = page.viewportSize()!;
     const mid = { x: vp.width / 2, y: vp.height / 2 };
     await page.mouse.move(mid.x, mid.y);
     await page.mouse.down();
     await page.mouse.move(mid.x - vp.width * 0.3, mid.y, { steps: 6 });
+    await expect(page.locator("photo-lightbox .close-btn")).toHaveCSS("opacity", "0");
     const peek = await page.evaluate(() => {
       const img = document.querySelector("photo-lightbox")?.shadowRoot?.querySelector<HTMLImageElement>(".peek-next");
       if (!img || img.hidden) return null;
@@ -49,9 +50,24 @@ test.describe("photo lightbox gestures", () => {
       return { left: r.left, hasImage: Boolean(img.getAttribute("src") || img.style.backgroundImage) };
     });
     await page.mouse.up();
+    await expect(lightbox).not.toHaveAttribute("dragging", "");
     test.skip(peek === null, "needs at least two photos");
     expect(peek!.hasImage).toBe(true);
     expect(peek!.left).toBeLessThan(vp.width);
+  });
+
+  test("arrow keys and buttons change photo", async ({ page }) => {
+    await openFirstPhoto(page);
+    const counter = page.locator("photo-lightbox .counter");
+    const total = Number((await counter.textContent())?.split("/")[1]);
+    test.skip(!(total > 2), "needs at least three photos");
+
+    await page.keyboard.press("ArrowRight");
+    await expect(counter).toHaveText(/^2 \//);
+    await page.locator("photo-lightbox .nav-next").click();
+    await expect(counter).toHaveText(/^3 \//);
+    await page.keyboard.press("ArrowLeft");
+    await expect(counter).toHaveText(/^2 \//);
   });
 
   test("swiping down closes the lightbox", async ({ page }) => {
