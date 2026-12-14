@@ -82,7 +82,7 @@ styles.replaceSync(/*css*/ `
 
   /* Same bottom inset as .caption, so the photo stops above the title. */
   .container.has-caption {
-    --caption-space: calc(40px + env(safe-area-inset-bottom, 0px));
+    --caption-space: calc(48px + env(safe-area-inset-bottom, 0px));
   }
 
   .image-wrapper {
