@@ -35,6 +35,7 @@ styles.replaceSync(/*css*/ `
   .container {
     --panel-space: 0px;
     --caption-space: 0px;
+    --photo-top: 0px;
     position: relative;
     width: 100%;
     height: 100%;
@@ -43,8 +44,7 @@ styles.replaceSync(/*css*/ `
     justify-content: center;
     box-sizing: border-box;
     padding-right: var(--panel-space);
-    /* Same space above as the title band below, so the photo sits in the middle. */
-    padding-top: var(--caption-space);
+    padding-top: var(--photo-top);
     padding-bottom: var(--caption-space);
     transition: padding 0.25s ease;
     /* Swipes are handled in script; the info panel keeps its own scrolling. */
@@ -57,11 +57,12 @@ styles.replaceSync(/*css*/ `
   /* Previous and next photos, parked one screen away and moved with the swipe. */
   .peek {
     position: absolute;
-    top: 50%;
+    /* Middle of the space between --photo-top and the title band, like the photo. */
+    top: calc(50% + (var(--photo-top) - var(--caption-space)) / 2);
     left: calc(50% - var(--panel-space) / 2);
     width: min(
       calc(var(--screen-w, 100vw) - var(--panel-space)),
-      calc((var(--screen-h, 100vh) - 2 * var(--caption-space)) * var(--ar, 1.5))
+      calc((var(--screen-h, 100vh) - var(--photo-top) - var(--caption-space)) * var(--ar, 1.5))
     );
     height: auto;
     aspect-ratio: var(--ar, 1.5);
@@ -83,6 +84,8 @@ styles.replaceSync(/*css*/ `
   /* Same bottom inset as .caption, so the photo stops above the title. */
   .container.has-caption {
     --caption-space: calc(48px + env(safe-area-inset-bottom, 0px));
+    /* Same as the gap between the photo and the title: 48px band - 12px offset - 15px line. */
+    --photo-top: 21px;
   }
 
   .image-wrapper {
@@ -101,7 +104,7 @@ styles.replaceSync(/*css*/ `
     grid-area: 1 / 1;
     width: min(
       calc(var(--screen-w, 100vw) - var(--panel-space)),
-      calc((var(--screen-h, 100vh) - 2 * var(--caption-space)) * var(--ar, 1.5))
+      calc((var(--screen-h, 100vh) - var(--photo-top) - var(--caption-space)) * var(--ar, 1.5))
     );
     height: auto;
     aspect-ratio: var(--ar, 1.5);

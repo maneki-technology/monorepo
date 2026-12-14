@@ -108,3 +108,21 @@ test("title changes once when going to the next photo", async ({ page }) => {
   expect(frames.log.filter((f) => f.shown && !f.photo)).toEqual([]);
   expect(frames.log.at(-1)!.shown).toBe(true);
 });
+
+// When the photo is as tall as it can be, the space above it matches the gap between it and the title.
+for (const viewport of [
+  { width: 1180, height: 820 },
+  { width: 1440, height: 900 },
+]) {
+  test(`space above the photo matches the title gap on ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await openFirstPhoto(page);
+    const caption = page.locator("photo-lightbox .caption");
+    test.skip(!(await caption.isVisible()), "first photo has no title");
+
+    const photo = (await page.locator("photo-lightbox img.full").boundingBox())!;
+    const title = (await caption.boundingBox())!;
+    test.skip(photo.width >= viewport.width - 1, "photo is limited by width, not height");
+    expect(Math.abs(photo.y - (title.y - (photo.y + photo.height)))).toBeLessThanOrEqual(1);
+  });
+}
