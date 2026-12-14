@@ -187,7 +187,12 @@ routes.ts → Route[]
   /post/:slug    → post.ts        (virtual:posts)
   /project/:slug → project.ts     (virtual:projects)
   /draft/:slug   → draft.ts       (virtual:drafts)
+  /photography/:id → photography.ts (the gallery with that photo open in the lightbox)
 ```
+
+Each `/photography/:id` is prerendered with the photo's own title, description and `og:image`
+(`summary_large_image` card), so a shared link previews that photo. While the lightbox is open the
+address follows the photo; older `/photography?photo=:id` links still open it.
 
 Each route has `meta` (title, description for SEO) and a lazy `load()` returning `{ render, setup? }`. No framework — vanilla TS with template literal HTML.
 

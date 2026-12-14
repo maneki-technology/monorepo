@@ -12,7 +12,7 @@ import { createServer } from "vite";
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { applyPageMeta } from "../src/lib/page-meta.js";
+import { applyPageMeta, type PageImage } from "../src/lib/page-meta.js";
 
 if (typeof globalThis.CSSStyleSheet === "undefined") {
   Object.defineProperty(globalThis, "CSSStyleSheet", {
@@ -49,7 +49,7 @@ async function prerender(): Promise<void> {
     type PrerenderRoute = {
       id: string;
       render: () => string;
-      meta?: { title?: string; description?: string };
+      meta?: { title?: string; description?: string; image?: PageImage };
       preloadImages?: () => Array<string | { href: string; srcset?: string; sizes?: string }>;
     };
     interface RouteModule {
@@ -63,7 +63,7 @@ async function prerender(): Promise<void> {
     const { projectRoutes } = (await vite.ssrLoadModule("/src/pages/project.ts")) as RouteModule;
     const { resumeRoute } = (await vite.ssrLoadModule("/src/pages/resume.ts")) as RouteModule;
     const { aboutRoute } = (await vite.ssrLoadModule("/src/pages/about.ts")) as RouteModule;
-    const { photographyRoute } = (await vite.ssrLoadModule("/src/pages/photography.ts")) as RouteModule;
+    const { photographyRoute, photoRoutes } = (await vite.ssrLoadModule("/src/pages/photography.ts")) as RouteModule;
     const { mapRoute } = (await vite.ssrLoadModule("/src/pages/map.ts")) as RouteModule;
 
     const allRoutes: PrerenderRoute[] = [
@@ -72,6 +72,7 @@ async function prerender(): Promise<void> {
       ...(postRoutes as PrerenderRoute[]),
       portfolioRoute as PrerenderRoute,
       photographyRoute as PrerenderRoute,
+      ...(photoRoutes as PrerenderRoute[]),
       mapRoute as PrerenderRoute,
       ...(projectRoutes as PrerenderRoute[]),
       ...(draftRoutes as PrerenderRoute[]),
@@ -127,7 +128,12 @@ async function prerender(): Promise<void> {
         /<main id="content">[\s\S]*?<\/main>/,
         () => `<main id="content" data-prerendered>${html}</main>`,
       );
-      page = applyPageMeta(page, { title: pageTitle, url: pageUrl, description: route.meta?.description });
+      page = applyPageMeta(page, {
+        title: pageTitle,
+        url: pageUrl,
+        description: route.meta?.description,
+        image: route.meta?.image,
+      });
 
       // Preload above-the-fold images (e.g. the LCP image). They render inside the
       // ui-image shadow root, which the browser's preload scanner can't see.
@@ -148,8 +154,8 @@ async function prerender(): Promise<void> {
         page = page.replace("</head>", `${imgPreloads}\n</head>`);
       }
 
-      // Add wide-layout class for photography page
-      if (route.id === "photography") {
+      // Add wide-layout class for the photography page and its per-photo pages
+      if (route.id === "photography" || route.id.startsWith("photography/")) {
         page = page.replace("<body", '<body class="wide-layout"');
       }
 

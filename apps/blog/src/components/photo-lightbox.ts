@@ -637,8 +637,14 @@ class PhotoLightbox extends HTMLElement {
     closeBtn?.focus();
   }
 
+  /** Tells the page which photo is showing (null: closed), e.g. to match the tab title. */
+  private _emitPhotoChange(photo: Photo | null): void {
+    this.dispatchEvent(new CustomEvent("photo-change", { detail: { photo } }));
+  }
+
   private _closeView(): void {
     this.removeAttribute("open");
+    this._emitPhotoChange(null);
     window.clearTimeout(this._idleTimer);
     window.clearTimeout(this._tapTimer);
     this._pinch = null;
@@ -708,18 +714,35 @@ class PhotoLightbox extends HTMLElement {
       this._replaceUrl(photo.id, history.state);
       return;
     }
-    // A deep link (?photo=) becomes the plain page plus a lightbox entry on top.
+    // A deep link becomes the plain page plus a lightbox entry on top.
     this._replaceUrl(null, history.state);
-    const url = new URL(window.location.href);
-    url.searchParams.set("photo", String(photo.id));
-    history.pushState({ photoLightbox: true }, "", url.pathname + url.search);
+    history.pushState({ photoLightbox: true }, "", this._photoUrl(photo.id));
   }
 
   private _replaceUrl(photoId: number | null, state: unknown = null): void {
+    history.replaceState(state, "", this._photoUrl(photoId));
+  }
+
+  /**
+   * Address of the page with a photo open (null: closed), as path + query. With a
+   * photo-path attribute each photo has a path of its own (<photo-path>/<id>), else ?photo=<id>.
+   */
+  private _photoUrl(photoId: number | null): string {
     const url = new URL(window.location.href);
-    if (photoId == null) url.searchParams.delete("photo");
-    else url.searchParams.set("photo", String(photoId));
-    history.replaceState(state, "", url.pathname + url.search);
+    url.searchParams.delete("photo");
+    const base = this.getAttribute("photo-path");
+    if (base) url.pathname = photoId == null ? base : `${base}/${photoId}`;
+    else if (photoId != null) url.searchParams.set("photo", String(photoId));
+    return url.pathname + url.search;
+  }
+
+  /** The photo id in the current address, or null. */
+  private _urlPhotoId(): number | null {
+    const base = this.getAttribute("photo-path");
+    const path = window.location.pathname;
+    const fromPath = base && path.startsWith(`${base}/`) ? path.slice(base.length + 1) : "";
+    const id = /^\d+$/.test(fromPath) ? fromPath : new URLSearchParams(window.location.search).get("photo");
+    return id ? Number(id) : null;
   }
 
   private _onPopState(): void {
@@ -730,7 +753,7 @@ class PhotoLightbox extends HTMLElement {
       this._closeView();
     } else if (!open && isLightboxState(history.state) && this._photos.length) {
       // Forward onto a lightbox entry: open that photo again.
-      const id = Number(new URLSearchParams(window.location.search).get("photo"));
+      const id = this._urlPhotoId();
       const index = this._photos.findIndex((p) => p.id === id);
       if (index >= 0) {
         this._ownsHistoryEntry = true;
@@ -756,7 +779,10 @@ class PhotoLightbox extends HTMLElement {
 
     this._loadImage(photo);
 
-    if (this.hasAttribute("open")) this._replaceUrl(photo.id, history.state);
+    if (this.hasAttribute("open")) {
+      this._replaceUrl(photo.id, history.state);
+      this._emitPhotoChange(photo);
+    }
     this._preloadAdjacent();
     if (!this._holdPeeks) this._updatePeeks();
   }

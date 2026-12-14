@@ -42,4 +42,25 @@ describe("applyPageMeta", () => {
     expect(out).not.toContain('rel="canonical"');
     expect(content(out, 'name="robots"')).toBe("noindex");
   });
+
+  it("adds og:image tags and a large twitter card when the page has a picture", () => {
+    const out = applyPageMeta(shell, {
+      title: "Sunset",
+      url: "https://x/photography/22",
+      image: { url: "https://img.example/a.jpg?w=1&h=2", width: 2048, height: 1365, alt: 'Sunset "Da Lat"' },
+    });
+    expect(content(out, 'property="og:image"')).toBe("https://img.example/a.jpg?w=1&amp;h=2");
+    expect(content(out, 'property="og:image:width"')).toBe("2048");
+    expect(content(out, 'property="og:image:height"')).toBe("1365");
+    expect(content(out, 'property="og:image:alt"')).toBe("Sunset &quot;Da Lat&quot;");
+    expect(content(out, 'name="twitter:card"')).toBe("summary_large_image");
+    // Early in <head>, before the inline styles, beside the other og: tags.
+    expect(out.indexOf('property="og:image"')).toBeLessThan(out.indexOf("<style"));
+  });
+
+  it("keeps the small twitter card and no og:image when the page has no picture", () => {
+    const out = applyPageMeta(shell, { title: "T", url: "https://x/" });
+    expect(out).not.toContain('property="og:image"');
+    expect(content(out, 'name="twitter:card"')).toBe("summary");
+  });
 });

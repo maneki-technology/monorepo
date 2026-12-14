@@ -32,6 +32,10 @@ if (photos.length > 0) {
     link.textContent = "Photography";
     nav.insertBefore(link, aboutLink);
   }
+  registerPatternRoute({
+    prefix: "photography/",
+    load: (id) => import("./pages/photography.js").then((m) => m.findPhotoRoute(id)),
+  });
 }
 
 // Dynamic routes: post/* and project/* are loaded on-demand

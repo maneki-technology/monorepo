@@ -5,7 +5,9 @@
 
 import { photos, tags as allTags } from "virtual:photos";
 import type { Route } from "../router.js";
+import { SITE_TITLE } from "../config.js";
 import { thumbSrcset, GRID_THUMB_SIZES } from "../lib/thumb-variants.js";
+import { photoIdFromRoute, photoPageMeta, photoRouteId } from "../lib/photo-share.js";
 import type { Photo } from "../components/photo-types.js";
 import "../components/photo-grid.js";
 import "../components/photo-lightbox.js";
@@ -65,7 +67,7 @@ export const photographyRoute: Route = {
         : ""
     }
     <photo-grid id="photo-grid"></photo-grid>
-    <photo-lightbox id="photo-lightbox"></photo-lightbox>
+    <photo-lightbox id="photo-lightbox" photo-path="/photography"></photo-lightbox>
     ${allPhotos.length === 0 ? `<p class="body-01 text-secondary mt-4">No photos yet.</p>` : ""}
     <noscript>
       <div style="columns:3;column-gap:16px;">
@@ -91,11 +93,17 @@ export const photographyRoute: Route = {
       lightbox?.open(index, currentPhotos);
     }) as EventListener);
 
-    // Check URL for ?photo=id on load
+    // The tab title follows the open photo, like the address does.
+    lightbox?.addEventListener("photo-change", ((e: CustomEvent<{ photo: Photo | null }>) => {
+      const title = e.detail.photo ? photoPageMeta(e.detail.photo, SITE_TITLE).title : "Photography";
+      document.title = `${title} \u2014 ${SITE_TITLE}`;
+    }) as EventListener);
+
+    // Open the photo in the address: /photography/<id>, or ?photo=<id> from older links.
     const params = new URLSearchParams(window.location.search);
-    const photoId = params.get("photo");
+    const photoId = photoIdFromRoute(window.location.pathname.slice(1)) ?? Number(params.get("photo"));
     if (photoId) {
-      const idx = currentPhotos.findIndex((p) => p.id === Number(photoId));
+      const idx = currentPhotos.findIndex((p) => p.id === photoId);
       if (idx >= 0) lightbox?.open(idx, currentPhotos);
     }
 
@@ -117,6 +125,7 @@ export const photographyRoute: Route = {
 
         // Update URL
         const url = new URL(window.location.href);
+        url.pathname = "/photography";
         url.searchParams.delete("tag");
         url.searchParams.delete("photo");
         for (const t of selectedTags) url.searchParams.append("tag", t);
@@ -165,3 +174,23 @@ export const photographyRoute: Route = {
     }
   },
 };
+
+/** One page per photo, /photography/<id>: the gallery with that photo open, and its own link preview. */
+function photoRoute(photo: Photo): Route {
+  return {
+    id: photoRouteId(photo.id),
+    meta: photoPageMeta(photo, SITE_TITLE),
+    // The lightbox shows this first, above the grid.
+    preloadImages: () => (photo.thumbnailUrl ? [photo.thumbnailUrl] : []),
+    render: photographyRoute.render,
+    setup: photographyRoute.setup,
+  };
+}
+
+export const photoRoutes: Route[] = allPhotos.map(photoRoute);
+
+export function findPhotoRoute(routeId: string): Route | undefined {
+  const id = photoIdFromRoute(routeId);
+  const photo = allPhotos.find((p) => p.id === id);
+  return photo ? photoRoute(photo) : undefined;
+}
