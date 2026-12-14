@@ -56,6 +56,14 @@ function openModal(page: Page): Locator {
   return page.locator("gallery-photo-modal ui-modal[open]");
 }
 
+// The edit form nests map-picker's own ui-modal, so read the outer dialog directly.
+function dialogBox(modal: Locator) {
+  return modal.evaluate((el) => {
+    const r = el.shadowRoot!.querySelector(".dialog")!.getBoundingClientRect();
+    return { x: r.x, y: r.y, width: r.width, height: r.height };
+  });
+}
+
 async function expectInsideViewport(page: Page, box: { x: number; y: number; width: number; height: number } | null) {
   const vp = page.viewportSize()!;
   expect(box).not.toBeNull();
@@ -88,7 +96,7 @@ for (const viewport of [
       test(`preview shows the whole ${title.toLowerCase()} inside the screen`, async ({ page }) => {
         await openFromCard(page, title, "Preview");
         const modal = openModal(page);
-        await expectInsideViewport(page, await modal.locator(".dialog").boundingBox());
+        await expectInsideViewport(page, await dialogBox(modal));
         const box = await photoBox(modal);
         await expectInsideViewport(page, box);
         expect(box!.height).toBeLessThanOrEqual(viewport.height / 2 + 1);
@@ -101,7 +109,7 @@ for (const viewport of [
       test(`edit shows the ${title.toLowerCase()} and keeps Save on screen`, async ({ page }) => {
         await openFromCard(page, title, "Edit");
         const modal = openModal(page);
-        await expectInsideViewport(page, await modal.locator(".dialog").boundingBox());
+        await expectInsideViewport(page, await dialogBox(modal));
         await expectInsideViewport(page, await photoBox(modal));
         const save = modal.locator('ui-button[action="primary"]', { hasText: "Save" });
         await expectInsideViewport(page, await save.boundingBox());
@@ -124,7 +132,7 @@ test.describe("admin photo modal on desktop", () => {
   test("keeps the 900px dialog with the photo beside the details", async ({ page }) => {
     await openFromCard(page, "Wide photo", "Edit");
     const modal = openModal(page);
-    const dialog = await modal.locator(".dialog").boundingBox();
+    const dialog = await dialogBox(modal);
     expect(Math.round(dialog!.width)).toBe(900);
     const photo = await photoBox(modal);
     const fields = await modal.locator(".photo-detail-info").boundingBox();

@@ -18,6 +18,10 @@ import "@maneki/ui-components/components/ui-tag.js";
 import "@maneki/ui-components/components/ui-alert.js";
 import "@maneki/ui-components/components/ui-image.js";
 
+function photoAspectStyle(p: Photo): string {
+  return p.width > 0 && p.height > 0 ? `--photo-ar: ${p.width / p.height}` : "";
+}
+
 @customElement("gallery-photo-modal")
 export class GalleryPhotoModal extends LitElement {
   @property({ type: Object }) photo: Photo | null = null;
@@ -56,6 +60,9 @@ export class GalleryPhotoModal extends LitElement {
       flex-direction: column;
       gap: 12px;
       overflow-y: auto;
+    }
+    .photo-detail-info.edit-fields {
+      width: 340px;
     }
     .modal-form {
       display: flex;
@@ -139,6 +146,29 @@ export class GalleryPhotoModal extends LitElement {
     .exif-val {
       font-weight: 500;
     }
+
+    @media (max-width: 640px) {
+      .photo-detail {
+        flex-direction: column;
+        gap: 16px;
+      }
+      .photo-detail-preview {
+        flex: none;
+      }
+      .photo-detail-info,
+      .photo-detail-info.edit-fields {
+        width: auto;
+        overflow-y: visible;
+      }
+    }
+
+    /* Whole photo stays on screen: cap its height, keep its aspect ratio */
+    @media (max-width: 640px), (max-height: 640px) {
+      .photo-detail-preview ui-image {
+        width: min(100%, calc(max(120px, min(50dvh, 100dvh - 240px)) * var(--photo-ar, 1.5)));
+        margin-inline: auto;
+      }
+    }
   `;
 
   willUpdate(changed: Map<string, unknown>) {
@@ -176,7 +206,7 @@ export class GalleryPhotoModal extends LitElement {
         <span>${p.title || "Photo Details"}</span>
         <div slot="body" class="photo-detail">
           <div class="photo-detail-preview">
-            <ui-image src=${p.url} alt=${p.title || "Photo"} style="width:100%;border-radius:8px;"></ui-image>
+            <ui-image src=${p.url} alt=${p.title || "Photo"} style=${photoAspectStyle(p)}></ui-image>
           </div>
           <div class="photo-detail-info">
             <div class="detail-section">
@@ -315,9 +345,9 @@ export class GalleryPhotoModal extends LitElement {
               : nothing
           }
           <div class="photo-detail-preview">
-            <ui-image src=${p.url} alt=${p.title || "Photo"} style="width:100%;border-radius:8px;"></ui-image>
+            <ui-image src=${p.url} alt=${p.title || "Photo"} style=${photoAspectStyle(p)}></ui-image>
           </div>
-          <div class="photo-detail-info modal-form" style="width:340px;">
+          <div class="photo-detail-info edit-fields modal-form">
             <ui-input
               size="m"
               .value=${p.title}
