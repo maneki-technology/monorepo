@@ -36,21 +36,23 @@ function toPhoto(p: (typeof photos)[number]): Photo {
 
 const allPhotos: Photo[] = photos.map(toPhoto);
 
-export const photographyRoute: Route = {
-  id: "photography",
-  meta: {
-    title: "Photography",
-    description: "Photos from travels and daily life.",
-  },
-  // First photos land at the top of the grid's first columns: the likely LCP images.
-  // Same srcset/sizes as PhotoGrid, so the preload and the tile pick the same file.
-  preloadImages: () =>
-    allPhotos.slice(0, 2).map((p) => {
-      const href = p.thumbnailUrl || p.url;
-      const srcset = p.thumbnailUrl ? thumbSrcset(p.thumbnailUrl, p.width) : "";
-      return srcset ? { href, srcset, sizes: GRID_THUMB_SIZES } : href;
-    }),
-  render: () => `
+const escapeHtml = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+
+/** First paint of /photography/<id>: the photo on black, laid out like the lightbox, until it opens. */
+function photoCover(photo: Photo): string {
+  const src = photo.thumbnailUrl || photo.url;
+  return `
+    <div id="photo-cover" class="photo-cover${photo.title ? "" : " no-caption"}" aria-hidden="true">
+      <img src="${escapeHtml(src)}" alt="" fetchpriority="high" />
+      ${photo.title ? `<p>${escapeHtml(photo.title)}</p>` : ""}
+    </div>
+    <noscript><style>.photo-cover { display: none; }</style></noscript>
+  `;
+}
+
+function renderGallery(direct?: Photo): string {
+  return `
+    ${direct ? photoCover(direct) : ""}
     <div class="row gap-1 mb-3" style="justify-content:space-between;align-items:center;flex-wrap:wrap;">
       <h1 class="heading-02" style="margin:0;">Photography</h1>
       <a href="/map" class="inline-link body-02" style="display:inline-flex;align-items:center;gap:4px;">🗺️ Explore Map</a>
@@ -67,18 +69,35 @@ export const photographyRoute: Route = {
         : ""
     }
     <photo-grid id="photo-grid"></photo-grid>
-    <photo-lightbox id="photo-lightbox" photo-path="/photography"></photo-lightbox>
+    <photo-lightbox id="photo-lightbox" photo-path="/photography"${direct ? " data-direct" : ""}></photo-lightbox>
     ${allPhotos.length === 0 ? `<p class="body-01 text-secondary mt-4">No photos yet.</p>` : ""}
     <noscript>
       <div style="columns:3;column-gap:16px;">
         ${allPhotos.map((p) => `<img src="${p.url}" alt="${p.title}" width="${p.width}" height="${p.height}" style="width:100%;height:auto;margin-bottom:16px;border-radius:8px;" loading="lazy">`).join("")}
       </div>
     </noscript>
-  `,
+  `;
+}
+
+export const photographyRoute: Route = {
+  id: "photography",
+  meta: {
+    title: "Photography",
+    description: "Photos from travels and daily life.",
+  },
+  // First photos land at the top of the grid's first columns: the likely LCP images.
+  // Same srcset/sizes as PhotoGrid, so the preload and the tile pick the same file.
+  preloadImages: () =>
+    allPhotos.slice(0, 2).map((p) => {
+      const href = p.thumbnailUrl || p.url;
+      const srcset = p.thumbnailUrl ? thumbSrcset(p.thumbnailUrl, p.width) : "";
+      return srcset ? { href, srcset, sizes: GRID_THUMB_SIZES } : href;
+    }),
+  render: () => renderGallery(),
   setup: () => {
     const grid = document.getElementById("photo-grid") as (HTMLElement & { setPhotos(p: Photo[]): void }) | null;
     const lightbox = document.getElementById("photo-lightbox") as
-      (HTMLElement & { open(i: number, p: Photo[]): void }) | null;
+      (HTMLElement & { open(i: number, p: Photo[], o?: { instant?: boolean }): void }) | null;
     const filters = document.getElementById("photo-filters");
 
     if (!grid) return;
@@ -102,9 +121,15 @@ export const photographyRoute: Route = {
     // Open the photo in the address: /photography/<id>, or ?photo=<id> from older links.
     const params = new URLSearchParams(window.location.search);
     const photoId = photoIdFromRoute(window.location.pathname.slice(1)) ?? Number(params.get("photo"));
+    const cover = document.getElementById("photo-cover");
     if (photoId) {
       const idx = currentPhotos.findIndex((p) => p.id === photoId);
-      if (idx >= 0) lightbox?.open(idx, currentPhotos);
+      if (idx >= 0) lightbox?.open(idx, currentPhotos, { instant: Boolean(cover) });
+    }
+    if (cover) {
+      const img = cover.querySelector("img");
+      const remove = () => requestAnimationFrame(() => requestAnimationFrame(() => cover.remove()));
+      void (img ? img.decode() : Promise.resolve()).catch(() => {}).finally(remove);
     }
 
     // Tag filter
@@ -182,7 +207,7 @@ function photoRoute(photo: Photo): Route {
     meta: photoPageMeta(photo, SITE_TITLE),
     // The lightbox shows this first, above the grid.
     preloadImages: () => (photo.thumbnailUrl ? [photo.thumbnailUrl] : []),
-    render: photographyRoute.render,
+    render: () => renderGallery(photo),
     setup: photographyRoute.setup,
   };
 }

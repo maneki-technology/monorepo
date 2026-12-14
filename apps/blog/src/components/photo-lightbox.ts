@@ -25,6 +25,11 @@ styles.replaceSync(/*css*/ `
     visibility: visible;
   }
 
+  :host([instant]),
+  :host([instant]) * {
+    transition: none !important;
+  }
+
   .backdrop {
     position: absolute;
     inset: 0;
@@ -647,7 +652,12 @@ class PhotoLightbox extends HTMLElement {
     this._screenObserver.observe(this);
   }
 
-  open(index: number, photos: Photo[]): void {
+  /** instant: appear already in place, with no fade or layout transition (a page loaded on a photo). */
+  open(index: number, photos: Photo[], { instant = false }: { instant?: boolean } = {}): void {
+    if (instant) {
+      this.setAttribute("instant", "");
+      requestAnimationFrame(() => requestAnimationFrame(() => this.removeAttribute("instant")));
+    }
     this._openView(index, photos);
     this._pushHistoryEntry();
   }
