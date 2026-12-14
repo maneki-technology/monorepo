@@ -260,6 +260,58 @@ styles.replaceSync(/*css*/ `
 
   .info-btn:hover, .info-btn.active { opacity: 1; background: rgba(255, 255, 255, 0.2); }
 
+  /* Left of the info button, same size and spacing as info → close. */
+  .share-btn {
+    position: absolute;
+    top: var(--fd-space-3, 12px);
+    right: 144px;
+    background: rgba(255, 255, 255, 0.1);
+    border: none;
+    color: #fff;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    z-index: 4;
+    opacity: 0.7;
+    transition: opacity 0.15s ease, background 0.15s ease;
+  }
+
+  .share-btn[hidden] { display: none; }
+
+  .share-btn:hover { opacity: 1; background: rgba(255, 255, 255, 0.2); }
+
+  .share-btn svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .share-note {
+    position: absolute;
+    top: calc(var(--fd-space-3, 12px) + 44px);
+    right: var(--fd-space-4, 16px);
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    font-size: 13px;
+    font-family: var(--fd-font-family, sans-serif);
+    white-space: nowrap;
+    z-index: 4;
+    pointer-events: none;
+  }
+
+  .share-note:empty { display: none; }
+
   .close-btn {
     position: absolute;
     top: var(--fd-space-3, 12px);
@@ -414,10 +466,12 @@ styles.replaceSync(/*css*/ `
 
   :host([controls-hidden]) .counter,
   :host([controls-hidden]) .info-btn,
+  :host([controls-hidden]) .share-btn,
   :host([controls-hidden]) .close-btn,
   :host([controls-hidden]) .nav-btn,
   :host([dragging]) .counter,
   :host([dragging]) .info-btn,
+  :host([dragging]) .share-btn,
   :host([dragging]) .close-btn,
   :host([dragging]) .nav-btn {
     opacity: 0;
@@ -500,6 +554,7 @@ class PhotoLightbox extends HTMLElement {
   private _scrollLocked = false;
   private _previouslyFocused: Element | null = null;
   private _ownsHistoryEntry = false;
+  private _shareNoteTimer = 0;
 
   private _boundKeyHandler = this._onKeyDown.bind(this);
   private _boundTrapFocus = this._trapFocus.bind(this);
@@ -523,7 +578,9 @@ class PhotoLightbox extends HTMLElement {
       <div class="backdrop"></div>
       <div class="container" role="dialog" aria-modal="true" aria-label="Photo lightbox">
         <span class="counter" aria-live="polite"></span>
+        <button class="share-btn" aria-label="Share photo" hidden><svg viewBox="0 0 24 24"><path d="M12 3v12"/><polyline points="7 8 12 3 17 8"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
         <button class="info-btn" aria-label="Toggle photo info">i</button>
+        <p class="share-note" role="status"></p>
         <button class="close-btn" aria-label="Close lightbox">&times;</button>
         <button class="nav-btn nav-prev" aria-label="Previous photo"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
         <img class="peek peek-prev" alt="" aria-hidden="true" draggable="false" hidden />
@@ -551,6 +608,7 @@ class PhotoLightbox extends HTMLElement {
     this._peekPrev = shadow.querySelector(".peek-prev")!;
     this._peekNext = shadow.querySelector(".peek-next")!;
 
+    shadow.querySelector(".share-btn")!.addEventListener("click", () => void this._share());
     shadow.querySelector(".info-btn")!.addEventListener("click", () => this._toggleExif());
     shadow.querySelector(".close-btn")!.addEventListener("click", () => this.close());
     shadow.querySelector(".nav-prev")!.addEventListener("click", () => this._go(-1));
@@ -628,6 +686,7 @@ class PhotoLightbox extends HTMLElement {
     this._pinch = null;
     this._lastTap = null;
     window.clearTimeout(this._tapTimer);
+    this._shareBtn().hidden = !this._sharePath();
     this.setAttribute("open", "");
     this._lockScroll();
     document.addEventListener("keydown", this._boundKeyHandler);
@@ -645,6 +704,7 @@ class PhotoLightbox extends HTMLElement {
   private _closeView(): void {
     this.removeAttribute("open");
     this._emitPhotoChange(null);
+    this._setShareNote("");
     window.clearTimeout(this._idleTimer);
     window.clearTimeout(this._tapTimer);
     this._pinch = null;
@@ -734,6 +794,47 @@ class PhotoLightbox extends HTMLElement {
     if (base) url.pathname = photoId == null ? base : `${base}/${photoId}`;
     else if (photoId != null) url.searchParams.set("photo", String(photoId));
     return url.pathname + url.search;
+  }
+
+  /** Where a photo's own page lives: photo-path, or share-path on pages that keep ?photo= (e.g. /map). */
+  private _sharePath(): string | null {
+    return this.getAttribute("photo-path") || this.getAttribute("share-path");
+  }
+
+  private _shareBtn(): HTMLButtonElement {
+    return this.shadowRoot!.querySelector<HTMLButtonElement>(".share-btn")!;
+  }
+
+  /**
+   * Touch screens get the system share sheet; elsewhere the link is copied, since a
+   * desktop share sheet offers fewer places than pasting the link.
+   */
+  private async _share(): Promise<void> {
+    const photo = this._photos[this._index];
+    const base = this._sharePath();
+    if (!photo || !base) return;
+    const url = `${window.location.origin}${base}/${photo.id}`;
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+      try {
+        await navigator.share({ title: photo.title || document.title, url });
+        return;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      this._setShareNote("Link copied");
+    } catch {
+      this._setShareNote("Couldn't copy the link");
+    }
+  }
+
+  private _setShareNote(text: string): void {
+    const note = this.shadowRoot!.querySelector<HTMLElement>(".share-note")!;
+    note.textContent = text;
+    window.clearTimeout(this._shareNoteTimer);
+    if (text) this._shareNoteTimer = window.setTimeout(() => (note.textContent = ""), 2000);
   }
 
   /** The photo id in the current address, or null. */
@@ -965,7 +1066,9 @@ class PhotoLightbox extends HTMLElement {
 
   private _trapFocus(e: KeyboardEvent): void {
     if (e.key !== "Tab") return;
-    const focusable = this.shadowRoot!.querySelectorAll<HTMLElement>('button, [tabindex]:not([tabindex="-1"])');
+    const focusable = this.shadowRoot!.querySelectorAll<HTMLElement>(
+      'button:not([hidden]), [tabindex]:not([tabindex="-1"])',
+    );
     if (focusable.length === 0) return;
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
