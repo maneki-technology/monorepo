@@ -100,7 +100,7 @@ for (const viewport of [
         const box = await photoBox(modal);
         await expectInsideViewport(page, box);
         expect(box!.height).toBeLessThanOrEqual(viewport.height / 2 + 1);
-        expect(box!.width).toBeGreaterThan(100);
+        expect(box!.height).toBeGreaterThanOrEqual(100);
         const camera = modal.getByText("Camera Info");
         await camera.scrollIntoViewIfNeeded();
         await expect(camera).toBeInViewport();
