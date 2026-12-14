@@ -44,7 +44,7 @@ for (const viewport of [
   });
 }
 
-// The photo fits the space above the title band edge to edge in one direction, without cropping.
+// The photo fits between the top and the title band edge to edge in one direction, without cropping, centered.
 for (const viewport of [
   { width: 390, height: 844 },
   { width: 1180, height: 820 },
@@ -58,7 +58,8 @@ for (const viewport of [
       const style = getComputedStyle(box);
       return {
         width: box.clientWidth - parseFloat(style.paddingRight),
-        height: box.clientHeight - parseFloat(style.paddingBottom),
+        height: box.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom),
+        top: box.getBoundingClientRect().top + parseFloat(style.paddingTop),
       };
     });
     const photo = (await page.locator("photo-lightbox img.full").boundingBox())!;
@@ -66,5 +67,9 @@ for (const viewport of [
     expect(photo.height).toBeLessThanOrEqual(space.height + 1);
     expect(Math.max(space.width - photo.width, space.height - photo.height)).toBeGreaterThan(0);
     expect(Math.min(space.width - photo.width, space.height - photo.height)).toBeLessThanOrEqual(1);
+    // As much room above the photo as below it.
+    const above = photo.y - space.top;
+    const below = space.top + space.height - (photo.y + photo.height);
+    expect(Math.abs(above - below)).toBeLessThanOrEqual(1);
   });
 }
