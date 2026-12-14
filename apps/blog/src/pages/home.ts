@@ -37,7 +37,6 @@ export const homeRoute: Route = {
       <div class="body-01 text-secondary mt-2">${getPage("home")?.content || DEFAULT_TAGLINE}</div>
       <div class="row gap-2 mt-3">
         <a href="/portfolio" class="inline-link body-02 arrow-link"><span class="link-text">View my portfolio</span> <span class="arrow-right">→</span></a>
-        <a href="/resume" class="inline-link body-02 arrow-link"><span class="link-text">Read my resume</span> <span class="arrow-right">→</span></a>
       </div>
     </section>
 
