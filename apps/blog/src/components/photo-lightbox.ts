@@ -57,7 +57,10 @@ styles.replaceSync(/*css*/ `
     position: absolute;
     top: calc(50% - var(--caption-space) / 2);
     left: calc(50% - var(--panel-space) / 2);
-    width: min(calc(100vw - var(--panel-space)), calc((100vh - var(--caption-space)) * var(--ar, 1.5)));
+    width: min(
+      calc(var(--screen-w, 100vw) - var(--panel-space)),
+      calc((var(--screen-h, 100vh) - var(--caption-space)) * var(--ar, 1.5))
+    );
     height: auto;
     aspect-ratio: var(--ar, 1.5);
     object-fit: contain;
@@ -93,22 +96,13 @@ styles.replaceSync(/*css*/ `
   /* Both layers fill the same box, sized from --ar (width / height). */
   .image-wrapper img {
     grid-area: 1 / 1;
-    width: min(calc(100vw - var(--panel-space)), calc((100vh - var(--caption-space)) * var(--ar, 1.5)));
+    width: min(
+      calc(var(--screen-w, 100vw) - var(--panel-space)),
+      calc((var(--screen-h, 100vh) - var(--caption-space)) * var(--ar, 1.5))
+    );
     height: auto;
     aspect-ratio: var(--ar, 1.5);
     object-fit: contain;
-  }
-
-  /* Size photos from the container's box, not 100vh, which iPad Safari makes taller than the screen. */
-  @supports (width: 1cqw) {
-    .container {
-      container-type: size;
-    }
-
-    .peek,
-    .image-wrapper img {
-      width: min(100cqw, calc(100cqh * var(--ar, 1.5)));
-    }
   }
 
   .image-wrapper img.preview {
@@ -501,6 +495,11 @@ class PhotoLightbox extends HTMLElement {
   private _boundKeyHandler = this._onKeyDown.bind(this);
   private _boundTrapFocus = this._trapFocus.bind(this);
   private _boundPopState = this._onPopState.bind(this);
+  // The visible screen, in px: iPad Safari's 100vh includes the space under its toolbars.
+  private _screenObserver = new ResizeObserver(([entry]) => {
+    this._container.style.setProperty("--screen-w", `${entry.contentRect.width}px`);
+    this._container.style.setProperty("--screen-h", `${entry.contentRect.height}px`);
+  });
   private _boundPointerDown = this._onPointerDown.bind(this);
   private _boundPointerMove = this._onPointerMove.bind(this);
   private _boundPointerUp = this._onPointerUp.bind(this);
@@ -578,6 +577,7 @@ class PhotoLightbox extends HTMLElement {
 
   connectedCallback(): void {
     window.addEventListener("popstate", this._boundPopState);
+    this._screenObserver.observe(this);
   }
 
   open(index: number, photos: Photo[]): void {
@@ -658,6 +658,7 @@ class PhotoLightbox extends HTMLElement {
   }
 
   disconnectedCallback(): void {
+    this._screenObserver.disconnect();
     window.clearTimeout(this._tapTimer);
     window.clearTimeout(this._zoomTimer);
     // The router can remove the page (e.g. Back while open) without close() being called.

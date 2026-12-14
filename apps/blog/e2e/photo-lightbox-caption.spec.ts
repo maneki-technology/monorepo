@@ -29,9 +29,18 @@ for (const viewport of [
     test.skip(!hasCaption, "first photo has no title");
 
     await lightbox.evaluate((el) => (el.style.bottom = "80px"));
-    const photo = (await page.locator("photo-lightbox img.full").boundingBox())!;
-    const caption = (await page.locator("photo-lightbox .caption").boundingBox())!;
-    expect(photo.y + photo.height).toBeLessThanOrEqual(caption.y);
+    const caption = page.locator("photo-lightbox .caption");
+    // Both layers must follow the new size: the full photo and the preview under it.
+    for (const layer of ["img.full", "img.preview"]) {
+      const photo = page.locator(`photo-lightbox ${layer}`);
+      await expect
+        .poll(async () => {
+          const p = (await photo.boundingBox())!;
+          const c = (await caption.boundingBox())!;
+          return p.y + p.height <= c.y;
+        })
+        .toBe(true);
+    }
   });
 }
 
