@@ -2,6 +2,7 @@ import { LitElement, html, css, nothing } from "lit";
 import { customElement, state, property } from "lit/decorators.js";
 import "../components/map-picker.js";
 import { api } from "../lib/api.js";
+import { formatAperture, formatCamera, formatExifDate, formatFocalLength, formatShutter } from "../lib/exif-format.js";
 import type { Photo, Album, Tag } from "./gallery-types.js";
 import { optimizeImage, generateThumbnailPair, measureImage } from "./gallery-utils.js";
 import "@maneki/ui-components/components/ui-button.js";
@@ -17,6 +18,23 @@ import "@maneki/ui-components/components/ui-checkbox-item.js";
 import "@maneki/ui-components/components/ui-tag.js";
 import "@maneki/ui-components/components/ui-alert.js";
 import "@maneki/ui-components/components/ui-image.js";
+
+function exifRows(exif: Record<string, unknown>): [string, string][] {
+  const rows: [string, string][] = [
+    ["Camera", formatCamera(exif.Make, exif.Model)],
+    ["Lens", exif.LensModel ? String(exif.LensModel) : ""],
+    ["Focal Length", formatFocalLength(exif.FocalLength)],
+    ["Aperture", formatAperture(exif.FNumber)],
+    ["Shutter", formatShutter(exif.ExposureTime)],
+    ["ISO", exif.ISO ? String(exif.ISO) : ""],
+    ["Date Taken", formatExifDate(exif.DateTimeOriginal)],
+  ];
+  return rows.filter(([, val]) => val !== "");
+}
+
+function photoAspectStyle(p: Photo): string {
+  return p.width > 0 && p.height > 0 ? `--photo-ar: ${p.width / p.height}` : "";
+}
 
 @customElement("gallery-photo-modal")
 export class GalleryPhotoModal extends LitElement {
@@ -56,6 +74,9 @@ export class GalleryPhotoModal extends LitElement {
       flex-direction: column;
       gap: 12px;
       overflow-y: auto;
+    }
+    .photo-detail-info.edit-fields {
+      width: 340px;
     }
     .modal-form {
       display: flex;
@@ -130,6 +151,7 @@ export class GalleryPhotoModal extends LitElement {
     .exif-row {
       display: flex;
       justify-content: space-between;
+      gap: 12px;
       padding: 3px 0;
       border-bottom: 1px solid var(--fd-border-minimal, #e4e4e7);
     }
@@ -138,6 +160,41 @@ export class GalleryPhotoModal extends LitElement {
     }
     .exif-val {
       font-weight: 500;
+      text-align: right;
+    }
+
+    @media (max-width: 640px) {
+      .photo-detail {
+        flex-direction: column;
+        gap: 16px;
+      }
+      .photo-detail-preview {
+        flex: none;
+      }
+      .photo-detail-info,
+      .photo-detail-info.edit-fields {
+        width: auto;
+        overflow-y: visible;
+      }
+    }
+
+    /* Whole photo stays on screen: cap its height, keep its aspect ratio */
+    @media (max-width: 640px), (max-height: 640px) {
+      .photo-detail-preview ui-image {
+        width: min(100%, calc(max(120px, min(50dvh, 100dvh - 240px)) * var(--photo-ar, 1.5)));
+        margin-inline: auto;
+      }
+    }
+
+    /* Tablet and desktop: photo and details side by side, no taller than the screen */
+    @media (min-width: 641px) and (min-height: 641px) {
+      .photo-detail {
+        max-height: calc(100dvh - 240px);
+      }
+      .photo-detail-preview ui-image {
+        width: min(100%, calc((100dvh - 240px) * var(--photo-ar, 1.5)));
+        margin-inline: auto;
+      }
     }
   `;
 
@@ -176,7 +233,7 @@ export class GalleryPhotoModal extends LitElement {
         <span>${p.title || "Photo Details"}</span>
         <div slot="body" class="photo-detail">
           <div class="photo-detail-preview">
-            <ui-image src=${p.url} alt=${p.title || "Photo"} style="width:100%;border-radius:8px;"></ui-image>
+            <ui-image src=${p.url} alt=${p.title || "Photo"} style=${photoAspectStyle(p)}></ui-image>
           </div>
           <div class="photo-detail-info">
             <div class="detail-section">
@@ -256,13 +313,7 @@ export class GalleryPhotoModal extends LitElement {
                     <div class="detail-section">
                       <div class="detail-label">Camera Info</div>
                       <div class="detail-exif">
-                        ${exif.Make ? html`<div class="exif-row"><span class="exif-key">Camera</span><span class="exif-val">${exif.Make}${exif.Model ? ` ${exif.Model}` : ""}</span></div>` : nothing}
-                        ${exif.LensModel ? html`<div class="exif-row"><span class="exif-key">Lens</span><span class="exif-val">${exif.LensModel}</span></div>` : nothing}
-                        ${exif.FocalLength ? html`<div class="exif-row"><span class="exif-key">Focal Length</span><span class="exif-val">${exif.FocalLength}mm</span></div>` : nothing}
-                        ${exif.FNumber ? html`<div class="exif-row"><span class="exif-key">Aperture</span><span class="exif-val">ƒ/${String(exif.FNumber).replace(/^f\//, "")}</span></div>` : nothing}
-                        ${exif.ExposureTime ? html`<div class="exif-row"><span class="exif-key">Shutter</span><span class="exif-val">${exif.ExposureTime}s</span></div>` : nothing}
-                        ${exif.ISO ? html`<div class="exif-row"><span class="exif-key">ISO</span><span class="exif-val">${exif.ISO}</span></div>` : nothing}
-                        ${exif.DateTimeOriginal ? html`<div class="exif-row"><span class="exif-key">Date Taken</span><span class="exif-val">${exif.DateTimeOriginal}</span></div>` : nothing}
+                        ${exifRows(exif).map(([key, val]) => html`<div class="exif-row"><span class="exif-key">${key}</span><span class="exif-val">${val}</span></div>`)}
                       </div>
                     </div>
                   `
@@ -315,9 +366,9 @@ export class GalleryPhotoModal extends LitElement {
               : nothing
           }
           <div class="photo-detail-preview">
-            <ui-image src=${p.url} alt=${p.title || "Photo"} style="width:100%;border-radius:8px;"></ui-image>
+            <ui-image src=${p.url} alt=${p.title || "Photo"} style=${photoAspectStyle(p)}></ui-image>
           </div>
-          <div class="photo-detail-info modal-form" style="width:340px;">
+          <div class="photo-detail-info edit-fields modal-form">
             <ui-input
               size="m"
               .value=${p.title}

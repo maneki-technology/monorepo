@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { formatAperture, formatCamera, formatExifDate, formatShutter } from "./exif-format.js";
+import { formatAperture, formatCamera, formatExifDate, formatFocalLength, formatShutter } from "./exif-format.js";
 
 describe("exif format", () => {
   it("shortens camera names from the photos on the site", () => {
@@ -36,5 +36,12 @@ describe("exif format", () => {
     expect(formatAperture("f/1.8")).toBe("ƒ/1.8");
     expect(formatAperture(2.8)).toBe("ƒ/2.8");
     expect(formatAperture(null)).toBe("");
+  });
+
+  it("writes focal lengths with one mm", () => {
+    expect(formatFocalLength("18.3 mm")).toBe("18.3 mm");
+    expect(formatFocalLength("35mm")).toBe("35 mm");
+    expect(formatFocalLength(50)).toBe("50 mm");
+    expect(formatFocalLength(undefined)).toBe("");
   });
 });

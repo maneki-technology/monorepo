@@ -37,7 +37,6 @@ export const homeRoute: Route = {
       <div class="body-01 text-secondary mt-2">${getPage("home")?.content || DEFAULT_TAGLINE}</div>
       <div class="row gap-2 mt-3">
         <a href="/portfolio" class="inline-link body-02 arrow-link"><span class="link-text">View my portfolio</span> <span class="arrow-right">→</span></a>
-        <a href="/resume" class="inline-link body-02 arrow-link"><span class="link-text">Read my resume</span> <span class="arrow-right">→</span></a>
       </div>
     </section>
 
@@ -119,7 +118,7 @@ export const homeRoute: Route = {
     <section class="reveal">
       <div class="row items-center" style="justify-content:space-between;">
         <h2 class="heading-05">Featured projects</h2>
-        <a href="/portfolio" class="body-02 text-link arrow-link" style="text-decoration:none;">View my projects <span class="arrow-right">→</span></a>
+        <a href="/portfolio" class="body-02 text-link arrow-link" style="text-decoration:none;">View my portfolio <span class="arrow-right">→</span></a>
       </div>
       <div class="project-grid mt-3 reveal-stagger">
         ${pinnedProjects

@@ -1,6 +1,7 @@
 import { SITE_URL, SITE_TITLE, GA_MEASUREMENT_ID } from "./config.js";
 import { animateSignature, captureSignature } from "./signature-animation.js";
 import { renderNotFound, NOT_FOUND_TITLE } from "./pages/not-found.js";
+import type { PageImage } from "./lib/page-meta.js";
 /** Minimal History API router for the blog app. */
 
 declare global {
@@ -23,6 +24,8 @@ export interface Route {
   meta?: {
     title?: string;
     description?: string;
+    /** Link-preview picture; only the prerendered HTML carries it. */
+    image?: PageImage;
   };
   showProgress?: boolean;
   /**
@@ -119,11 +122,16 @@ async function resolveRoute(routeId: string): Promise<Route | undefined> {
   return undefined;
 }
 
+/** The page a route shows: /photography/<id> is /photography with that photo open. */
+function pageOf(routeId: string): string {
+  return routeId.startsWith("photography/") ? "photography" : routeId;
+}
+
 /** The menu item that stands for a route: a post belongs to Blog, a project to Portfolio. */
 function navRouteFor(routeId: string): string {
   if (routeId.startsWith("post/")) return "blog";
   if (routeId.startsWith("project/")) return "portfolio";
-  return routeId;
+  return pageOf(routeId);
 }
 
 export async function renderRoute(): Promise<void> {
@@ -184,7 +192,7 @@ export async function renderRoute(): Promise<void> {
     window.scrollTo(0, 0);
 
     const wasWide = document.body.classList.contains("wide-layout");
-    const isWide = routeId === "photography";
+    const isWide = pageOf(routeId) === "photography";
     document.body.classList.toggle("signature-transition", source !== null);
     document.body.classList.toggle("wide-layout", isWide);
     content.offsetHeight;
@@ -267,8 +275,8 @@ export function initRouter(): void {
 
   // Handle browser back/forward
   window.addEventListener("popstate", () => {
-    // Same page, only the query changed (e.g. the photo lightbox): the page handles it.
-    if (getCurrentRoute() === previousRoute) return;
+    // Same page, only the photo in the lightbox changed: the page handles it.
+    if (pageOf(getCurrentRoute()) === pageOf(previousRoute)) return;
     renderRoute();
   });
 

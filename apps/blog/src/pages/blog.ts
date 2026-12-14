@@ -11,7 +11,7 @@ function formatDate(dateStr: string): string {
 
 export const blogRoute: Route = {
   id: "blog",
-  meta: { title: "Blog", description: "Posts about fullstack development, design systems, and the web." },
+  meta: { title: "Blog", description: "Engineering notes and longer write-ups." },
   render: () => `
     <h1 class="heading-02 mb-2">Blog</h1>
     ${

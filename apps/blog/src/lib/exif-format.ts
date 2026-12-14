@@ -61,6 +61,12 @@ export function formatExifDate(value: unknown): string {
   return m[4] ? `${date}, ${m[4]}:${m[5]}` : date;
 }
 
+/** "18.3 mm" or 18.3 → "18.3 mm". */
+export function formatFocalLength(value: unknown): string {
+  const raw = clean(value).replace(/\s*mm$/i, "");
+  return raw ? `${raw} mm` : "";
+}
+
 /** "1/500" → "1/500s", "13" → "13s". */
 export function formatShutter(value: unknown): string {
   const raw = clean(value);

@@ -73,3 +73,56 @@ for (const viewport of [
     expect(Math.abs(above - below)).toBeLessThanOrEqual(1);
   });
 }
+
+// Going to the next photo: the old title must not come back during the slide,
+// and the new one must not show before the new photo does.
+test("title changes once when going to the next photo", async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 820 });
+  const lightbox = await openFirstPhoto(page);
+  const frames = await lightbox.evaluate(async (el) => {
+    const root = el.shadowRoot!;
+    const caption = root.querySelector<HTMLElement>(".caption")!;
+    const wrapper = root.querySelector<HTMLElement>(".image-wrapper")!;
+    const before = caption.textContent;
+    const log: { text: string | null; shown: boolean; photo: boolean }[] = [];
+    root.querySelector<HTMLElement>(".nav-next")!.click();
+    const start = performance.now();
+    await new Promise<void>((done) => {
+      const sample = () => {
+        log.push({
+          text: caption.textContent,
+          shown: Number(getComputedStyle(caption).opacity) > 0,
+          photo: wrapper.style.visibility !== "hidden",
+        });
+        if (performance.now() - start < 1200) requestAnimationFrame(sample);
+        else done();
+      };
+      requestAnimationFrame(sample);
+    });
+    return { before, log };
+  });
+  const after = frames.log.at(-1)!.text;
+  test.skip(!frames.before || !after || frames.before === after, "the two photos share a title");
+
+  expect(frames.log.filter((f) => f.shown && f.text === frames.before)).toEqual([]);
+  expect(frames.log.filter((f) => f.shown && !f.photo)).toEqual([]);
+  expect(frames.log.at(-1)!.shown).toBe(true);
+});
+
+// When the photo is as tall as it can be, the space above it matches the gap between it and the title.
+for (const viewport of [
+  { width: 1180, height: 820 },
+  { width: 1440, height: 900 },
+]) {
+  test(`space above the photo matches the title gap on ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await openFirstPhoto(page);
+    const caption = page.locator("photo-lightbox .caption");
+    test.skip(!(await caption.isVisible()), "first photo has no title");
+
+    const photo = (await page.locator("photo-lightbox img.full").boundingBox())!;
+    const title = (await caption.boundingBox())!;
+    test.skip(photo.width >= viewport.width - 1, "photo is limited by width, not height");
+    expect(Math.abs(photo.y - (title.y - (photo.y + photo.height)))).toBeLessThanOrEqual(1);
+  });
+}

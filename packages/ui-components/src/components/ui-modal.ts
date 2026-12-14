@@ -45,7 +45,7 @@ const STYLES = /* css */ `
     position: fixed;
     inset: 0;
     width: 100vw;
-    height: 100vh;
+    height: 100dvh;
     max-width: none;
     max-height: none;
     margin: 0;
@@ -91,6 +91,7 @@ const STYLES = /* css */ `
     font-family: ${FONT_PRIMARY};
     color: ${TEXT_PRIMARY};
     width: var(--ui-modal-width, 441px);
+    max-width: calc(100% - 2 * ${SP_2});
     overflow: hidden;
     opacity: 0;
     transform: translateY(-8px);
@@ -289,6 +290,26 @@ const STYLES = /* css */ `
     padding: ${SP_2_5} ${SP_2_5} ${SP_2_5};
   }
 
+
+  /* ── Short or narrow screens: keep the dialog inside the viewport ────────── */
+
+  @media (max-width: 640px), (max-height: 640px) {
+    .dialog {
+      max-height: calc(100% - 2 * ${SP_2});
+    }
+
+    .content {
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+
+    .body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+  }
 
   /* ── Reduced motion ──────────────────────────────────────────────────────── */
 

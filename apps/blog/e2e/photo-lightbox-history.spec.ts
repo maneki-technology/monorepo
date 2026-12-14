@@ -10,7 +10,7 @@ test.describe("photo lightbox and browser history", () => {
     const lightbox = page.locator("photo-lightbox");
     await tiles.first().click();
     await expect(lightbox).toHaveAttribute("open", "");
-    await expect(page).toHaveURL(/[?&]photo=\d+/);
+    await expect(page).toHaveURL(/\/photography\/\d+$/);
 
     await page.goBack();
     await expect(lightbox).not.toHaveAttribute("open", "");
@@ -19,7 +19,7 @@ test.describe("photo lightbox and browser history", () => {
 
     await page.goForward();
     await expect(lightbox).toHaveAttribute("open", "");
-    await expect(page).toHaveURL(/[?&]photo=\d+/);
+    await expect(page).toHaveURL(/\/photography\/\d+$/);
   });
 
   test("closing with the button leaves no extra history entry", async ({ page }) => {

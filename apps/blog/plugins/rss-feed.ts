@@ -57,7 +57,7 @@ export function rssFeedPlugin(): Plugin {
           "  <channel>",
           `    <title>${escapeXml(SITE_TITLE)}</title>`,
           `    <link>${SITE_URL}</link>`,
-          `    <description>Personal blog — fullstack development, design systems, and more.</description>`,
+          `    <description>Personal blog — full-stack development, design systems, and more.</description>`,
           `    <language>en</language>`,
           `    <atom:link href="${SITE_URL}/feed.xml" rel="self" type="application/rss+xml" />`,
           ...items,
