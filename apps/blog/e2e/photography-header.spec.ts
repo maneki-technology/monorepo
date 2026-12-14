@@ -80,10 +80,10 @@ test("the menu slides to the wide layout when coming from the home page", async 
 
 for (const [from, to] of [
   ["blog", "photography"],
-  ["photography", "blog"],
+  ["photography", "portfolio"],
   ["home", "photography"],
   ["photography", "home"],
-  ["home", "blog"],
+  ["home", "portfolio"],
   ["blog", "home"],
 ]) {
   test(`the menu stays at the same height from ${from} to ${to}`, async ({ page }) => {
