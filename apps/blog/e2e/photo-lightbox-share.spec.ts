@@ -60,14 +60,16 @@ test.describe("share button in the lightbox", () => {
     await expect(page.locator("photo-lightbox")).toHaveAttribute("open", "");
   });
 
-  test("sits left of the info button without overlapping it", async ({ page }) => {
+  test("sits left of the info button with the same gap as info to close", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await openFirstPhoto(page);
     const share = (await page.locator("photo-lightbox .share-btn").boundingBox())!;
     const info = (await page.locator("photo-lightbox .info-btn").boundingBox())!;
     const counter = (await page.locator("photo-lightbox .counter").boundingBox())!;
+    const close = (await page.locator("photo-lightbox .close-btn").boundingBox())!;
     expect(share.x + share.width).toBeLessThan(info.x);
     expect(Math.abs(share.y - info.y)).toBeLessThan(1);
+    expect(Math.abs(info.x - (share.x + share.width) - (close.x - (info.x + info.width)))).toBeLessThan(1);
     expect(counter.x + counter.width).toBeLessThan(share.x);
   });
 

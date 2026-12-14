@@ -264,7 +264,7 @@ styles.replaceSync(/*css*/ `
   .share-btn {
     position: absolute;
     top: var(--fd-space-3, 12px);
-    right: 144px;
+    right: 128px;
     background: rgba(255, 255, 255, 0.1);
     border: none;
     color: #fff;
