@@ -126,3 +126,34 @@ for (const viewport of [
     expect(Math.abs(photo.y - (title.y - (photo.y + photo.height)))).toBeLessThanOrEqual(1);
   });
 }
+
+// Opening the info panel moves the photo aside; the title must move with it, not jump ahead.
+test("title moves with the photo when the info panel opens", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const lightbox = await openFirstPhoto(page);
+  const caption = page.locator("photo-lightbox .caption");
+  test.skip(!(await caption.isVisible()), "first photo has no title");
+
+  const frames = await lightbox.evaluate(async (el) => {
+    const root = el.shadowRoot!;
+    const photo = root.querySelector<HTMLElement>("img.full")!;
+    const title = root.querySelector<HTMLElement>(".caption")!;
+    const centre = (r: DOMRect) => (r.left + r.right) / 2;
+    const log: { photo: number; title: number }[] = [];
+    root.querySelector<HTMLElement>(".info-btn")!.click();
+    const start = performance.now();
+    await new Promise<void>((done) => {
+      const sample = () => {
+        log.push({ photo: centre(photo.getBoundingClientRect()), title: centre(title.getBoundingClientRect()) });
+        if (performance.now() - start < 500) requestAnimationFrame(sample);
+        else done();
+      };
+      requestAnimationFrame(sample);
+    });
+    return log;
+  });
+
+  // The photo really moved, and the title stayed under it on every frame.
+  expect(frames[0].photo - frames.at(-1)!.photo).toBeGreaterThan(100);
+  expect(frames.filter((f) => Math.abs(f.photo - f.title) > 2)).toEqual([]);
+});

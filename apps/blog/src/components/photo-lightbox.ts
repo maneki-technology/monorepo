@@ -8,6 +8,14 @@ const SHEET_EDGE_ZONE = 48;
 const MAX_ZOOM = 4;
 const DOUBLE_TAP_ZOOM = 2.5;
 
+// A typed --panel-space can be transitioned, so the photo, title and arrows move together.
+// @property is ignored inside shadow roots, so it is registered on the document.
+try {
+  CSS.registerProperty({ name: "--panel-space", syntax: "<length>", inherits: true, initialValue: "0px" });
+} catch {
+  // Already registered, or not supported: the panel still opens, without the shared motion.
+}
+
 const styles = new CSSStyleSheet();
 styles.replaceSync(/*css*/ `
   :host {
@@ -46,7 +54,9 @@ styles.replaceSync(/*css*/ `
     padding-right: var(--panel-space);
     padding-top: var(--photo-top);
     padding-bottom: var(--caption-space);
-    transition: padding 0.25s ease;
+    transition:
+      --panel-space 0.25s ease,
+      padding 0.25s ease;
     /* Swipes are handled in script; the info panel keeps its own scrolling. */
     touch-action: none;
     user-select: none;
