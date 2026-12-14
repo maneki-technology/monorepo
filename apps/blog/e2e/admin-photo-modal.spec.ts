@@ -12,7 +12,15 @@ const photo = (id: number, title: string, width: number, height: number) => ({
   height,
   thumbhash: "",
   thumbnail_url: "",
-  exif_json: JSON.stringify({ Make: "RICOH", Model: "GR IV", FNumber: 2.8, ISO: 200 }),
+  exif_json: JSON.stringify({
+    Make: "RICOH IMAGING COMPANY, LTD.",
+    Model: "RICOH GR IV",
+    FocalLength: "18.3 mm",
+    FNumber: 2.8,
+    ExposureTime: "1/250",
+    ISO: 200,
+    DateTimeOriginal: "2026:12:10 16:41:30",
+  }),
   location: "",
   latitude: null,
   longitude: null,
@@ -120,6 +128,50 @@ for (const viewport of [
         await expectInsideViewport(page, await save.boundingBox());
       });
     }
+  });
+}
+
+for (const viewport of [
+  { name: "tablet landscape", width: 1194, height: 711 },
+  { name: "short laptop", width: 1280, height: 720 },
+]) {
+  test.describe(`admin photo modal on a ${viewport.name}`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+
+    test.beforeEach(async ({ page }) => {
+      await mockAdminApi(page);
+      await page.goto("/admin/gallery.html");
+    });
+
+    test("preview of a tall photo fits the screen", async ({ page }) => {
+      await openFromCard(page, "Tall photo", "Preview");
+      const modal = openModal(page);
+      await expectInsideViewport(page, await dialogBox(modal));
+      await expectInsideViewport(page, await photoBox(modal));
+
+      const exif = modal.locator(".detail-exif");
+      await exif.scrollIntoViewIfNeeded();
+      await expect(exif).toBeInViewport();
+      await expect(exif.locator(".exif-row", { hasText: "Camera" }).locator(".exif-val")).toHaveText("Ricoh GR IV");
+      await expect(exif.locator(".exif-row", { hasText: "Focal Length" }).locator(".exif-val")).toHaveText("18.3 mm");
+      await expect(exif.locator(".exif-row", { hasText: "Date Taken" }).locator(".exif-val")).toHaveText(
+        "10 Dec 2026, 16:41",
+      );
+    });
+
+    test("edit of a tall photo keeps the photo and Save on screen", async ({ page }) => {
+      await openFromCard(page, "Tall photo", "Edit");
+      const modal = openModal(page);
+      await expectInsideViewport(page, await dialogBox(modal));
+      await expectInsideViewport(page, await photoBox(modal));
+      const save = modal.locator('ui-button[action="primary"]', { hasText: "Save" });
+      await expectInsideViewport(page, await save.boundingBox());
+
+      const tags = modal.locator(".tag-section");
+      await tags.scrollIntoViewIfNeeded();
+      await expect(tags).toBeInViewport();
+      await expectInsideViewport(page, await save.boundingBox());
+    });
   });
 }
 
