@@ -34,3 +34,28 @@ for (const viewport of [
     expect(photo.y + photo.height).toBeLessThanOrEqual(caption.y);
   });
 }
+
+// The photo fits the space above the title band edge to edge in one direction, without cropping.
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 1180, height: 820 },
+  { width: 1440, height: 900 },
+]) {
+  test(`photo fits the ${viewport.width}x${viewport.height} screen without margins`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    const lightbox = await openFirstPhoto(page);
+    const space = await lightbox.evaluate((el) => {
+      const box = el.shadowRoot!.querySelector(".container")!;
+      const style = getComputedStyle(box);
+      return {
+        width: box.clientWidth - parseFloat(style.paddingRight),
+        height: box.clientHeight - parseFloat(style.paddingBottom),
+      };
+    });
+    const photo = (await page.locator("photo-lightbox img.full").boundingBox())!;
+    expect(photo.width).toBeLessThanOrEqual(space.width + 1);
+    expect(photo.height).toBeLessThanOrEqual(space.height + 1);
+    expect(Math.max(space.width - photo.width, space.height - photo.height)).toBeGreaterThan(0);
+    expect(Math.min(space.width - photo.width, space.height - photo.height)).toBeLessThanOrEqual(1);
+  });
+}

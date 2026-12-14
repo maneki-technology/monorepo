@@ -59,8 +59,8 @@ styles.replaceSync(/*css*/ `
     position: absolute;
     top: calc(50% - var(--caption-space) / 2);
     left: calc(50% - var(--panel-space) / 2);
-    width: min(calc(96vw - var(--panel-space)), calc((96vh - var(--caption-space)) * var(--ar, 1.5)));
-    width: min(calc(100cqw - 4vw), calc((100cqh - 4vh) * var(--ar, 1.5)));
+    width: min(calc(100vw - var(--panel-space)), calc((100vh - var(--caption-space)) * var(--ar, 1.5)));
+    width: min(100cqw, calc(100cqh * var(--ar, 1.5)));
     height: auto;
     aspect-ratio: var(--ar, 1.5);
     object-fit: contain;
@@ -96,8 +96,8 @@ styles.replaceSync(/*css*/ `
   /* Both layers fill the same box, sized from --ar (width / height). */
   .image-wrapper img {
     grid-area: 1 / 1;
-    width: min(calc(96vw - var(--panel-space)), calc((96vh - var(--caption-space)) * var(--ar, 1.5)));
-    width: min(calc(100cqw - 4vw), calc((100cqh - 4vh) * var(--ar, 1.5)));
+    width: min(calc(100vw - var(--panel-space)), calc((100vh - var(--caption-space)) * var(--ar, 1.5)));
+    width: min(100cqw, calc(100cqh * var(--ar, 1.5)));
     height: auto;
     aspect-ratio: var(--ar, 1.5);
     object-fit: contain;
