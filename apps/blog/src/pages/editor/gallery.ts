@@ -50,6 +50,12 @@ export class EditorGallery extends LitElement {
       --ui-sp-width: 320px;
       --ui-sp-bg: var(--fd-surface-primary);
     }
+    @media (pointer: coarse) {
+      #admin-gallery {
+        position: fixed;
+        height: 100dvh;
+      }
+    }
     .admin-gallery-grid {
       flex: 1;
       overflow-y: auto;

@@ -100,6 +100,12 @@ export abstract class StreamingChatPanel extends LitElement {
       --ui-sp-bg: var(--fd-surface-primary);
       transition: width 0.2s ease;
     }
+    @media (pointer: coarse) {
+      .panel-host {
+        position: fixed;
+        height: 100dvh;
+      }
+    }
 
     :host([fullscreen]) .panel-host {
       width: 100%;

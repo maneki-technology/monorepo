@@ -299,6 +299,36 @@ export class EditorPage extends LitElement {
     .admin-split ui-scrollbar {
       flex: 1;
     }
+    /* Touch screens: one page scroll instead of nested scroll panes */
+    @media (pointer: coarse) {
+      .admin-layout,
+      .admin-main,
+      .admin-editor {
+        height: auto;
+        overflow: visible;
+      }
+      .admin-layout {
+        min-height: 100dvh;
+      }
+      #admin-sidebar {
+        position: sticky;
+        top: 0;
+        height: 100dvh;
+        align-self: flex-start;
+      }
+      .admin-toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        background: var(--fd-surface-secondary, #fff);
+      }
+      .admin-split {
+        flex: none;
+      }
+      .admin-split #admin-content {
+        min-height: 50dvh;
+      }
+    }
     .admin-preview-overlay {
       position: fixed;
       top: 0;

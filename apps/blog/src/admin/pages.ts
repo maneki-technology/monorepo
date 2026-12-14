@@ -313,6 +313,36 @@ export class AdminPages extends LitElement {
       flex: 1;
     }
 
+    /* Touch screens: one page scroll instead of nested scroll panes */
+    @media (pointer: coarse) {
+      :host,
+      .admin-main {
+        height: auto;
+        overflow: visible;
+      }
+      :host {
+        min-height: 100dvh;
+      }
+      ui-side-panel-menu {
+        position: sticky;
+        top: 0;
+        height: 100dvh;
+        align-self: flex-start;
+      }
+      .admin-toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        background: var(--fd-surface-secondary, #fff);
+      }
+      .admin-split {
+        flex: none;
+      }
+      #page-content {
+        min-height: 50dvh;
+      }
+    }
+
     .admin-textarea-wrap {
       border-right: 1px solid var(--fd-border-minimal, #e4e4e7);
       background: var(--fd-surface-primary, #fff);
