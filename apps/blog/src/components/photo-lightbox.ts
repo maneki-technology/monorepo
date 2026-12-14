@@ -45,8 +45,6 @@ styles.replaceSync(/*css*/ `
     padding-right: var(--panel-space);
     padding-bottom: var(--caption-space);
     transition: padding 0.25s ease;
-    /* Photos are sized from this box, not 100vh, which iPad Safari makes taller than the screen. */
-    container-type: size;
     /* Swipes are handled in script; the info panel keeps its own scrolling. */
     touch-action: none;
     user-select: none;
@@ -60,7 +58,6 @@ styles.replaceSync(/*css*/ `
     top: calc(50% - var(--caption-space) / 2);
     left: calc(50% - var(--panel-space) / 2);
     width: min(calc(100vw - var(--panel-space)), calc((100vh - var(--caption-space)) * var(--ar, 1.5)));
-    width: min(100cqw, calc(100cqh * var(--ar, 1.5)));
     height: auto;
     aspect-ratio: var(--ar, 1.5);
     object-fit: contain;
@@ -97,10 +94,21 @@ styles.replaceSync(/*css*/ `
   .image-wrapper img {
     grid-area: 1 / 1;
     width: min(calc(100vw - var(--panel-space)), calc((100vh - var(--caption-space)) * var(--ar, 1.5)));
-    width: min(100cqw, calc(100cqh * var(--ar, 1.5)));
     height: auto;
     aspect-ratio: var(--ar, 1.5);
     object-fit: contain;
+  }
+
+  /* Size photos from the container's box, not 100vh, which iPad Safari makes taller than the screen. */
+  @supports (width: 1cqw) {
+    .container {
+      container-type: size;
+    }
+
+    .peek,
+    .image-wrapper img {
+      width: min(100cqw, calc(100cqh * var(--ar, 1.5)));
+    }
   }
 
   .image-wrapper img.preview {
