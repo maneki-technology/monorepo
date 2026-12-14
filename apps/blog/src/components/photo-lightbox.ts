@@ -156,14 +156,18 @@ styles.replaceSync(/*css*/ `
     text-overflow: ellipsis;
     pointer-events: none;
     z-index: 2;
+    transition: opacity 0.2s ease;
   }
 
   .caption:empty {
     display: none;
   }
 
-  :host([dragging]) .caption {
+  /* Hidden until the next photo is in place, so the old title doesn't come back mid-slide. */
+  :host([dragging]) .caption,
+  :host([sliding]) .caption {
     opacity: 0;
+    transition: none;
   }
 
   .status {
@@ -482,7 +486,6 @@ class PhotoLightbox extends HTMLElement {
   private _closeTimer = 0;
   private _sheetDrag: { y: number; time: number; onHandle: boolean; active: boolean } | null = null;
   private _queuedDir = 0;
-  private _sliding = false;
   private _zoom = { s: 1, x: 0, y: 0 };
   private _touches = new Map<number, { x: number; y: number }>();
   private _pinch: { d: number; s: number; x: number; y: number; mx: number; my: number } | null = null;
@@ -1309,6 +1312,15 @@ class PhotoLightbox extends HTMLElement {
       this._wrapper.style.transform = `translateY(${window.innerHeight}px) scale(0.75)`;
     }
     this.close();
+  }
+
+  /** Reflected as [sliding], which the styles use to hide the title. */
+  private get _sliding(): boolean {
+    return this.hasAttribute("sliding");
+  }
+
+  private set _sliding(on: boolean) {
+    this.toggleAttribute("sliding", on);
   }
 
   private _slide(dir: number, dx = 0, dt = 1): void {
