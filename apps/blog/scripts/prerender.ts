@@ -116,6 +116,14 @@ async function prerender(): Promise<void> {
     let shell = readFileSync(resolve(root, "dist/index.html"), "utf-8");
     shell = shell.replace("</body>", `${analyticsScripts}\n</body>`);
     shell = shell.replace("</head>", `${fontPreload}\n${fontFaceStyle}\n</head>`);
+    // Same link main.ts adds when there are photos, here so the header has its final size before JS runs
+    const { photos } = (await vite.ssrLoadModule("virtual:photos")) as { photos: unknown[] };
+    if (photos.length > 0) {
+      shell = shell.replace(
+        '<a href="/about" data-route="about">',
+        '<a href="/photography" data-route="photography">Photography</a>\n          <a href="/about" data-route="about">',
+      );
+    }
     console.log(`Prerendering ${allRoutes.length} routes...`);
 
     for (const route of allRoutes) {

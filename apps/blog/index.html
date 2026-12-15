@@ -214,6 +214,19 @@
         transition: gap 0.4s ease;
       }
 
+      /* Room for the button each toggle renders, so the nav keeps its size before JS runs */
+      mute-toggle,
+      theme-toggle {
+        display: inline-block;
+        min-height: 26px;
+      }
+      mute-toggle {
+        min-width: 33px;
+      }
+      theme-toggle {
+        min-width: 41px;
+      }
+
       nav a {
         font-size: 14px;
         color: var(--fd-text-secondary, #52525b);

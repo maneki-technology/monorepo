@@ -25,7 +25,7 @@ if (photos.length > 0) {
   // Add nav link before About
   const nav = document.querySelector("header nav");
   const aboutLink = nav?.querySelector('[data-route="about"]');
-  if (nav && aboutLink) {
+  if (nav && aboutLink && !nav.querySelector('[data-route="photography"]')) {
     const link = document.createElement("a");
     link.href = "/photography";
     link.dataset.route = "photography";
