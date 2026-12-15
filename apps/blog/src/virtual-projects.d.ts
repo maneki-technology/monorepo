@@ -10,6 +10,8 @@ declare module "virtual:projects" {
     image: string | null;
     pinned: boolean;
     sortOrder: number;
+    /** Resized WebP copies of `image`, or null when the build couldn't make them. */
+    cover: { src: string; srcset: string } | null;
   }
   export const projects: ProjectData[];
   export const pinnedProjects: ProjectData[];

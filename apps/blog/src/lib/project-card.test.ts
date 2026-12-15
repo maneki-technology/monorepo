@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { projectCardMedia, projectInitials } from "./project-card";
+import { PROJECT_CARD_SIZES, projectCardMedia, projectInitials } from "./project-card";
 
 describe("projectInitials", () => {
   it("takes the first letter of each capitalised word", () => {
@@ -37,6 +37,21 @@ describe("projectCardMedia", () => {
     expect(html).toContain('class="project-card-media is-empty"');
     expect(html).toContain('aria-hidden="true"');
     expect(html).toContain(">AP</span>");
+  });
+
+  it("uses the resized cover with srcset when the build made one", () => {
+    const html = projectCardMedia({
+      title: "Auth Platform",
+      image: "https://img.example/a.png",
+      cover: {
+        src: "/assets/projects/abc-w960.webp",
+        srcset: "/assets/projects/abc-w480.webp 480w, /assets/projects/abc-w960.webp 960w",
+      },
+    });
+    expect(html).toContain('src="/assets/projects/abc-w960.webp"');
+    expect(html).toContain('srcset="/assets/projects/abc-w480.webp 480w, /assets/projects/abc-w960.webp 960w"');
+    expect(html).toContain(`sizes="${PROJECT_CARD_SIZES}"`);
+    expect(html).not.toContain("img.example");
   });
 
   it("adds the featured size class on the home page", () => {

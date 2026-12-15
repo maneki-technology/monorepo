@@ -11,11 +11,27 @@ export function projectInitials(title: string): string {
     .join("");
 }
 
+/** `sizes` for project cards: one column below 600px, two columns of a 720px page above (index.html .project-grid). */
+export const PROJECT_CARD_SIZES = "(min-width: 600px) 360px, 100vw";
+
+/** `sizes` for the cover at the top of a project page (720px content column). */
+export const PROJECT_HERO_SIZES = "(min-width: 760px) 720px, 100vw";
+
+type ProjectCover = { src: string; srcset: string } | null | undefined;
+
+/** `src`, plus `srcset`/`sizes` when the build made resized copies of the cover. */
+export function coverImageAttrs(image: string, cover: ProjectCover, sizes: string): string {
+  return cover ? `src="${cover.src}" srcset="${cover.srcset}" sizes="${sizes}"` : `src="${image}"`;
+}
+
 /** Cover image for a project card, or a placeholder with the project's initials. */
-export function projectCardMedia(project: { title: string; image: string | null }, featured = false): string {
+export function projectCardMedia(
+  project: { title: string; image: string | null; cover?: ProjectCover },
+  featured = false,
+): string {
   const classes = `project-card-media${featured ? " project-card-media--featured" : ""}`;
   if (project.image) {
-    return `<div class="${classes}" slot="image"><ui-image src="${project.image}" alt="${project.title}" loading="lazy" decoding="async" style="width:100%;height:100%;--ui-image-fit:cover;"></ui-image></div>`;
+    return `<div class="${classes}" slot="image"><ui-image ${coverImageAttrs(project.image, project.cover, PROJECT_CARD_SIZES)} alt="${project.title}" loading="lazy" decoding="async" style="width:100%;height:100%;--ui-image-fit:cover;"></ui-image></div>`;
   }
   return `<div class="${classes} is-empty" slot="image" aria-hidden="true"><span class="project-card-initials">${projectInitials(project.title)}</span></div>`;
 }
