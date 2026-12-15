@@ -27,6 +27,26 @@ describe("putThumbnail", () => {
     expect([...objects.keys()].sort()).toEqual(["thumb/mabc-IMG_1-w400.webp", "thumb/mabc-IMG_1-w800.webp"]);
   });
 
+  it("stores a trio under the t3 stem when the 600px file is given too", async () => {
+    const { bucket, objects } = fakeBucket();
+    const out = await putThumbnail(bucket, BASE, "m", "m.webp", webp("a.webp"), webp("b.webp"), webp("c.webp"));
+    expect(out.url).toBe(`${BASE}/thumb/m-t3-w800.webp`);
+    expect(out.smallUrl).toBe(`${BASE}/thumb/m-t3-w400.webp`);
+    expect([...objects.keys()].sort()).toEqual([
+      "thumb/m-t3-w400.webp",
+      "thumb/m-t3-w600.webp",
+      "thumb/m-t3-w800.webp",
+    ]);
+  });
+
+  it("falls back to a pair when the 600px file has another type", async () => {
+    const { bucket, objects } = fakeBucket();
+    const jpeg = new File(["x"], "c.jpg", { type: "image/jpeg" });
+    const out = await putThumbnail(bucket, BASE, "p", "p.webp", webp("a.webp"), webp("b.webp"), jpeg);
+    expect(out.url).toBe(`${BASE}/thumb/p-w800.webp`);
+    expect([...objects.keys()].sort()).toEqual(["thumb/p-w400.webp", "thumb/p-w800.webp"]);
+  });
+
   it("stores only the 800px file, under the old name, without a usable sibling", async () => {
     const { bucket, objects } = fakeBucket();
     const jpeg = new File(["x"], "b.jpg", { type: "image/jpeg" });
@@ -39,6 +59,12 @@ describe("putThumbnail", () => {
 });
 
 describe("deleteThumbnail", () => {
+  it("removes both siblings of a trio", async () => {
+    const { bucket, deleted } = fakeBucket();
+    await deleteThumbnail(bucket, `${BASE}/thumb/s-t3-w800.webp`);
+    expect(deleted.sort()).toEqual(["thumb/s-t3-w400.webp", "thumb/s-t3-w600.webp", "thumb/s-t3-w800.webp"]);
+  });
+
   it("removes the 400px sibling of a pair", async () => {
     const { bucket, deleted } = fakeBucket();
     await deleteThumbnail(bucket, `${BASE}/thumb/s-w800.webp`);

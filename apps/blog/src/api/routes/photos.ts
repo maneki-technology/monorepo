@@ -300,6 +300,7 @@ export const photos = new Hono<Env>()
         `${stamp}-thumb-${(file.name || "photo").replace(/[^\w.-]/g, "_")}`,
         thumbnail,
         body.thumbnail_small,
+        body.thumbnail_medium,
       );
       newThumbUrl = stored.url;
     }
