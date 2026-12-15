@@ -15,6 +15,8 @@ export interface PreloadImage {
   /** Must equal the <img>'s srcset and sizes, or the browser may download two files. */
   srcset?: string;
   sizes?: string;
+  /** Media query for the preload, e.g. only on screens where the image is above the fold. */
+  media?: string;
 }
 
 export interface Route {

@@ -8,6 +8,17 @@ const styles = new CSSStyleSheet();
 styles.replaceSync(/*css*/ `
   :host {
     display: block;
+    position: relative;
+  }
+
+  /* The prerendered first photo, laid over the first tile until that tile's image is decoded. */
+  slot.cover {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1;
+    pointer-events: none;
   }
 
   .grid {
@@ -94,6 +105,7 @@ styles.replaceSync(/*css*/ `
 
 class PhotoGrid extends HTMLElement {
   private _container!: HTMLDivElement;
+  private _slot!: HTMLSlotElement;
   private _photos: Photo[] = [];
   private _resizeObserver: ResizeObserver | null = null;
   private _lastColCount = 0;
@@ -110,6 +122,8 @@ class PhotoGrid extends HTMLElement {
     this._container = document.createElement("div");
     this._container.className = "grid";
     shadow.appendChild(this._container);
+    this._slot = document.createElement("slot");
+    shadow.appendChild(this._slot);
 
     this._container.addEventListener("click", (e: Event) => {
       const target = (e.target as HTMLElement).closest(".grid-item") as HTMLElement | null;
@@ -183,7 +197,8 @@ class PhotoGrid extends HTMLElement {
     const from = this._laidOut ? null : this._connectRect;
     this._laidOut = true;
     const colCount = this._getColumnCount();
-    this._build(colCount);
+    const first = this._takeFirstPhoto(photos, colCount);
+    this._build(colCount, Boolean(first));
     const now = this.getBoundingClientRect();
     if (from && from.width > 0 && Math.abs(from.width - now.width) > 1) {
       // The page widened after the grid was added: lay out at the old width first, then slide into place.
@@ -192,6 +207,40 @@ class PhotoGrid extends HTMLElement {
     } else {
       this._place(colCount);
     }
+    if (first) this._uncoverWhenReady(first);
+  }
+
+  /** The prerendered first photo (light DOM), if it is showing and stands for this grid's first tile. */
+  private _takeFirstPhoto(photos: Photo[], colCount: number): HTMLElement | null {
+    const first = this.querySelector<HTMLElement>(".photo-grid-first");
+    if (!first) return null;
+    const src = first.querySelector("img")?.getAttribute("src");
+    const showing = getComputedStyle(first).display !== "none";
+    if (!showing || colCount !== 1 || !photos[0] || src !== photos[0].thumbnailUrl) {
+      first.remove();
+      return null;
+    }
+    this._slot.classList.add("cover");
+    return first;
+  }
+
+  /** Removes the prerendered first photo once the first tile can paint the same file. */
+  private _uncoverWhenReady(first: HTMLElement): void {
+    const img = first.querySelector("img");
+    const probe = new Image();
+    if (img) {
+      probe.sizes = img.sizes;
+      probe.srcset = img.srcset;
+      probe.src = img.src;
+    }
+    const remove = () => {
+      first.remove();
+      this._slot.classList.remove("cover");
+    };
+    void probe
+      .decode()
+      .catch(() => {})
+      .finally(() => requestAnimationFrame(() => requestAnimationFrame(remove)));
   }
 
   /** Moves each tile from where it was to where `change` puts it, so a new column count slides instead of jumping. */
@@ -251,8 +300,11 @@ class PhotoGrid extends HTMLElement {
     focused?.focus({ preventScroll: true });
   }
 
-  /** Creates one tile per photo. `colCount` decides which tiles load first. */
-  private _build(colCount: number): void {
+  /**
+   * Creates one tile per photo. `colCount` decides which tiles load first. With `firstCovered`
+   * the first tile skips its placeholder fade, so it is fully shown when the cover comes off.
+   */
+  private _build(colCount: number, firstCovered = false): void {
     const photos = this._photos;
     this._items = [];
 
@@ -286,7 +338,7 @@ class PhotoGrid extends HTMLElement {
       }
       uiImage.setAttribute("src", photo.thumbnailUrl || photo.url);
       uiImage.setAttribute("alt", photo.title || "");
-      if (placeholder) uiImage.setAttribute("placeholder", placeholder);
+      if (placeholder && !(firstCovered && i === 0)) uiImage.setAttribute("placeholder", placeholder);
       uiImage.style.setProperty("--ui-image-fit", "cover");
       // Loading priority.
       //

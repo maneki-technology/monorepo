@@ -38,5 +38,8 @@ export function thumbSrcset(thumbUrl: string, photoWidth: number): string {
 export const GRID_THUMB_SIZES =
   "(min-width: 2200px) 17vw, (min-width: 1400px) 20vw, (min-width: 1024px) 25vw, (min-width: 640px) 34vw, 100vw";
 
+/** Screens wide enough for more than one grid column (PhotoGrid._getColumnCount). */
+export const GRID_MULTI_COLUMN_MEDIA = "(min-width: 640px)";
+
 /** `sizes` for the home page polaroids: image width inside the .polaroid frame (index.html). */
 export const POLAROID_THUMB_SIZES = "(max-width: 480px) 228px, (max-width: 768px) 264px, 400px";

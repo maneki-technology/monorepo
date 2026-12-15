@@ -50,7 +50,7 @@ async function prerender(): Promise<void> {
       id: string;
       render: () => string;
       meta?: { title?: string; description?: string; image?: PageImage };
-      preloadImages?: () => Array<string | { href: string; srcset?: string; sizes?: string }>;
+      preloadImages?: () => Array<string | { href: string; srcset?: string; sizes?: string; media?: string }>;
     };
     interface RouteModule {
       [key: string]: PrerenderRoute | PrerenderRoute[];
@@ -145,9 +145,10 @@ async function prerender(): Promise<void> {
         .filter(
           ({ href }) => (href.startsWith("https://") || href.startsWith("/")) && !seen.has(href) && seen.add(href),
         )
-        .map(({ href, srcset, sizes }) => {
+        .map(({ href, srcset, sizes, media }) => {
           const responsive = srcset && sizes ? ` imagesrcset="${attr(srcset)}" imagesizes="${attr(sizes)}"` : "";
-          return `<link rel="preload" href="${attr(href)}"${responsive} as="image" fetchpriority="high" />`;
+          const mediaAttr = media ? ` media="${attr(media)}"` : "";
+          return `<link rel="preload" href="${attr(href)}"${responsive}${mediaAttr} as="image" fetchpriority="high" />`;
         })
         .join("\n");
       if (imgPreloads) {

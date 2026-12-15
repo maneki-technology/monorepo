@@ -6,7 +6,8 @@
 import { photos, tags as allTags } from "virtual:photos";
 import type { Route } from "../router.js";
 import { SITE_TITLE } from "../config.js";
-import { thumbSrcset, GRID_THUMB_SIZES } from "../lib/thumb-variants.js";
+import { thumbSrcset, GRID_THUMB_SIZES, GRID_MULTI_COLUMN_MEDIA } from "../lib/thumb-variants.js";
+import { thumbHashBase64ToDataURL } from "../lib/thumbhash.js";
 import { photoIdFromRoute, photoPageMeta, photoRouteId } from "../lib/photo-share.js";
 import { moveOverlayToBody } from "../lib/body-overlay.js";
 import type { Photo } from "../components/photo-types.js";
@@ -51,6 +52,24 @@ function photoCover(photo: Photo): string {
   `;
 }
 
+/** The first grid photo as plain HTML, shown on phones until PhotoGrid has built its own tile. */
+function firstPhoto(photo: Photo | undefined): string {
+  if (!photo?.thumbnailUrl) return "";
+  const srcset = thumbSrcset(photo.thumbnailUrl, photo.width);
+  let placeholder = "";
+  if (photo.thumbhash) {
+    try {
+      placeholder = thumbHashBase64ToDataURL(photo.thumbhash);
+    } catch {
+      /* ignore */
+    }
+  }
+  const ratio = photo.width && photo.height ? `aspect-ratio:${photo.width} / ${photo.height};` : "";
+  const background = placeholder ? `background-image:url(${placeholder});` : "";
+  const responsive = srcset ? ` srcset="${escapeHtml(srcset)}" sizes="${GRID_THUMB_SIZES}"` : "";
+  return `<div class="photo-grid-first" style="${ratio}${background}" aria-hidden="true"><img src="${escapeHtml(photo.thumbnailUrl)}"${responsive} alt="" fetchpriority="high" /></div>`;
+}
+
 function renderGallery(direct?: Photo): string {
   return `
     ${direct ? photoCover(direct) : ""}
@@ -69,7 +88,7 @@ function renderGallery(direct?: Photo): string {
     `
         : ""
     }
-    <photo-grid id="photo-grid"${direct ? " data-direct" : ""}></photo-grid>
+    <photo-grid id="photo-grid"${direct ? " data-direct" : ""}>${direct ? "" : firstPhoto(allPhotos[0])}</photo-grid>
     <photo-lightbox id="photo-lightbox" photo-path="/photography"></photo-lightbox>
     ${allPhotos.length === 0 ? `<p class="body-01 text-secondary mt-4">No photos yet.</p>` : ""}
     <noscript>
@@ -89,10 +108,12 @@ export const photographyRoute: Route = {
   // First photos land at the top of the grid's first columns: the likely LCP images.
   // Same srcset/sizes as PhotoGrid, so the preload and the tile pick the same file.
   preloadImages: () =>
-    allPhotos.slice(0, 2).map((p) => {
+    allPhotos.slice(0, 2).map((p, i) => {
       const href = p.thumbnailUrl || p.url;
       const srcset = p.thumbnailUrl ? thumbSrcset(p.thumbnailUrl, p.width) : "";
-      return srcset ? { href, srcset, sizes: GRID_THUMB_SIZES } : href;
+      // Phones show one column, so the second photo starts below the fold there.
+      const media = i > 0 ? GRID_MULTI_COLUMN_MEDIA : undefined;
+      return srcset ? { href, srcset, sizes: GRID_THUMB_SIZES, media } : { href, media };
     }),
   render: () => renderGallery(),
   setup: () => {

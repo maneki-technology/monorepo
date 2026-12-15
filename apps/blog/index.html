@@ -1032,6 +1032,34 @@
         }
       }
 
+      /* ─── /photography first paint on phones: the first photo before PhotoGrid builds its tile ─── */
+
+      photo-grid {
+        display: block;
+      }
+
+      .photo-grid-first {
+        display: none;
+        border-radius: 8px;
+        overflow: hidden;
+        background-size: cover;
+        background-position: center;
+        pointer-events: none;
+      }
+
+      .photo-grid-first img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      @media (max-width: 639px) {
+        .photo-grid-first {
+          display: block;
+        }
+      }
+
       /* ─── Route transition ─── */
 
       @keyframes page-enter {
