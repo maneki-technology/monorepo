@@ -4,7 +4,7 @@
  */
 export function moveOverlayToBody(overlay: HTMLElement, content: HTMLElement): void {
   const marker = document.createComment(overlay.localName);
-  overlay.before(marker);
+  overlay.parentNode?.insertBefore(marker, overlay);
   document.body.appendChild(overlay);
 
   const observer = new MutationObserver(() => {
