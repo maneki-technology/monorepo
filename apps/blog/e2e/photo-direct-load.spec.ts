@@ -31,11 +31,11 @@ test.describe("loading a photo's page directly", () => {
     const content = html.slice(html.indexOf('id="content"'));
     expect(content.indexOf('id="photo-cover"')).toBeGreaterThan(0);
     expect(content.indexOf('id="photo-cover"')).toBeLessThan(content.indexOf("<h1"));
-    expect(html).toMatch(/<photo-lightbox[^>]*data-direct/);
+    expect(html).toMatch(/<photo-grid[^>]*data-direct/);
 
     const gallery = await (await request.get("/photography")).text();
     expect(gallery).not.toContain('id="photo-cover"');
-    expect(gallery).not.toMatch(/<photo-lightbox[^>]*data-direct/);
+    expect(gallery).not.toMatch(/<photo-grid[^>]*data-direct/);
   });
 
   test("the lightbox is already open, with no fade and no page transition", async ({ page }) => {
