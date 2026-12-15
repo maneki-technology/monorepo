@@ -16,6 +16,10 @@ try {
   // Already registered, or not supported: the panel still opens, without the shared motion.
 }
 
+// Same color and timing as the backdrop and the :host fade below.
+const PAGE_TINT = "rgb(0, 0, 0)";
+const PAGE_TINT_TRANSITION = "background-color 0.25s ease";
+
 const styles = new CSSStyleSheet();
 styles.replaceSync(/*css*/ `
   :host {
@@ -565,6 +569,9 @@ class PhotoLightbox extends HTMLElement {
   private _tapTimer = 0;
   private _zoomTimer = 0;
   private _prevHtmlOverflow = "";
+  private _prevHtmlBackground = "";
+  private _prevHtmlTransition = "";
+  private _pageTintTimer = 0;
   private _savedScrollY = 0;
   private _scrollLocked = false;
   private _previouslyFocused: Element | null = null;
@@ -709,6 +716,7 @@ class PhotoLightbox extends HTMLElement {
     this._shareBtn().hidden = !this._sharePath();
     this.setAttribute("open", "");
     this._lockScroll();
+    this._tintPage(true);
     document.addEventListener("keydown", this._boundKeyHandler);
     document.addEventListener("keydown", this._boundTrapFocus);
     this._show();
@@ -744,6 +752,7 @@ class PhotoLightbox extends HTMLElement {
       this.style.removeProperty("--backdrop-opacity");
     }, 300);
     this._unlockScroll(true);
+    this._tintPage(false);
     document.removeEventListener("keydown", this._boundKeyHandler);
     document.removeEventListener("keydown", this._boundTrapFocus);
     if (this._previouslyFocused instanceof HTMLElement) {
@@ -762,8 +771,30 @@ class PhotoLightbox extends HTMLElement {
     window.clearTimeout(this._idleTimer);
     this._ownsHistoryEntry = false;
     this._unlockScroll(false);
+    this._tintPage(false, { instant: true });
     document.removeEventListener("keydown", this._boundKeyHandler);
     document.removeEventListener("keydown", this._boundTrapFocus);
+  }
+
+  // iOS Safari paints the strips behind its status bar and toolbars from the page
+  // background, so fade <html> to black together with the backdrop.
+  private _tintPage(dark: boolean, { instant = false }: { instant?: boolean } = {}): void {
+    const root = document.documentElement.style;
+    window.clearTimeout(this._pageTintTimer);
+    if (dark) {
+      if (root.backgroundColor !== PAGE_TINT) {
+        this._prevHtmlBackground = root.backgroundColor;
+        this._prevHtmlTransition = root.transition;
+      }
+    } else if (root.backgroundColor !== PAGE_TINT) {
+      return;
+    }
+    root.transition = instant || this.hasAttribute("instant") ? "none" : PAGE_TINT_TRANSITION;
+    root.backgroundColor = dark ? PAGE_TINT : this._prevHtmlBackground;
+    if (dark) return;
+    const restore = () => (root.transition = this._prevHtmlTransition);
+    if (instant) restore();
+    else this._pageTintTimer = window.setTimeout(restore, 300);
   }
 
   // Lock on <html>, not <body>: index.html gives html/body `height: 100%` and
