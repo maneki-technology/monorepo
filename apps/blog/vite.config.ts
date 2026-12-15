@@ -8,6 +8,7 @@ import { sitemapPlugin } from "./plugins/sitemap.js";
 import { rssFeedPlugin } from "./plugins/rss-feed.js";
 import { pagesPlugin } from "./plugins/pages.js";
 import { injectTokensPlugin } from "./plugins/inject-tokens.js";
+import { publicPrecache } from "./plugins/public-precache.js";
 import { devAliases } from "../../shared/vite-dev-aliases.js";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
@@ -20,6 +21,8 @@ if (existsSync(devVarsPath)) {
     if (match && !process.env[match[1]]) process.env[match[1]] = match[2];
   }
 }
+const precache = publicPrecache();
+
 export default defineConfig(({ command }) => ({
   root: ".",
   server: {
@@ -55,12 +58,14 @@ export default defineConfig(({ command }) => ({
     sitemapPlugin(),
     rssFeedPlugin(),
     pagesPlugin(),
+    precache.plugin,
     VitePWA({
       registerType: "autoUpdate",
       manifest: false,
       workbox: {
         // Only cache static assets — HTML always comes from network
         globPatterns: ["**/*.{js,css,woff2}"],
+        manifestTransforms: [precache.manifestTransform],
         navigateFallback: null,
       },
     }),

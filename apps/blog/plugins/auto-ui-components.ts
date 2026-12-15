@@ -18,6 +18,8 @@ const RESOLVED_ID = "\0" + VIRTUAL_MODULE_ID;
 const SCAN_DIRS = ["src", "content", "."];
 const SCAN_EXTENSIONS = [".ts", ".html", ".md"];
 const SCAN_ROOT_FILES = ["index.html"];
+// Admin and editor entries import their own components; the public bundle doesn't need them.
+const EXCLUDE_DIRS = ["src/admin", "src/pages/editor"];
 
 /** Extract all unique <ui-*> tag names from a string. */
 function extractTags(source: string): Set<string> {
@@ -31,13 +33,13 @@ function extractTags(source: string): Set<string> {
 }
 
 /** Recursively scan a directory for files matching extensions. */
-function scanDir(dir: string, extensions: string[]): string[] {
-  if (!fs.existsSync(dir)) return [];
+function scanDir(dir: string, extensions: string[], exclude: string[]): string[] {
+  if (!fs.existsSync(dir) || exclude.includes(dir)) return [];
   const results: string[] = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory() && !entry.name.startsWith(".") && entry.name !== "node_modules" && entry.name !== "dist") {
-      results.push(...scanDir(full, extensions));
+      results.push(...scanDir(full, extensions, exclude));
     } else if (entry.isFile() && extensions.some((ext) => entry.name.endsWith(ext))) {
       results.push(full);
     }
@@ -47,6 +49,7 @@ function scanDir(dir: string, extensions: string[]): string[] {
 
 export function autoUiComponentsPlugin(): Plugin {
   const root = process.cwd();
+  const exclude = EXCLUDE_DIRS.map((d) => path.resolve(root, d));
 
   function collectTags(): Set<string> {
     const allTags = new Set<string>();
@@ -57,7 +60,7 @@ export function autoUiComponentsPlugin(): Plugin {
       const files =
         dir === "."
           ? SCAN_ROOT_FILES.map((f) => path.resolve(root, f)).filter((f) => fs.existsSync(f))
-          : scanDir(absDir, SCAN_EXTENSIONS);
+          : scanDir(absDir, SCAN_EXTENSIONS, exclude);
 
       for (const file of files) {
         const content = fs.readFileSync(file, "utf-8");
