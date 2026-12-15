@@ -1049,9 +1049,8 @@
         animation: page-enter 250ms ease-out;
       }
 
-      /* A page loaded on a photo opens straight into it; a fading, blurred #content
-         would also make it the box the fixed lightbox sits in. */
-      #content:has(photo-lightbox[data-direct]) {
+      /* A page loaded on a photo opens straight into it: the cover photo must not fade in. */
+      #content:has(photo-grid[data-direct]) {
         animation: none;
       }
 

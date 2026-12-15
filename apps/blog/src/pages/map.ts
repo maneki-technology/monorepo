@@ -1,6 +1,7 @@
 import type { Route } from "../router.js";
 import type { Photo } from "../components/photo-types.js";
 import { photos } from "virtual:photos";
+import { moveOverlayToBody } from "../lib/body-overlay.js";
 import "../components/photo-lightbox.js";
 
 const allPhotos: Photo[] = photos.map((p) => ({
@@ -39,6 +40,8 @@ export const mapRoute: Route = {
     const mapEl = document.getElementById("photo-world-map") as (HTMLElement & { setPhotos(p: Photo[]): void }) | null;
     const lightbox = document.getElementById("photo-lightbox") as
       (HTMLElement & { open(i: number, p: Photo[]): void }) | null;
+    const content = document.getElementById("content");
+    if (lightbox && content) moveOverlayToBody(lightbox, content);
 
     if (mapEl) {
       import("../components/photo-world-map.js").then(() => {

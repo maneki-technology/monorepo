@@ -8,6 +8,7 @@ import type { Route } from "../router.js";
 import { SITE_TITLE } from "../config.js";
 import { thumbSrcset, GRID_THUMB_SIZES } from "../lib/thumb-variants.js";
 import { photoIdFromRoute, photoPageMeta, photoRouteId } from "../lib/photo-share.js";
+import { moveOverlayToBody } from "../lib/body-overlay.js";
 import type { Photo } from "../components/photo-types.js";
 import "../components/photo-grid.js";
 import "../components/photo-lightbox.js";
@@ -68,8 +69,8 @@ function renderGallery(direct?: Photo): string {
     `
         : ""
     }
-    <photo-grid id="photo-grid"></photo-grid>
-    <photo-lightbox id="photo-lightbox" photo-path="/photography"${direct ? " data-direct" : ""}></photo-lightbox>
+    <photo-grid id="photo-grid"${direct ? " data-direct" : ""}></photo-grid>
+    <photo-lightbox id="photo-lightbox" photo-path="/photography"></photo-lightbox>
     ${allPhotos.length === 0 ? `<p class="body-01 text-secondary mt-4">No photos yet.</p>` : ""}
     <noscript>
       <div style="columns:3;column-gap:16px;">
@@ -99,6 +100,8 @@ export const photographyRoute: Route = {
     const lightbox = document.getElementById("photo-lightbox") as
       (HTMLElement & { open(i: number, p: Photo[], o?: { instant?: boolean }): void }) | null;
     const filters = document.getElementById("photo-filters");
+    const content = document.getElementById("content");
+    if (lightbox && content) moveOverlayToBody(lightbox, content);
 
     if (!grid) return;
     const gridEl = grid;
