@@ -267,7 +267,7 @@ export const photos = new Hono<Env>()
     const file = body.file;
     const thumbnail = body.thumbnail;
     if (!(file instanceof File)) return c.json({ error: "no file provided" }, 400);
-    for (const part of [file, thumbnail, body.thumbnail_small, body.thumbnail_medium]) {
+    for (const part of [file, thumbnail, body.thumbnail_small, body.thumbnail_medium, body.thumbnail_display]) {
       if (part instanceof File && !ALLOWED_TYPES.has(part.type)) {
         return c.json({ error: `unsupported type: ${part.type}` }, 400);
       }
@@ -308,6 +308,7 @@ export const photos = new Hono<Env>()
           thumbnail,
           body.thumbnail_small,
           body.thumbnail_medium,
+          body.thumbnail_display,
         );
         newThumbUrl = stored.url;
         written.push(...thumbnailKeys(newThumbUrl));

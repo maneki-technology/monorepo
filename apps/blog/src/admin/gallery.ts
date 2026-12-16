@@ -6,7 +6,7 @@ import "../components/loading-bounce.js";
 import { loadAdminState, saveThemeToBackend, setGalleryTab } from "./theme.js";
 import { api } from "../lib/api.js";
 import type { Photo, Album, Tag } from "./gallery-types.js";
-import { generateThumbnailPair } from "./gallery-utils.js";
+import { appendThumbnails, generateThumbnailPair } from "./gallery-utils.js";
 import { reuploadPhoto } from "./photo-reupload.js";
 import "./gallery-upload-wizard.js";
 import "./gallery-photo-modal.js";
@@ -324,12 +324,9 @@ export class AdminGallery extends LitElement {
           if (!res.ok) continue;
           const blob = await res.blob();
           const file = new File([blob], `photo-${photo.id}.jpg`, { type: blob.type });
-          const { thumb, small, medium } = await generateThumbnailPair(file);
           const thumbForm = new FormData();
-          thumbForm.append("file", thumb);
-          // Regenerating is also how existing photos get their 400px and 600px siblings.
-          if (small) thumbForm.append("file_small", small);
-          if (medium) thumbForm.append("file_medium", medium);
+          // Regenerating is also how existing photos get their 400px, 600px and 1600px siblings.
+          appendThumbnails(thumbForm, "file", await generateThumbnailPair(file));
           const uploadRes = await fetch("/api/images?prefix=thumb", {
             method: "POST",
             body: thumbForm,

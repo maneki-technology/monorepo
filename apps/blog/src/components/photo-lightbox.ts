@@ -1,6 +1,7 @@
 import type { Photo } from "./photo-types.js";
 import { thumbHashBase64ToDataURL } from "../lib/thumbhash.js";
 import { formatAperture, formatCamera, formatExifDate, formatShutter } from "../lib/exif-format.js";
+import { displaySrcset } from "../lib/thumb-variants.js";
 
 const PEEK_GAP = 24;
 const SLIDE_EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
@@ -134,13 +135,14 @@ styles.replaceSync(/*css*/ `
     visibility: hidden;
   }
 
-  /* Pinch zoom moves both layers together. */
+  /* Pinch zoom moves all layers together. */
   .image-wrapper img {
     transform: translate(var(--zx, 0px), var(--zy, 0px)) scale(var(--zs, 1));
   }
 
   :host([zoom-settling]) .image-wrapper img.full,
-  :host([zoom-settling]) .image-wrapper img.preview {
+  :host([zoom-settling]) .image-wrapper img.preview,
+  :host([zoom-settling]) .image-wrapper img.zoom {
     transition:
       transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
       opacity 0.2s ease;
@@ -155,6 +157,20 @@ styles.replaceSync(/*css*/ `
   }
 
   .image-wrapper img.full.loaded {
+    opacity: 1;
+    transition: opacity 0.2s ease;
+  }
+
+  /* The original, loaded on top of the display size once the photo is zoomed. */
+  .image-wrapper img.zoom {
+    opacity: 0;
+  }
+
+  .image-wrapper img.zoom:not([src]) {
+    visibility: hidden;
+  }
+
+  .image-wrapper img.zoom.loaded {
     opacity: 1;
     transition: opacity 0.2s ease;
   }
@@ -235,7 +251,8 @@ styles.replaceSync(/*css*/ `
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .image-wrapper img.full.loaded { transition: none; }
+    .image-wrapper img.full.loaded,
+    .image-wrapper img.zoom.loaded { transition: none; }
     .spinner { animation-duration: 2s; }
   }
 
@@ -531,6 +548,7 @@ class PhotoLightbox extends HTMLElement {
   private _exifOpen = false;
   private _preview!: HTMLImageElement;
   private _full!: HTMLImageElement;
+  private _original!: HTMLImageElement;
   private _status!: HTMLElement;
   private _loadToken = 0;
   private _spinnerTimer = 0;
@@ -603,6 +621,7 @@ class PhotoLightbox extends HTMLElement {
         <div class="image-wrapper">
           <img class="preview" alt="" aria-hidden="true" draggable="false" />
           <img class="full" alt="" draggable="false" />
+          <img class="zoom" alt="" aria-hidden="true" draggable="false" />
         </div>
         <p class="caption" aria-hidden="true"></p>
         <div class="spinner" aria-hidden="true"></div>
@@ -614,6 +633,7 @@ class PhotoLightbox extends HTMLElement {
 
     this._preview = shadow.querySelector("img.preview")!;
     this._full = shadow.querySelector("img.full")!;
+    this._original = shadow.querySelector("img.zoom")!;
     this._status = shadow.querySelector(".status")!;
     this._counter = shadow.querySelector(".counter")!;
     this._exifPanel = shadow.querySelector(".exif-panel")!;
@@ -959,6 +979,11 @@ class PhotoLightbox extends HTMLElement {
     }
 
     this._full.alt = photo.title || "";
+    const srcset = photo.thumbnailUrl ? displaySrcset(photo.thumbnailUrl, photo.url, photo.width) : "";
+    if (srcset) {
+      this._full.sizes = this._displaySizes(photo);
+      this._full.srcset = srcset;
+    }
     this._full.src = photo.url;
     this._spinnerTimer = window.setTimeout(() => {
       if (token === this._loadToken) this.setAttribute("loading", "");
@@ -983,7 +1008,11 @@ class PhotoLightbox extends HTMLElement {
     this._stopSpinner();
     this._status.textContent = "";
     this._full.classList.remove("loaded");
+    this._full.removeAttribute("srcset");
+    this._full.removeAttribute("sizes");
     this._full.removeAttribute("src");
+    this._original.classList.remove("loaded");
+    this._original.removeAttribute("src");
     this._preview.onload = null;
     this._preview.removeAttribute("src");
     this._preview.style.backgroundImage = "";
@@ -992,6 +1021,32 @@ class PhotoLightbox extends HTMLElement {
   private _stopSpinner(): void {
     window.clearTimeout(this._spinnerTimer);
     this.removeAttribute("loading");
+  }
+
+  /** `sizes` for the photo: its width on screen, as the .image-wrapper img rule lays it out. */
+  private _displaySizes(photo: Photo): string {
+    const ar = photo.width > 0 && photo.height > 0 ? photo.width / photo.height : 1.5;
+    return `${Math.ceil(Math.min(window.innerWidth, window.innerHeight * ar))}px`;
+  }
+
+  /**
+   * Loads the original into the zoom layer, when the photo shows the display size.
+   * It fades in over the display size once decoded; until then the zoom shows that.
+   */
+  private _loadOriginal(): void {
+    const photo = this._photos[this._index];
+    if (!photo || !this._full.srcset || this._original.getAttribute("src")) return;
+    if (this._full.currentSrc === new URL(photo.url, location.href).href) return;
+    const token = this._loadToken;
+    this._original.src = photo.url;
+    this._original
+      .decode()
+      .then(() => {
+        if (token !== this._loadToken) return;
+        this._setAspect(this._original.naturalWidth, this._original.naturalHeight);
+        this._original.classList.add("loaded");
+      })
+      .catch(() => {});
   }
 
   private _setAspect(width: number, height: number): void {
@@ -1015,7 +1070,7 @@ class PhotoLightbox extends HTMLElement {
     const len = this._photos.length;
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
     const seen = new Set([this._index]);
-    // Thumbnails: previous, next and two more ahead. Originals: previous and next only.
+    // Thumbnails: previous, next and two more ahead. Display size: previous and next only.
     for (const offset of [-1, 1, 2, 3]) {
       const i = (((this._index + offset) % len) + len) % len;
       if (seen.has(i)) continue;
@@ -1024,7 +1079,13 @@ class PhotoLightbox extends HTMLElement {
       if (!adj) continue;
       const preview = this._previewUrl(adj);
       if (preview) new Image().src = preview;
-      if (Math.abs(offset) === 1 && !connection?.saveData) new Image().src = adj.url;
+      if (Math.abs(offset) !== 1 || connection?.saveData) continue;
+      const srcset = adj.thumbnailUrl ? displaySrcset(adj.thumbnailUrl, adj.url, adj.width) : "";
+      if (!srcset) continue;
+      // Same choice as _loadImage makes: the display file, or the original where the screen needs more pixels.
+      const img = new Image();
+      img.sizes = this._displaySizes(adj);
+      img.srcset = srcset;
     }
   }
 
@@ -1319,6 +1380,7 @@ class PhotoLightbox extends HTMLElement {
       w.setProperty("--zy", `${y}px`);
     }
     this.toggleAttribute("zoomed", s > 1);
+    if (s > 1) this._loadOriginal();
   }
 
   /** Brings the zoom back inside 1x to MAX_ZOOM and the photo back over the screen. */
@@ -1349,6 +1411,7 @@ class PhotoLightbox extends HTMLElement {
     }
     window.clearTimeout(this._tapTimer);
     this._lastTap = null;
+    this._loadOriginal();
     const [a, b] = [...this._touches.values()];
     const c = this._zoomCenter();
     this._pinch = {

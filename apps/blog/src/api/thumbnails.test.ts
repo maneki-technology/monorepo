@@ -39,6 +39,28 @@ describe("putThumbnail", () => {
     ]);
   });
 
+  it("stores the 1600px display file under the t4 stem with the trio", async () => {
+    const { bucket, objects } = fakeBucket();
+    const out = await putThumbnail(bucket, BASE, "m", "m.webp", webp("a"), webp("b"), webp("c"), webp("d"));
+    expect(out.url).toBe(`${BASE}/thumb/m-t4-w800.webp`);
+    expect([...objects.keys()].sort()).toEqual([
+      "thumb/m-t4-w1600.webp",
+      "thumb/m-t4-w400.webp",
+      "thumb/m-t4-w600.webp",
+      "thumb/m-t4-w800.webp",
+    ]);
+  });
+
+  it("stores a trio when the display file has another type or comes without a 600px file", async () => {
+    const { bucket, objects } = fakeBucket();
+    const jpeg = new File(["x"], "d.jpg", { type: "image/jpeg" });
+    const mixed = await putThumbnail(bucket, BASE, "q", "q.webp", webp("a"), webp("b"), webp("c"), jpeg);
+    expect(mixed.url).toBe(`${BASE}/thumb/q-t3-w800.webp`);
+    const noMedium = await putThumbnail(bucket, BASE, "r", "r.webp", webp("a"), webp("b"), undefined, webp("d"));
+    expect(noMedium.url).toBe(`${BASE}/thumb/r-w800.webp`);
+    expect([...objects.keys()].filter((k) => k.includes("1600"))).toEqual([]);
+  });
+
   it("falls back to a pair when the 600px file has another type", async () => {
     const { bucket, objects } = fakeBucket();
     const jpeg = new File(["x"], "c.jpg", { type: "image/jpeg" });
@@ -64,6 +86,15 @@ describe("thumbnailKeys", () => {
       "thumb/s-t3-w400.webp",
       "thumb/s-t3-w600.webp",
       "thumb/s-t3-w800.webp",
+    ]);
+  });
+
+  it("lists the display file of a t4 thumbnail too", () => {
+    expect(thumbnailKeys(`${BASE}/thumb/s-t4-w800.webp`).sort()).toEqual([
+      "thumb/s-t4-w1600.webp",
+      "thumb/s-t4-w400.webp",
+      "thumb/s-t4-w600.webp",
+      "thumb/s-t4-w800.webp",
     ]);
   });
 

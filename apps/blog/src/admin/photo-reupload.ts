@@ -2,7 +2,7 @@
 
 import ExifReader from "exifreader";
 import { generateThumbHash } from "../lib/thumbhash.js";
-import { generateThumbnailPair, measureImage, optimizeImage } from "./gallery-utils.js";
+import { appendThumbnails, generateThumbnailPair, measureImage, optimizeImage } from "./gallery-utils.js";
 
 export interface ReuploadResult {
   url: string;
@@ -49,9 +49,7 @@ export async function reuploadPhoto(id: number, file: File): Promise<ReuploadRes
 
   const form = new FormData();
   form.append("file", optimized);
-  form.append("thumbnail", thumbs.thumb);
-  if (thumbs.small) form.append("thumbnail_small", thumbs.small);
-  if (thumbs.medium) form.append("thumbnail_medium", thumbs.medium);
+  appendThumbnails(form, "thumbnail", thumbs);
   form.append("width", String(dims.width));
   form.append("height", String(dims.height));
   form.append("thumbhash", thumbhash);

@@ -1,6 +1,6 @@
-/** Gallery thumbnails in R2, including the 400px and 600px siblings (see lib/thumb-variants.ts). */
+/** Gallery thumbnails in R2, including the 400px, 600px and 1600px siblings (see lib/thumb-variants.ts). */
 
-import { thumbVariantNames, smallThumbUrl, mediumThumbUrl } from "../lib/thumb-variants.js";
+import { thumbVariantNames, smallThumbUrl, mediumThumbUrl, displayUrl } from "../lib/thumb-variants.js";
 
 const PUT_OPTIONS = (type: string): R2PutOptions => ({
   httpMetadata: { contentType: type, cacheControl: "public, max-age=31536000, immutable" },
@@ -9,9 +9,9 @@ const PUT_OPTIONS = (type: string): R2PutOptions => ({
 const EXT_BY_TYPE: Record<string, string> = { "image/webp": "webp", "image/jpeg": "jpg" };
 
 /**
- * Store a thumbnail with its 400px sibling, and its 600px one when given, when all
- * share one type (WebP or JPEG). Otherwise only the large file is stored, under
- * `fallbackName`. Every object is written before the URL is returned, so a URL
+ * Store a thumbnail with its 400px sibling, its 600px one when given, and the 1600px
+ * display file when given with the 600px one, when all share one type (WebP or JPEG).
+ * Otherwise only the large file is stored, under `fallbackName`. Every object is written before the URL is returned, so a URL
  * always has the siblings its name promises.
  */
 export async function putThumbnail(
@@ -22,16 +22,19 @@ export async function putThumbnail(
   large: File,
   small: unknown,
   medium?: unknown,
+  display?: unknown,
 ): Promise<{ key: string; url: string; smallUrl: string }> {
   const ext = EXT_BY_TYPE[large.type];
   if (small instanceof File && ext && small.type === large.type) {
     const withMedium = medium instanceof File && medium.type === large.type;
-    const names = thumbVariantNames(stem, ext, withMedium);
+    const withDisplay = withMedium && display instanceof File && display.type === large.type;
+    const names = thumbVariantNames(stem, ext, withMedium, withDisplay);
     const files: Array<[string, File]> = [
       [`thumb/${names.large}`, large],
       [`thumb/${names.small}`, small],
     ];
     if (withMedium && names.medium) files.push([`thumb/${names.medium}`, medium]);
+    if (withDisplay && names.display) files.push([`thumb/${names.display}`, display]);
     await Promise.all(files.map(async ([key, f]) => bucket.put(key, await f.arrayBuffer(), PUT_OPTIONS(f.type))));
     const [largeKey, smallKey] = [files[0][0], files[1][0]];
     return { key: largeKey, url: `${baseUrl}/${largeKey}`, smallUrl: `${baseUrl}/${smallKey}` };
@@ -45,7 +48,7 @@ export async function putThumbnail(
 /** R2 keys of a thumbnail and the siblings it has, from its URL. */
 export function thumbnailKeys(thumbUrl: string): string[] {
   if (!thumbUrl) return [];
-  return [thumbUrl, smallThumbUrl(thumbUrl), mediumThumbUrl(thumbUrl)]
+  return [thumbUrl, smallThumbUrl(thumbUrl), mediumThumbUrl(thumbUrl), displayUrl(thumbUrl)]
     .filter(Boolean)
     .map((url) => url.split("/").slice(-2).join("/"));
 }
