@@ -1,6 +1,7 @@
 /** Replace a photo's image file. Shared by the gallery list and the photo modal. */
 
 import ExifReader from "exifreader";
+import { responseErrorMessage } from "../lib/response-error.js";
 import { generateThumbHash } from "../lib/thumbhash.js";
 import { appendThumbnails, generateThumbnailPair, measureImage, optimizeImage } from "./gallery-utils.js";
 
@@ -61,9 +62,8 @@ export async function reuploadPhoto(id: number, file: File): Promise<ReuploadRes
   } catch {
     throw new Error("Reupload failed: no connection to the server.");
   }
-  const data = (await res.json().catch(() => ({}))) as Partial<ReuploadResult> & { error?: string };
-  if (!res.ok || !data.url) {
-    throw new Error(`Reupload failed: ${data.error || `server answered ${res.status}`}.`);
-  }
+  if (!res.ok) throw new Error(`Reupload failed: ${await responseErrorMessage(res)}.`);
+  const data = (await res.json().catch(() => ({}))) as Partial<ReuploadResult>;
+  if (!data.url) throw new Error("Reupload failed: the server sent no image URL.");
   return data as ReuploadResult;
 }
