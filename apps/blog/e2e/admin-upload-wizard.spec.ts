@@ -10,6 +10,7 @@ type SaveReply = { status: number; body: unknown };
 
 async function mockAdminApi(page: Page, saveReply: SaveReply) {
   const saved: unknown[] = [];
+  const deleted: string[] = [];
   await page.route("**/api/**", (route: Route) => {
     const req = route.request();
     const url = new URL(req.url());
@@ -18,6 +19,10 @@ async function mockAdminApi(page: Page, saveReply: SaveReply) {
     if (url.pathname === "/api/images" && req.method() === "POST") {
       const key = `${url.searchParams.get("prefix")}/e2e.webp`;
       return json({ ok: true, name: key, url: `/api/images/${key}`, r2_key: key }, 201);
+    }
+    if (url.pathname.startsWith("/api/images/") && req.method() === "DELETE") {
+      deleted.push(url.pathname);
+      return json({ ok: true });
     }
     if (url.pathname === "/api/photos" && req.method() === "POST") {
       saved.push(req.postDataJSON());
@@ -29,7 +34,7 @@ async function mockAdminApi(page: Page, saveReply: SaveReply) {
     if (url.pathname === "/api/tags") return json({ tags: [] });
     return json({});
   });
-  return saved;
+  return { saved, deleted };
 }
 
 async function uploadThroughWizard(page: Page, files: Array<{ name: string; mimeType: string; buffer: Buffer }>) {
@@ -44,13 +49,15 @@ async function uploadThroughWizard(page: Page, files: Array<{ name: string; mime
 }
 
 test("shows the server's reason when saving the photo fails", async ({ page }) => {
-  const saved = await mockAdminApi(page, { status: 500, body: { error: "database is locked" } });
+  const { saved, deleted } = await mockAdminApi(page, { status: 500, body: { error: "database is locked" } });
   const wizard = await uploadThroughWizard(page, [{ name: "sunset.png", mimeType: "image/png", buffer: PNG }]);
 
   await expect(wizard.locator("ui-alert[status=error]")).toContainText("0/1 uploaded. 1 failed.");
   await expect(wizard.locator(".summary-file-error")).toHaveText("Saving the photo failed: database is locked");
   await expect(wizard.locator(".summary-file ui-icon")).toHaveAttribute("name", "error");
   expect(saved).toHaveLength(1);
+  // The mock stores everything as e2e.webp; a lone thumbnail has no siblings.
+  expect(deleted.sort()).toEqual(["/api/images/photos/e2e.webp", "/api/images/thumb/e2e.webp"]);
 });
 
 test("marks a non-image file as skipped, not uploaded", async ({ page }) => {

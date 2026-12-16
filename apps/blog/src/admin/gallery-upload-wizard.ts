@@ -6,6 +6,7 @@ import { generateThumbHash } from "../lib/thumbhash.js";
 import "../components/map-picker.js";
 import { api } from "../lib/api.js";
 import { responseErrorMessage } from "../lib/response-error.js";
+import { uploadedKeys, imageDeletePath } from "../lib/upload-cleanup.js";
 import type { Photo, Album, Tag } from "./gallery-types.js";
 import { optimizeImage, generateThumbnailPair, appendThumbnails, measureImage, slugify } from "./gallery-utils.js";
 import "@maneki/ui-components/components/ui-button.js";
@@ -918,9 +919,10 @@ export class GalleryUploadWizard extends LitElement {
       }
 
       const meta = this._uploadMeta[i] ?? { title: file.name.replace(/\.[^.]+$/, ""), caption: "" };
+      const photoKey = data.r2_key || data.name;
       const saveRes = await api.api.photos.$post({
         json: {
-          r2_key: data.r2_key || data.name,
+          r2_key: photoKey,
           url: data.url,
           thumbnail_url: thumbnailUrl,
           title: meta.title,
@@ -940,13 +942,32 @@ export class GalleryUploadWizard extends LitElement {
         },
       });
       if (!saveRes.ok) {
-        this._setStatus(i, "error", `Saving the photo failed: ${await responseErrorMessage(saveRes)}`);
+        const reason = await responseErrorMessage(saveRes);
+        const removed = await this._removeUploads(uploadedKeys(photoKey, thumbnailUrl));
+        this._setStatus(
+          i,
+          "error",
+          `Saving the photo failed: ${reason}${removed ? "" : " (some uploaded files could not be removed)"}`,
+        );
         return;
       }
       this._setStatus(i, "success");
     } catch (err) {
       this._setStatus(i, "error", err instanceof Error ? err.message : String(err));
     }
+  }
+
+  /** Delete files whose photo record was rejected. Resolves false if any delete failed. */
+  private async _removeUploads(keys: string[]): Promise<boolean> {
+    const results = await Promise.all(
+      keys.map((key) =>
+        fetch(imageDeletePath(key), { method: "DELETE", credentials: "same-origin" }).then(
+          (res) => res.ok,
+          () => false,
+        ),
+      ),
+    );
+    return results.every(Boolean);
   }
 
   private _setStatus(i: number, status: UploadStatus, reason = "") {
