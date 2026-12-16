@@ -82,23 +82,36 @@ async function prerender(): Promise<void> {
 
     // Find font asset URLs in the built output
     const distDir = resolve(root, "dist/assets");
-    const geistFile = readdirSync(distDir).find((f) => f.startsWith("Geist-Variable") && f.endsWith(".woff2"));
-    const geistUrl = geistFile ? `/assets/${geistFile}` : "";
-    const iconsFile = readdirSync(distDir).find(
-      (f) => f.startsWith("material-symbols-outlined-subset") && f.endsWith(".woff2"),
+    const assetFiles = readdirSync(distDir);
+    const geistLatinFile = assetFiles.find((f) => f.startsWith("Geist-Variable-latin-") && f.endsWith(".woff2"));
+    const geistFile = assetFiles.find(
+      (f) => f.startsWith("Geist-Variable-") && f !== geistLatinFile && f.endsWith(".woff2"),
     );
+    const geistUrl = geistFile ? `/assets/${geistFile}` : "";
+    const geistLatinUrl = geistLatinFile ? `/assets/${geistLatinFile}` : "";
+    const iconsFile = assetFiles.find((f) => f.startsWith("material-symbols-outlined-subset") && f.endsWith(".woff2"));
     const iconsUrl = iconsFile ? `/assets/${iconsFile}` : "";
+    const { GEIST_LATIN_RANGE, GEIST_REST_RANGE } = (await vite.ssrLoadModule("@maneki/foundation")) as {
+      GEIST_LATIN_RANGE: string;
+      GEIST_REST_RANGE: string;
+    };
+    const geistFullRange = geistLatinUrl ? ` unicode-range: ${GEIST_REST_RANGE};` : "";
 
-    // Inject font preload + @font-face into <head> (tokens already injected by Vite plugin)
+    // Inject font preload + @font-face into <head> (tokens already injected by Vite plugin).
+    // Only the Latin cut is preloaded; the full Geist face loads only for characters outside it.
+    const geistPreloadUrl = geistLatinUrl || geistUrl;
     const fontPreload = [
-      geistUrl ? `<link rel="preload" href="${geistUrl}" as="font" type="font/woff2" crossorigin />` : "",
+      geistPreloadUrl ? `<link rel="preload" href="${geistPreloadUrl}" as="font" type="font/woff2" crossorigin />` : "",
       iconsUrl ? `<link rel="preload" href="${iconsUrl}" as="font" type="font/woff2" crossorigin />` : "",
     ]
       .filter(Boolean)
       .join("\n");
     const fontFace = [
       geistUrl
-        ? `@font-face { font-family: 'Geist'; src: url('${geistUrl}') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }`
+        ? `@font-face { font-family: 'Geist'; src: url('${geistUrl}') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap;${geistFullRange} }`
+        : "",
+      geistLatinUrl
+        ? `@font-face { font-family: 'Geist'; src: url('${geistLatinUrl}') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: ${GEIST_LATIN_RANGE}; }`
         : "",
       iconsUrl
         ? `@font-face { font-family: 'Material Symbols Outlined'; src: url('${iconsUrl}') format('woff2'); font-style: normal; font-display: swap; }`

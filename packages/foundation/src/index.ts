@@ -162,6 +162,8 @@ export {
   ICON_CODEPOINTS,
   registerIconFont,
   registerGeistFont,
+  GEIST_LATIN_RANGE,
+  GEIST_REST_RANGE,
   registerIcon,
   registerIcons,
   resolveIcon,
