@@ -1,9 +1,8 @@
 name: Blog DB maintenance
 
-# Row cleanup only (scripts/db-maintain.ts). Schema changes stay in Deploy Blog's migrate step.
+# Row cleanup only (scripts/db-maintain.ts), run by hand from the Actions tab.
+# Schema changes stay in Deploy Blog's migrate step.
 on:
-  schedule:
-    - cron: "0 20 * * *" # 03:00 in Ho Chi Minh City
   workflow_dispatch:
 
 permissions:

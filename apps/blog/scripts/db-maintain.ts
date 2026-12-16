@@ -1,6 +1,6 @@
 /**
- * Data upkeep that changes rows, not schema. Deploys never run it; the
- * "Blog DB maintenance" workflow runs it daily and on demand.
+ * Data upkeep that changes rows, not schema. Never runs on its own: start it
+ * by hand, locally or from the "Blog DB maintenance" workflow.
  * - deletes review and brainstorm conversations idle for more than 30 days
  * - removes the leftover post_tags table and the tags only it used
  * Usage: TURSO_URL=... TURSO_AUTH_TOKEN=... npm run db:maintain
