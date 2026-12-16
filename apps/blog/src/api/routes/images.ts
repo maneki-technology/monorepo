@@ -39,13 +39,18 @@ export const images = new Hono<Env>()
     const filename = `${stamp}-${file.name.replace(/[^\w.-]/g, "_")}`;
     const baseUrl = c.env.IMAGES_BASE_URL || "/api/images";
 
-    // Optional 400px sibling; same request so both share the server-chosen stem.
+    // Optional 400px and 600px siblings; same request so all share the server-chosen stem.
     if (prefix === "thumb" && body.file_small !== undefined) {
       const smallFile = body.file_small;
       if (smallFile instanceof File && !ALLOWED_TYPES.has(smallFile.type)) {
         return c.json({ error: `unsupported type: ${smallFile.type}` }, 400);
       }
-      const stored = await putThumbnail(bucket, baseUrl, `${stamp}-${safeStem(file.name)}`, filename, file, smallFile);
+      const mediumFile = body.file_medium;
+      if (mediumFile instanceof File && !ALLOWED_TYPES.has(mediumFile.type)) {
+        return c.json({ error: `unsupported type: ${mediumFile.type}` }, 400);
+      }
+      const stem = `${stamp}-${safeStem(file.name)}`;
+      const stored = await putThumbnail(bucket, baseUrl, stem, filename, file, smallFile, mediumFile);
       return c.json(
         { ok: true, name: stored.key, url: stored.url, r2_key: stored.key, small_url: stored.smallUrl },
         201,

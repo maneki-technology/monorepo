@@ -871,11 +871,12 @@ export class GalleryUploadWizard extends LitElement {
 
       let thumbnailUrl = "";
       try {
-        const { thumb, small } = await generateThumbnailPair(file);
+        const { thumb, small, medium } = await generateThumbnailPair(file);
         const thumbForm = new FormData();
         thumbForm.append("file", thumb);
-        // The server stores the 400px file next to the 800px one; pages use it via srcset.
+        // The server stores the 400px and 600px files next to the 800px one; pages use them via srcset.
         if (small) thumbForm.append("file_small", small);
+        if (medium) thumbForm.append("file_medium", medium);
         const thumbRes = await fetch("/api/images?prefix=thumb", {
           method: "POST",
           body: thumbForm,

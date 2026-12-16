@@ -611,7 +611,7 @@ export class GalleryPhotoModal extends LitElement {
       this._reuploadingPhotoId = photo.id;
       try {
         const optimized = await optimizeImage(file);
-        const { thumb, small } = await generateThumbnailPair(file);
+        const { thumb, small, medium } = await generateThumbnailPair(file);
 
         const dims = await measureImage(optimized);
 
@@ -619,6 +619,7 @@ export class GalleryPhotoModal extends LitElement {
         formData.append("file", optimized);
         formData.append("thumbnail", thumb);
         if (small) formData.append("thumbnail_small", small);
+        if (medium) formData.append("thumbnail_medium", medium);
         formData.append("width", String(dims.width));
         formData.append("height", String(dims.height));
 
@@ -660,10 +661,11 @@ export class GalleryPhotoModal extends LitElement {
       if (!res.ok) return;
       const blob = await res.blob();
       const file = new File([blob], `photo-${photo.id}.jpg`, { type: blob.type });
-      const { thumb, small } = await generateThumbnailPair(file);
+      const { thumb, small, medium } = await generateThumbnailPair(file);
       const thumbForm = new FormData();
       thumbForm.append("file", thumb);
       if (small) thumbForm.append("file_small", small);
+      if (medium) thumbForm.append("file_medium", medium);
       const uploadRes = await fetch("/api/images?prefix=thumb", {
         method: "POST",
         body: thumbForm,

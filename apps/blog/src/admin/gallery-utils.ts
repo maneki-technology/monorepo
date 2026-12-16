@@ -3,7 +3,7 @@
  */
 
 import { resizeAndEncode } from "../lib/image-encode.js";
-import { THUMB_LARGE_WIDTH, THUMB_SMALL_WIDTH } from "../lib/thumb-variants.js";
+import { THUMB_LARGE_WIDTH, THUMB_MEDIUM_WIDTH, THUMB_SMALL_WIDTH } from "../lib/thumb-variants.js";
 
 export const MAX_WIDTH = 2400;
 export const THUMB_WIDTH = THUMB_LARGE_WIDTH;
@@ -56,15 +56,19 @@ export async function generateThumbnail(file: File): Promise<File> {
 }
 
 /**
- * The 800px thumbnail plus a 400px one, both resized from the original. `small` is
- * null when the 800px step kept the original or the formats differ (can't be paired).
+ * The 800px thumbnail plus 400px and 600px ones, all resized from the original.
+ * `small` and `medium` are null when the 800px step kept the original or the formats
+ * differ (can't be grouped).
  */
-export async function generateThumbnailPair(file: File): Promise<{ thumb: File; small: File | null }> {
+export async function generateThumbnailPair(
+  file: File,
+): Promise<{ thumb: File; small: File | null; medium: File | null }> {
   const thumb = await generateThumbnail(file);
-  if (thumb === file) return { thumb, small: null };
+  if (thumb === file) return { thumb, small: null, medium: null };
   const small = await resizeAndEncode(file, THUMB_SMALL_WIDTH, THUMB_QUALITY);
-  if (small === file || small.type !== thumb.type) return { thumb, small: null };
-  return { thumb, small };
+  if (small === file || small.type !== thumb.type) return { thumb, small: null, medium: null };
+  const medium = await resizeAndEncode(file, THUMB_MEDIUM_WIDTH, THUMB_QUALITY);
+  return { thumb, small, medium: medium !== file && medium.type === thumb.type ? medium : null };
 }
 
 /** Pixel size of `file` as the browser shows it, EXIF rotation applied. 0×0 if it can't be decoded. */

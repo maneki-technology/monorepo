@@ -323,11 +323,12 @@ export class AdminGallery extends LitElement {
           if (!res.ok) continue;
           const blob = await res.blob();
           const file = new File([blob], `photo-${photo.id}.jpg`, { type: blob.type });
-          const { thumb, small } = await generateThumbnailPair(file);
+          const { thumb, small, medium } = await generateThumbnailPair(file);
           const thumbForm = new FormData();
           thumbForm.append("file", thumb);
-          // Regenerating is also how existing photos get their 400px sibling.
+          // Regenerating is also how existing photos get their 400px and 600px siblings.
           if (small) thumbForm.append("file_small", small);
+          if (medium) thumbForm.append("file_medium", medium);
           const uploadRes = await fetch("/api/images?prefix=thumb", {
             method: "POST",
             body: thumbForm,
@@ -676,12 +677,13 @@ export class AdminGallery extends LitElement {
       this._reuploadingPhotoId = photo.id;
       try {
         const optimized = await optimizeImage(file);
-        const { thumb, small } = await generateThumbnailPair(file);
+        const { thumb, small, medium } = await generateThumbnailPair(file);
         const dims = await measureImage(optimized);
         const formData = new FormData();
         formData.append("file", optimized);
         formData.append("thumbnail", thumb);
         if (small) formData.append("thumbnail_small", small);
+        if (medium) formData.append("thumbnail_medium", medium);
         formData.append("width", String(dims.width));
         formData.append("height", String(dims.height));
         const res = await fetch(`/api/photos/${photo.id}/reupload`, {
