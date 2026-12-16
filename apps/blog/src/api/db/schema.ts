@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS posts (
   updated_at TEXT NOT NULL DEFAULT (datetime('now')),
   published_at TEXT,
   published_snapshot TEXT,
-  deployed_at TEXT
+  deployed_at TEXT,
+  preview_token TEXT
 );
 
 CREATE INDEX IF NOT EXISTS idx_posts_status ON posts(status);

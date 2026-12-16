@@ -10,6 +10,7 @@
     "preview": "vite preview --port 5175",
     "new-post": "tsx scripts/new-post.ts",
     "migrate": "tsx scripts/migrate.ts",
+    "db:maintain": "tsx scripts/db-maintain.ts",
     "dev:pages": "wrangler pages dev dist --compatibility-date 2024-12-01"
   },
   "dependencies": {

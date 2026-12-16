@@ -59,7 +59,7 @@ Turso DB ──(build time)──→ Vite plugin ──→ virtual module ──
 6 virtual modules:
 
 - `virtual:posts` — published blog posts (markdown → HTML with Shiki highlighting)
-- `virtual:drafts` — draft posts (same pipeline)
+- `virtual:drafts` — draft posts with a `preview_token` (same pipeline). Prerender only: the client bundle never imports it
 - `virtual:projects` — portfolio projects
 - `virtual:photos` — published photos with EXIF, tags, thumbhash
 - `virtual:albums` — published albums with photo counts
@@ -186,7 +186,8 @@ routes.ts → Route[]
   /about         → about.ts       (virtual:pages)
   /post/:slug    → post.ts        (virtual:posts)
   /project/:slug → project.ts     (virtual:projects)
-  /draft/:slug   → draft.ts       (virtual:drafts)
+  /preview/:token → draft.ts      (virtual:drafts; noindex, no analytics, not in sitemap or lists;
+                                   302 to /post/:slug once published, via dist/_redirects)
   /photography/:id → photography.ts (the gallery with that photo open in the lightbox)
 ```
 

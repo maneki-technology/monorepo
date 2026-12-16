@@ -28,7 +28,11 @@ export interface Route {
     description?: string;
     /** Link-preview picture; only the prerendered HTML carries it. */
     image?: PageImage;
+    /** Robots meta for the prerendered HTML, e.g. "noindex, nofollow". */
+    robots?: string;
   };
+  /** Set false to leave the analytics snippet out of the prerendered HTML. */
+  analytics?: boolean;
   showProgress?: boolean;
   /**
    * Above-the-fold images (usually the LCP image). The prerender step emits

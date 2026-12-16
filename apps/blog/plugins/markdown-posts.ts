@@ -68,8 +68,19 @@ export function markdownPostsPlugin(): Plugin {
   async function loadFromDb(status: "published" | "draft", label: string): Promise<string> {
     const db = getDb();
     try {
+      const isDraft = status === "draft";
+      // Drafts are only reachable through their secret preview token, so a draft without one is not built.
+      if (isDraft) {
+        const hasToken = await db.execute("SELECT 1 FROM pragma_table_info('posts') WHERE name = 'preview_token'");
+        if (!hasToken.rows.length) {
+          console.warn(
+            "[markdown-posts] posts.preview_token missing (run npm run migrate), building no draft previews",
+          );
+          return "export const drafts = [];";
+        }
+      }
       const result = await db.execute(
-        `SELECT slug, title, body_md, excerpt, tags, created_at FROM posts WHERE status = '${status}' ORDER BY created_at DESC`,
+        `SELECT slug, title, body_md, excerpt, tags, created_at${isDraft ? ", preview_token" : ""} FROM posts WHERE status = '${status}'${isDraft ? " AND preview_token IS NOT NULL" : ""} ORDER BY created_at DESC`,
       );
 
       const md = await getMd();
@@ -110,6 +121,7 @@ export function markdownPostsPlugin(): Plugin {
           tags: JSON.parse((row.tags as string) || "[]"),
           headings,
           content: html,
+          ...(isDraft ? { previewToken: row.preview_token as string } : {}),
         };
       });
 

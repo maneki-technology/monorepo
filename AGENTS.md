@@ -221,7 +221,8 @@ npx vite build # Build
 
 moon run blog:dev # Vite dev server (builds deps first)
 moon run blog:dev-pages # Full CF Pages dev (builds all → wrangler)
-npm run migrate # Run Turso DB migrations
+npm run migrate # Turso schema changes (Deploy Blog runs it on every production deploy)
+npm run db:maintain # By hand: delete conversations idle > 30 days, copy post JSON tags into post_tags
 npm run seed-posts # Seed markdown posts into Turso (one-time)
 
 ```

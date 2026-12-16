@@ -131,8 +131,8 @@ export const posts = new Hono<Env>()
 
     const createdAt = date || new Date().toISOString();
     await db.execute({
-      sql: `INSERT INTO posts (title, slug, body_md, excerpt, tags, status, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
+      sql: `INSERT INTO posts (title, slug, body_md, excerpt, tags, status, created_at, updated_at, preview_token)
+            VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'), lower(hex(randomblob(16))))`,
       args: [title, slug, body_md, excerpt, JSON.stringify(tags), status, createdAt],
     });
     const result = await db.execute({

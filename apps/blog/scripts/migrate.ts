@@ -1,6 +1,6 @@
 /**
- * Run once to initialize the Turso database schema.
- * Handles both fresh installs and migrations from older schemas.
+ * Brings the Turso schema up to date, for fresh installs and older schemas.
+ * Safe to re-run; Deploy Blog runs it before every production build.
  * Usage: TURSO_URL=... TURSO_AUTH_TOKEN=... npx tsx scripts/migrate.ts
  */
 
@@ -201,46 +201,15 @@ try {
 // Create any missing tables
 await db.executeMultiple(SCHEMA);
 
-// TTL cleanup: delete stale conversations older than 30 days
-await db.executeMultiple(`
-  DELETE FROM review_conversations WHERE updated_at < datetime('now', '-30 days');
-  DELETE FROM brainstorm_conversations WHERE updated_at < datetime('now', '-30 days');
-`);
-console.log("Cleaned up conversations older than 30 days.");
+// Add preview_token to posts: the secret in a draft's preview link (/preview/<token>)
+try {
+  await db.execute("ALTER TABLE posts ADD COLUMN preview_token TEXT");
+  console.log("Added preview_token column to posts.");
+} catch {
+  console.log("posts.preview_token already exists.");
+}
+await db.execute("UPDATE posts SET preview_token = lower(hex(randomblob(16))) WHERE preview_token IS NULL");
+await db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_posts_preview_token ON posts(preview_token)");
+console.log("Backfilled posts.preview_token.");
 
 console.log("Schema up to date.");
-
-// ─── Migrate posts JSON tags → post_tags junction table ───────────────────
-console.log("Migrating post tags to junction table...");
-const postsWithTags = await db.execute("SELECT id, tags FROM posts WHERE tags IS NOT NULL AND tags != '[]'");
-let migratedCount = 0;
-for (const row of postsWithTags.rows) {
-  const postId = row.id as number;
-  let tagNames: string[];
-  try {
-    tagNames = JSON.parse((row.tags as string) || "[]");
-  } catch {
-    continue;
-  }
-  for (const name of tagNames) {
-    if (!name.trim()) continue;
-    const slug = name
-      .toLowerCase()
-      .replace(/[^\w]+/g, "-")
-      .replace(/(^-|-$)/g, "");
-    await db.execute({
-      sql: "INSERT OR IGNORE INTO tags (name, slug) VALUES (?, ?)",
-      args: [name, slug],
-    });
-    const tagRow = await db.execute({ sql: "SELECT id FROM tags WHERE slug = ?", args: [slug] });
-    if (!tagRow.rows.length) continue;
-    const tagId = tagRow.rows[0].id as number;
-    await db.execute({
-      sql: "INSERT OR IGNORE INTO post_tags (post_id, tag_id) VALUES (?, ?)",
-      args: [postId, tagId],
-    });
-    migratedCount++;
-  }
-}
-console.log(`Migrated ${migratedCount} post↔tag associations.`);
-console.log("Done.");

@@ -25,6 +25,7 @@ export async function fetchPosts(): Promise<Post[]> {
         ? JSON.stringify({ type: "post", ...JSON.parse(p.published_snapshot as string) })
         : null,
       deployedAt: (p.deployed_at as string) ?? null,
+      previewToken: (p.preview_token as string) ?? null,
     }));
   } catch {
     return [];
@@ -55,6 +56,7 @@ export async function savePost(post: Post): Promise<{ slug: string; saved: Post 
         ? JSON.stringify({ type: "post", ...JSON.parse(p.published_snapshot as string) })
         : null,
       deployedAt: (p.deployed_at as string) ?? null,
+      previewToken: (p.preview_token as string) ?? null,
     });
 
     if (post.persisted) {
@@ -276,7 +278,7 @@ export function setEditorPage(page: EditorPage): void {
 
 export function getCurrentPostData(): Omit<
   Post,
-  "slug" | "updatedAt" | "publishedAt" | "persisted" | "publishedSnapshot" | "deployedAt"
+  "slug" | "updatedAt" | "publishedAt" | "persisted" | "publishedSnapshot" | "deployedAt" | "previewToken"
 > {
   return _editorPage!.getPostData();
 }
@@ -295,6 +297,7 @@ export async function saveCurrent(_forceApi = false): Promise<"success" | "error
       persisted: currentPost?.persisted ?? false,
       publishedSnapshot: currentPost?.publishedSnapshot ?? null,
       deployedAt: currentPost?.deployedAt ?? null,
+      previewToken: currentPost?.previewToken ?? null,
     };
 
     const result = await savePost(post);

@@ -57,7 +57,16 @@ jobs:
         run: npm run build
         working-directory: packages/grid-layout
 
-      # The build only reads Turso; record-deploy below is the only writer.
+      # Schema first: the build and the API functions deployed below expect it.
+      - name: Migrate DB
+        if: github.event_name != 'pull_request'
+        run: npm run migrate
+        working-directory: apps/blog
+        env:
+          TURSO_URL: ${{ secrets.TURSO_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+
+      # The build only reads Turso.
       - name: Build blog
         run: |
           if [ -z "$TURSO_AUTH_TOKEN" ] && [ "$GITHUB_EVENT_NAME" = pull_request ]; then
