@@ -4,7 +4,6 @@ import { createRef, ref, type Ref } from "lit/directives/ref.js";
 import type { Post, Project } from "./types.js";
 import { state, setState, hasUnpublishedChanges } from "./state.js";
 import { api } from "../../lib/api.js";
-import { SITE_URL } from "../../config.js";
 import {
   fetchPosts,
   fetchProjects,
@@ -1576,7 +1575,7 @@ export class EditorPage extends LitElement {
     } else {
       path = `/post/${slug}`;
     }
-    const url = `${SITE_URL}${path}`;
+    const url = `${location.origin}${path}`;
 
     if (navigator.share) {
       try {
