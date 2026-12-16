@@ -1,6 +1,6 @@
 /**
- * Run once to initialize the Turso database schema.
- * Handles both fresh installs and migrations from older schemas.
+ * Brings the Turso schema up to date, for fresh installs and older schemas.
+ * Safe to re-run; Deploy Blog runs it before every production build.
  * Usage: TURSO_URL=... TURSO_AUTH_TOKEN=... npx tsx scripts/migrate.ts
  */
 
