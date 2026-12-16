@@ -1,0 +1,34 @@
+name: Blog DB maintenance
+
+# Row cleanup only (scripts/db-maintain.ts), run by hand from the Actions tab.
+# Schema changes stay in Deploy Blog's migrate step.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: blog-db-maintain
+  cancel-in-progress: false
+
+jobs:
+  maintain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.16.0"
+          cache: "npm"
+
+      - run: npm ci
+
+      - name: Run db:maintain
+        run: npm run db:maintain
+        working-directory: apps/blog
+        env:
+          TURSO_URL: ${{ secrets.TURSO_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}

@@ -148,26 +148,25 @@ CF Access sits in front of admin pages and API routes. The auth middleware:
 
 10 tables in Turso (libSQL):
 
-| Table                      | Purpose             | Key patterns                                                                          |
-| -------------------------- | ------------------- | ------------------------------------------------------------------------------------- |
-| `posts`                    | Blog posts          | Soft delete (draft/published/deleted), `published_snapshot` JSON for change detection |
-| `projects`                 | Portfolio items     | Same soft delete + snapshot pattern, `pinned` + `sort_order` for ordering             |
-| `pages`                    | Generic CMS pages   | Markdown content + custom CSS (`styles` column)                                       |
-| `albums`                   | Photo albums        | Location + lat/lng, `cover_photo_id` FK                                               |
-| `photos`                   | Individual photos   | R2 key, thumbhash, EXIF JSON, `featured` flag                                         |
-| `tags`                     | Shared tag registry | Name + slug                                                                           |
-| `post_tags`                | Post↔tag junction   | Cascade delete                                                                        |
-| `photo_tags`               | Photo↔tag junction  | Cascade delete                                                                        |
-| `ui_state`                 | Per-user UI state   | Composite PK (user_email, page), JSON state                                           |
-| `deployments`              | Deploy tracking     | Status (building/deploying/success/failure)                                           |
-| `review_conversations`     | AI review chat      | Composite PK (slug, type), messages JSON                                              |
-| `brainstorm_conversations` | AI brainstorm chat  | Composite PK (slug, type), messages JSON                                              |
+| Table                      | Purpose            | Key patterns                                                                          |
+| -------------------------- | ------------------ | ------------------------------------------------------------------------------------- |
+| `posts`                    | Blog posts         | Soft delete (draft/published/deleted), `published_snapshot` JSON for change detection |
+| `projects`                 | Portfolio items    | Same soft delete + snapshot pattern, `pinned` + `sort_order` for ordering             |
+| `pages`                    | Generic CMS pages  | Markdown content + custom CSS (`styles` column)                                       |
+| `albums`                   | Photo albums       | Location + lat/lng, `cover_photo_id` FK                                               |
+| `photos`                   | Individual photos  | R2 key, thumbhash, EXIF JSON, `featured` flag                                         |
+| `tags`                     | Photo tags         | Name + slug                                                                           |
+| `photo_tags`               | Photo↔tag junction | Cascade delete                                                                        |
+| `ui_state`                 | Per-user UI state  | Composite PK (user_email, page), JSON state                                           |
+| `deployments`              | Deploy tracking    | Status (building/deploying/success/failure)                                           |
+| `review_conversations`     | AI review chat     | Composite PK (slug, type), messages JSON                                              |
+| `brainstorm_conversations` | AI brainstorm chat | Composite PK (slug, type), messages JSON                                              |
 
 ### Data Patterns
 
 - Soft delete throughout: `status IN ('draft', 'published', 'deleted')`
 - Published snapshot: JSON snapshot stored at publish time, compared against current fields to detect unpublished changes
-- Tags are denormalized: stored as JSON array in `posts.tags` column AND normalized in `post_tags` junction table (kept in sync by the API)
+- Post tags live only in the `posts.tags` JSON column; project tech in `projects.tech`. The `tags` table holds photo tags only
 
 ## Frontend — Public Site
 
