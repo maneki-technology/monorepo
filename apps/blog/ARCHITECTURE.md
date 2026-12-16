@@ -186,7 +186,8 @@ routes.ts → Route[]
   /about         → about.ts       (virtual:pages)
   /post/:slug    → post.ts        (virtual:posts)
   /project/:slug → project.ts     (virtual:projects)
-  /preview/:token → draft.ts      (virtual:drafts; noindex, no analytics, not in sitemap or lists)
+  /preview/:token → draft.ts      (virtual:drafts; noindex, no analytics, not in sitemap or lists;
+                                   302 to /post/:slug once published, via dist/_redirects)
   /photography/:id → photography.ts (the gallery with that photo open in the lightbox)
 ```
 

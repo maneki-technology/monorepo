@@ -13,6 +13,7 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { applyPageMeta, type PageImage } from "../src/lib/page-meta.js";
+import { getDb } from "../plugins/db.js";
 
 if (typeof globalThis.CSSStyleSheet === "undefined") {
   Object.defineProperty(globalThis, "CSSStyleSheet", {
@@ -211,6 +212,18 @@ async function prerender(): Promise<void> {
     );
     writeFileSync(resolve(root, "dist/404.html"), notFoundHtml);
     console.log("  \u2713 /404.html");
+
+    // A published post's old preview link goes to the post. 302, not 301: unpublishing brings the preview back.
+    const db = getDb();
+    const hasToken = await db.execute("SELECT 1 FROM pragma_table_info('posts') WHERE name = 'preview_token'");
+    if (hasToken.rows.length) {
+      const published = await db.execute(
+        "SELECT slug, preview_token FROM posts WHERE status = 'published' AND preview_token IS NOT NULL",
+      );
+      const rules = published.rows.map((r) => `/preview/${r.preview_token as string} /post/${r.slug as string} 302`);
+      writeFileSync(resolve(root, "dist/_redirects"), rules.length ? `${rules.join("\n")}\n` : "");
+      console.log(`  \u2713 /_redirects (${rules.length} preview links of published posts)`);
+    }
 
     console.log(`\nPrerendered ${allRoutes.length} pages + 404.`);
   } finally {
