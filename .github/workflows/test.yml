@@ -12,6 +12,9 @@ on:
       - ".github/workflows/test.yml"
       - "package.json"
       - "package-lock.json"
+      - "eslint.config.js"
+      - ".htmlvalidate.json"
+      - ".htmlvalidateignore"
   push:
     branches: [main]
     paths:
@@ -23,11 +26,28 @@ on:
       - ".github/workflows/test.yml"
       - "package.json"
       - "package-lock.json"
+      - "eslint.config.js"
+      - ".htmlvalidate.json"
+      - ".htmlvalidateignore"
 
 permissions:
   contents: read
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.16.0"
+          cache: npm
+      - run: npm ci
+      - name: ESLint
+        run: npm run lint
+      - name: html-validate
+        run: npm run lint:html
+
   unit:
     runs-on: ubuntu-latest
     steps:
