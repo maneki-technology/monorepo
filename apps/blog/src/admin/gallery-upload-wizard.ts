@@ -5,7 +5,7 @@ import { generateThumbHash } from "../lib/thumbhash.js";
 import "../components/map-picker.js";
 import { api } from "../lib/api.js";
 import type { Photo, Album, Tag } from "./gallery-types.js";
-import { optimizeImage, generateThumbnailPair, measureImage, slugify } from "./gallery-utils.js";
+import { optimizeImage, generateThumbnailPair, appendThumbnails, measureImage, slugify } from "./gallery-utils.js";
 import "@maneki/ui-components/components/ui-button.js";
 import "@maneki/ui-components/components/ui-icon.js";
 import "@maneki/ui-components/components/ui-input.js";
@@ -827,7 +827,7 @@ export class GalleryUploadWizard extends LitElement {
     }
     this._uploadStatuses = this._uploadStatuses.map((s, j) => (j === i ? "uploading" : s));
 
-    let exif: Record<string, unknown> = {};
+    const exif: Record<string, unknown> = {};
     try {
       const buffer = await file.arrayBuffer();
       const tags = ExifReader.load(buffer, { expanded: true });
@@ -871,12 +871,9 @@ export class GalleryUploadWizard extends LitElement {
 
       let thumbnailUrl = "";
       try {
-        const { thumb, small, medium } = await generateThumbnailPair(file);
         const thumbForm = new FormData();
-        thumbForm.append("file", thumb);
-        // The server stores the 400px and 600px files next to the 800px one; pages use them via srcset.
-        if (small) thumbForm.append("file_small", small);
-        if (medium) thumbForm.append("file_medium", medium);
+        // The server stores the 400px, 600px and 1600px files next to the 800px one; pages use them via srcset.
+        appendThumbnails(thumbForm, "file", await generateThumbnailPair(file));
         const thumbRes = await fetch("/api/images?prefix=thumb", {
           method: "POST",
           body: thumbForm,

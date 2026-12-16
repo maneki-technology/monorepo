@@ -301,6 +301,7 @@ export const photos = new Hono<Env>()
         thumbnail,
         body.thumbnail_small,
         body.thumbnail_medium,
+        body.thumbnail_display,
       );
       newThumbUrl = stored.url;
     }
