@@ -2,7 +2,6 @@ name: Blog Test
 
 on:
   pull_request:
-    branches: [main]
     paths:
       - "apps/blog/**"
       - "packages/**"
@@ -28,6 +27,24 @@ permissions:
   contents: read
 
 jobs:
+  migration-compat:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.16.0"
+          cache: "npm"
+      - run: npm ci
+      - name: Migrations stay backward compatible
+        run: git diff "origin/$BASE_REF...HEAD" -- scripts/migrate.ts | npx tsx scripts/check-migration-compat.ts
+        working-directory: apps/blog
+        env:
+          BASE_REF: ${{ github.base_ref }}
+
   blog-browser:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest

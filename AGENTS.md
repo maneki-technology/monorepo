@@ -227,6 +227,14 @@ npm run seed-posts # Seed markdown posts into Turso (one-time)
 
 ```
 
+## Database migrations (blog)
+
+`apps/blog/scripts/migrate.ts` runs on every production deploy, before the build, while the previous code is still live. It also runs on each PR's own database copy (`blog-pr-<number>`, made from production by `scripts/preview-db.ts` when `TURSO_API_TOKEN` is set and deleted when the PR closes), so PR previews never write to production.
+
+- Every step must be safe to run again and must keep working with the code already deployed: add tables, nullable columns or columns with a default, indexes, and backfills of `NULL`s.
+- To remove or rename something, first deploy code that no longer uses it, then drop it in a later PR. CI (`Blog Test` / `migration-compat`) fails on added `DROP TABLE`, `DROP COLUMN`, `RENAME` and `DELETE FROM` lines unless the line, or the one above it, says `// migration-compat: <why it is safe>`.
+- Data clean-ups go in `scripts/db-maintain.ts`, which only runs by hand.
+
 ## NOTES
 - Git repo: `maneki-technology/monorepo` on GitHub
 - CI/CD: Playwright visual regression tests in `apps/catalog/`. Catalog deployed via Cloudflare Pages.

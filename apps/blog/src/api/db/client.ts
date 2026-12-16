@@ -4,6 +4,7 @@
  */
 
 import { createClient, type Client } from "@libsql/client";
+import { previewDb } from "./preview-db.js";
 
 export interface DbEnv {
   TURSO_URL: string;
@@ -11,8 +12,5 @@ export interface DbEnv {
 }
 
 export function createDb(env: DbEnv): Client {
-  return createClient({
-    url: env.TURSO_URL,
-    authToken: env.TURSO_AUTH_TOKEN,
-  });
+  return createClient(previewDb ?? { url: env.TURSO_URL, authToken: env.TURSO_AUTH_TOKEN });
 }

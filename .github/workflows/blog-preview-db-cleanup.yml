@@ -1,0 +1,46 @@
+name: Blog preview DB cleanup
+
+# Deletes PR database copies (blog-pr-<number>) made by Deploy Blog: on close, and weekly for any left behind.
+on:
+  pull_request:
+    types: [closed]
+  schedule:
+    - cron: "0 20 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  delete:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.16.0"
+          cache: "npm"
+      - run: npm ci
+      - name: Delete preview database
+        if: github.event_name == 'pull_request'
+        run: |
+          if [ -z "$TURSO_API_TOKEN" ]; then exit 0; fi
+          npx tsx scripts/preview-db.ts delete "$PR"
+        working-directory: apps/blog
+        env:
+          TURSO_API_TOKEN: ${{ secrets.TURSO_API_TOKEN }}
+          TURSO_ORG: ${{ vars.TURSO_ORG }}
+          PR: ${{ github.event.number }}
+      - name: Delete copies of closed PRs
+        if: github.event_name != 'pull_request'
+        run: |
+          if [ -z "$TURSO_API_TOKEN" ]; then exit 0; fi
+          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" --paginate --jq '.[].number')
+          npx tsx scripts/preview-db.ts sweep $open
+        working-directory: apps/blog
+        env:
+          TURSO_API_TOKEN: ${{ secrets.TURSO_API_TOKEN }}
+          TURSO_ORG: ${{ vars.TURSO_ORG }}
+          GH_TOKEN: ${{ github.token }}
