@@ -74,11 +74,13 @@
       :root {
         --blog-accent: #c2785c;
         --blog-accent-subtle: #c2785c1a;
+        --blog-accent-text: #a75b3f;
       }
 
       [data-theme="heroui-dark"] {
         --blog-accent: #d4956e;
         --blog-accent-subtle: #d4956e1a;
+        --blog-accent-text: #d4956e;
       }
 
       *,
@@ -605,11 +607,11 @@
       }
       .post-content a,
       .post-content ui-link {
-        color: var(--blog-accent);
-        --ui-link-color: var(--blog-accent);
+        color: var(--blog-accent-text);
+        --ui-link-color: var(--blog-accent-text);
         --ui-link-hover-color: var(--fd-text-primary, #18181b);
         --ui-link-active-color: var(--fd-text-primary, #18181b);
-        --ui-link-visited-color: var(--blog-accent);
+        --ui-link-visited-color: var(--blog-accent-text);
       }
       .post-content a,
       .post-content ui-link::part(link) {
