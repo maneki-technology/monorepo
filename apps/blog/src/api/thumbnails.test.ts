@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { putThumbnail, deleteThumbnail, safeStem } from "./thumbnails.js";
+import { putThumbnail, thumbnailKeys, safeStem } from "./thumbnails.js";
 
 function fakeBucket() {
   const objects = new Map<string, string>();
@@ -80,17 +80,17 @@ describe("putThumbnail", () => {
   });
 });
 
-describe("deleteThumbnail", () => {
-  it("removes both siblings of a trio", async () => {
-    const { bucket, deleted } = fakeBucket();
-    await deleteThumbnail(bucket, `${BASE}/thumb/s-t3-w800.webp`);
-    expect(deleted.sort()).toEqual(["thumb/s-t3-w400.webp", "thumb/s-t3-w600.webp", "thumb/s-t3-w800.webp"]);
+describe("thumbnailKeys", () => {
+  it("lists both siblings of a trio", () => {
+    expect(thumbnailKeys(`${BASE}/thumb/s-t3-w800.webp`).sort()).toEqual([
+      "thumb/s-t3-w400.webp",
+      "thumb/s-t3-w600.webp",
+      "thumb/s-t3-w800.webp",
+    ]);
   });
 
-  it("removes the display file of a t4 thumbnail too", async () => {
-    const { bucket, deleted } = fakeBucket();
-    await deleteThumbnail(bucket, `${BASE}/thumb/s-t4-w800.webp`);
-    expect(deleted.sort()).toEqual([
+  it("lists the display file of a t4 thumbnail too", () => {
+    expect(thumbnailKeys(`${BASE}/thumb/s-t4-w800.webp`).sort()).toEqual([
       "thumb/s-t4-w1600.webp",
       "thumb/s-t4-w400.webp",
       "thumb/s-t4-w600.webp",
@@ -98,16 +98,16 @@ describe("deleteThumbnail", () => {
     ]);
   });
 
-  it("removes the 400px sibling of a pair", async () => {
-    const { bucket, deleted } = fakeBucket();
-    await deleteThumbnail(bucket, `${BASE}/thumb/s-w800.webp`);
-    expect(deleted.sort()).toEqual(["thumb/s-w400.webp", "thumb/s-w800.webp"]);
+  it("lists the 400px sibling of a pair", () => {
+    expect(thumbnailKeys(`${BASE}/thumb/s-w800.webp`).sort()).toEqual(["thumb/s-w400.webp", "thumb/s-w800.webp"]);
   });
 
-  it("removes only the file itself for an old thumbnail", async () => {
-    const { bucket, deleted } = fakeBucket();
-    await deleteThumbnail(bucket, `${BASE}/thumb/mx-photo-30.jpg`);
-    expect(deleted).toEqual(["thumb/mx-photo-30.jpg"]);
+  it("lists only the file itself for an old thumbnail", () => {
+    expect(thumbnailKeys(`${BASE}/thumb/mx-photo-30.jpg`)).toEqual(["thumb/mx-photo-30.jpg"]);
+  });
+
+  it("lists nothing for a photo without a thumbnail", () => {
+    expect(thumbnailKeys("")).toEqual([]);
   });
 });
 

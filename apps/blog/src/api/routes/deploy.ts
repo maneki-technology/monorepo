@@ -2,10 +2,12 @@
  * Deploy routes — trigger the deploy workflow and read its recorded status.
  * POST /deploy        → repository_dispatch with the new deployment id
  * GET  /deploy/status → latest deployment row (written by scripts/record-deploy.ts)
+ *                       Every admin page asks on load, so it also clears released R2 trash.
  */
 
 import { Hono } from "hono";
 import type { Env } from "../index.js";
+import { schedulePurge } from "../r2-trash.js";
 
 const REPO = "maneki-technology/monorepo";
 
@@ -51,6 +53,7 @@ export const deploy = new Hono<Env>()
 
   // Latest deployment status — the deploy workflow records the outcome
   .get("/status", async (c) => {
+    schedulePurge(c);
     const result = await c
       .get("db")
       .execute("SELECT id, status, created_at FROM deployments ORDER BY created_at DESC LIMIT 1");

@@ -45,12 +45,12 @@ export async function putThumbnail(
   return { key, url: `${baseUrl}/${key}`, smallUrl: "" };
 }
 
-/** Delete a thumbnail by its URL, plus the siblings it has. Errors are ignored. */
-export async function deleteThumbnail(bucket: R2Bucket, thumbUrl: string): Promise<void> {
-  const keys = [thumbUrl, smallThumbUrl(thumbUrl), mediumThumbUrl(thumbUrl), displayUrl(thumbUrl)]
+/** R2 keys of a thumbnail and the siblings it has, from its URL. */
+export function thumbnailKeys(thumbUrl: string): string[] {
+  if (!thumbUrl) return [];
+  return [thumbUrl, smallThumbUrl(thumbUrl), mediumThumbUrl(thumbUrl), displayUrl(thumbUrl)]
     .filter(Boolean)
     .map((url) => url.split("/").slice(-2).join("/"));
-  await Promise.all(keys.map((key) => bucket.delete(key).catch(() => undefined)));
 }
 
 /** "Photo 1.HEIC" → "Photo_1": safe for an R2 key, without the extension. */

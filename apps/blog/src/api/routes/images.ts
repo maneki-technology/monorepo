@@ -11,7 +11,7 @@ import { Hono } from "hono";
 import type { Env } from "../index.js";
 import { putThumbnail, safeStem } from "../thumbnails.js";
 
-const ALLOWED_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp", "image/svg+xml"]);
+export const ALLOWED_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp", "image/svg+xml"]);
 
 const VALID_PREFIXES = new Set(["editor", "photos", "thumb"]);
 

@@ -103,6 +103,13 @@ CREATE TABLE IF NOT EXISTS photos (
 CREATE INDEX IF NOT EXISTS idx_photos_status ON photos(status);
 CREATE INDEX IF NOT EXISTS idx_photos_album ON photos(album_id);
 CREATE INDEX IF NOT EXISTS idx_photos_featured ON photos(featured);
+
+-- R2 objects a re-upload replaced. Deleted once a deploy no longer uses them (src/api/r2-trash.ts).
+CREATE TABLE IF NOT EXISTS r2_trash (
+  key TEXT PRIMARY KEY,
+  queued_at TEXT NOT NULL DEFAULT (datetime('now')),
+  released_at TEXT
+);
 CREATE TABLE IF NOT EXISTS tags (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT UNIQUE NOT NULL,

@@ -3,10 +3,12 @@
  * the only step that writes to Turso, so the build itself stays read-only.
  *
  * Sets the deployment's final status and, on success, stamps deployed_at on
- * every post/project page and draft preview in dist/.
+ * every post/project page and draft preview in dist/, and releases the R2 files
+ * re-uploads replaced before this build started (src/api/r2-trash.ts).
  *
- * Run: DEPLOY_ID=gh-xxx tsx scripts/record-deploy.ts success|failure
+ * Run: DEPLOY_ID=gh-xxx BUILD_STARTED_AT="2026-01-01 00:00:00" tsx scripts/record-deploy.ts success|failure
  * DEPLOY_ID comes from the admin dispatch; pushes to main fall back to the run id.
+ * BUILD_STARTED_AT is UTC; without it nothing is released.
  */
 
 import { existsSync, readdirSync } from "node:fs";
@@ -33,6 +35,13 @@ const stamp = (table: string, slugs: string[], column = "slug") => ({
   args: slugs,
 });
 
+const buildStartedAt = process.env.BUILD_STARTED_AT || "";
+// The minute covers clock drift between the runner and the database.
+const releaseTrash = {
+  sql: "UPDATE r2_trash SET released_at = datetime('now') WHERE released_at IS NULL AND queued_at < datetime(?, '-1 minute')",
+  args: [buildStartedAt],
+};
+
 const postSlugs = slugsIn("post");
 const previewTokens = slugsIn("preview");
 const projectSlugs = slugsIn("project");
@@ -46,6 +55,7 @@ await getDb().batch(
     ...(status === "success" && postSlugs.length ? [stamp("posts", postSlugs)] : []),
     ...(status === "success" && previewTokens.length ? [stamp("posts", previewTokens, "preview_token")] : []),
     ...(status === "success" && projectSlugs.length ? [stamp("projects", projectSlugs)] : []),
+    ...(status === "success" && buildStartedAt ? [releaseTrash] : []),
   ],
   "write",
 );

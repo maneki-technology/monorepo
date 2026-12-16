@@ -9,7 +9,9 @@ import { z } from "zod";
 import type { Env } from "../index.js";
 import { buildSetClauses, toBool } from "../db/helpers.js";
 import { safeJsonParse } from "../db/utils.js";
-import { putThumbnail, deleteThumbnail, safeStem } from "../thumbnails.js";
+import { putThumbnail, thumbnailKeys, safeStem } from "../thumbnails.js";
+import { ALLOWED_TYPES } from "./images.js";
+import { schedulePurge, trashStatements } from "../r2-trash.js";
 
 const createPhotoSchema = z.object({
   r2_key: z.string().min(1),
@@ -250,73 +252,107 @@ export const photos = new Hono<Env>()
     return c.json({ ok: true });
   })
 
-  // Reupload photo — replace image + delete old R2 objects + clear thumbnail/thumbhash
+  // Reupload photo: store the new files and point the row at them. The old files stay
+  // in R2 (queued in r2_trash) until a deploy no longer uses them.
   .post("/:id/reupload", async (c) => {
     const id = Number(c.req.param("id"));
     const db = c.get("db");
     const bucket = c.env.IMAGES_BUCKET;
 
-    // Get existing photo record
     const existing = await db.execute({ sql: "SELECT r2_key, thumbnail_url FROM photos WHERE id = ?", args: [id] });
     if (existing.rows.length === 0) return c.json({ error: "not found" }, 404);
+    const oldKeys = [existing.rows[0].r2_key as string, ...thumbnailKeys(existing.rows[0].thumbnail_url as string)];
 
-    const oldR2Key = existing.rows[0].r2_key as string;
-    const oldThumbUrl = existing.rows[0].thumbnail_url as string;
-
-    // Parse uploaded files
     const body = await c.req.parseBody();
     const file = body.file;
     const thumbnail = body.thumbnail;
     if (!(file instanceof File)) return c.json({ error: "no file provided" }, 400);
-
-    // Delete old R2 objects
-    try {
-      await bucket.delete(oldR2Key);
-    } catch {
-      /* ignore */
+    for (const part of [file, thumbnail, body.thumbnail_small, body.thumbnail_medium, body.thumbnail_display]) {
+      if (part instanceof File && !ALLOWED_TYPES.has(part.type)) {
+        return c.json({ error: `unsupported type: ${part.type}` }, 400);
+      }
     }
-    if (oldThumbUrl) {
-      // Also removes the old 400px sibling, if the old thumbnail was a pair.
-      await deleteThumbnail(bucket, oldThumbUrl);
+    const thumbhash = typeof body.thumbhash === "string" ? body.thumbhash : "";
+    // Sent only when the new file has EXIF; otherwise the photo keeps what it had.
+    const exifJson = typeof body.exif_json === "string" ? body.exif_json : null;
+    if (exifJson !== null) {
+      const parsed = safeJsonParse<unknown>(exifJson, null);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return c.json({ error: "exif_json must be a JSON object" }, 400);
+      }
     }
-
-    // Upload new main image
-    const filename = `${Date.now().toString(36)}-${(file.name || "photo").replace(/[^\w.-]/g, "_")}`;
-    const newKey = `photos/${filename}`;
-    await bucket.put(newKey, await file.arrayBuffer(), {
-      httpMetadata: { contentType: file.type, cacheControl: "public, max-age=31536000, immutable" },
-    });
-    const baseUrl = c.env.IMAGES_BASE_URL || "/api/images";
-    const newUrl = `${baseUrl}/${newKey}`;
-
-    // Upload thumbnail if provided
-    let newThumbUrl = "";
-    if (thumbnail instanceof File) {
-      const stamp = Date.now().toString(36);
-      const stored = await putThumbnail(
-        bucket,
-        baseUrl,
-        `${stamp}-thumb-${safeStem(file.name || "photo")}`,
-        `${stamp}-thumb-${(file.name || "photo").replace(/[^\w.-]/g, "_")}`,
-        thumbnail,
-        body.thumbnail_small,
-        body.thumbnail_medium,
-        body.thumbnail_display,
-      );
-      newThumbUrl = stored.url;
-    }
-
-    // Get dimensions from form data
     const width = Number(body.width) || 0;
     const height = Number(body.height) || 0;
 
-    // Update DB — clear thumbhash, set new URLs
-    await db.execute({
-      sql: `UPDATE photos SET r2_key = ?, url = ?, thumbnail_url = ?, thumbhash = '', width = ?, height = ?, updated_at = datetime('now') WHERE id = ?`,
-      args: [newKey, newUrl, newThumbUrl, width, height, id],
-    });
+    const baseUrl = c.env.IMAGES_BASE_URL || "/api/images";
+    const name = (file.name || "photo").replace(/[^\w.-]/g, "_");
+    const stamp = Date.now().toString(36);
+    const newKey = `photos/${stamp}-${name}`;
+    const newUrl = `${baseUrl}/${newKey}`;
+    const written: string[] = [];
+    let newThumbUrl = "";
+    let rowWriteStarted = false;
 
-    return c.json({ ok: true, url: newUrl, thumbnail_url: newThumbUrl, r2_key: newKey });
+    try {
+      await bucket.put(newKey, await file.arrayBuffer(), {
+        httpMetadata: { contentType: file.type, cacheControl: "public, max-age=31536000, immutable" },
+      });
+      written.push(newKey);
+
+      if (thumbnail instanceof File) {
+        const stored = await putThumbnail(
+          bucket,
+          baseUrl,
+          `${stamp}-thumb-${safeStem(file.name || "photo")}`,
+          `${stamp}-thumb-${name}`,
+          thumbnail,
+          body.thumbnail_small,
+          body.thumbnail_medium,
+          body.thumbnail_display,
+        );
+        newThumbUrl = stored.url;
+        written.push(...thumbnailKeys(newThumbUrl));
+      }
+
+      const sets = ["r2_key = ?", "url = ?", "thumbnail_url = ?", "thumbhash = ?", "width = ?", "height = ?"];
+      const args: (string | number)[] = [newKey, newUrl, newThumbUrl, thumbhash, width, height];
+      if (exifJson !== null) {
+        sets.push("exif_json = ?");
+        args.push(exifJson);
+      }
+      rowWriteStarted = true;
+      await db.batch(
+        [
+          {
+            sql: `UPDATE photos SET ${sets.join(", ")}, updated_at = datetime('now') WHERE id = ?`,
+            args: [...args, id],
+          },
+          ...trashStatements(oldKeys),
+        ],
+        "write",
+      );
+    } catch (err) {
+      // Before the row write, nothing points at the new files yet. After it started, a
+      // lost reply may hide a commit, so they stay (an unused file beats a missing one).
+      if (!rowWriteStarted) await Promise.all(written.map((key) => bucket.delete(key).catch(() => undefined)));
+      console.error("photo reupload failed", err);
+      const error = rowWriteStarted
+        ? "could not confirm the save; reload the gallery to see which image the photo uses"
+        : "could not store the new image; the photo is unchanged";
+      return c.json({ error }, 500);
+    }
+
+    schedulePurge(c);
+    return c.json({
+      ok: true,
+      url: newUrl,
+      thumbnail_url: newThumbUrl,
+      r2_key: newKey,
+      thumbhash,
+      width,
+      height,
+      ...(exifJson !== null ? { exif_json: exifJson } : {}),
+    });
   })
 
   // Soft delete photo by id
