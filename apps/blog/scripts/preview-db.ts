@@ -4,6 +4,7 @@
  *   tsx scripts/preview-db.ts ensure <pr>  creates blog-pr-<pr> from production if missing,
  *                                          mints a 2-week token and writes url/token to $GITHUB_OUTPUT
  *   tsx scripts/preview-db.ts delete <pr>  deletes blog-pr-<pr> (no-op if gone)
+ *   tsx scripts/preview-db.ts sweep [open-pr...]  deletes every blog-pr-<n> whose PR is not listed as open
  *
  * Env: TURSO_API_TOKEN (Platform API), TURSO_URL (production), TURSO_ORG (only if the token sees several orgs).
  */
@@ -18,9 +19,11 @@ interface Database {
 }
 
 const API = "https://api.turso.tech/v1";
-const [command, pr] = process.argv.slice(2);
-if ((command !== "ensure" && command !== "delete") || !/^\d+$/.test(pr ?? "")) {
-  throw new Error("usage: preview-db.ts ensure|delete <pr-number>");
+const [command, ...prs] = process.argv.slice(2);
+const pr = prs[0];
+const usage = command === "sweep" ? prs.every((n) => /^\d+$/.test(n)) : prs.length === 1 && /^\d+$/.test(pr);
+if (!["ensure", "delete", "sweep"].includes(command) || !usage) {
+  throw new Error("usage: preview-db.ts ensure|delete <pr-number> | sweep [open-pr-number...]");
 }
 const apiToken = process.env.TURSO_API_TOKEN;
 if (!apiToken) throw new Error("TURSO_API_TOKEN must be set");
@@ -58,6 +61,18 @@ async function waitUntilReachable(url: string, authToken: string): Promise<void>
 }
 
 const org = await orgSlug();
+
+if (command === "sweep") {
+  const open = new Set(prs);
+  const { databases } = (await api<{ databases: Database[] }>(`/organizations/${org}/databases`))!;
+  const stale = databases.map((d) => /^blog-pr-(\d+)$/.exec(d.Name)).filter((m) => m && !open.has(m[1]));
+  for (const m of stale) {
+    await api(`/organizations/${org}/databases/${m![0]}`, "DELETE", undefined, [404]);
+    console.log(`Deleted ${m![0]}.`);
+  }
+  console.log(`Swept ${stale.length} copies of closed PRs; ${open.size} PRs open.`);
+  process.exit(0);
+}
 
 if (command === "delete") {
   const gone = await api(`/organizations/${org}/databases/${name}`, "DELETE", undefined, [404]);
