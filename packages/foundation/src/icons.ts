@@ -268,21 +268,63 @@ export function registerIconFont(fontUrl: string): Promise<FontFace> {
 }
 
 /**
+ * Code points kept in `Geist-Variable-latin.woff2`: Latin, Vietnamese and the
+ * few symbols the blog header uses. Keep in sync with assets/subset-geist.py.
+ */
+export const GEIST_LATIN_RANGE =
+  "U+0000-00FF, U+0102-0103, U+0110-0111, U+0128-0129, U+0131, U+0152-0153, " +
+  "U+0168-0169, U+0192, U+01A0-01A1, U+01AF-01B0, U+02BB-02BC, U+02C6, U+02DA, U+02DC, " +
+  "U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, " +
+  "U+2000-206F, U+20AB-20AC, U+2122, U+2190-2193, U+2212, U+2215, U+25D0, U+2600, U+FEFF, U+FFFD";
+
+/**
+ * The rest of Geist's characters, for the full-font face. Listing them (instead
+ * of no range) keeps emoji and other characters Geist lacks from pulling in the
+ * full file. Printed by assets/subset-geist.py.
+ */
+export const GEIST_REST_RANGE =
+  "U+0100-0101, U+0104-010F, U+0112-0113, U+0116-0127, U+012A-012B, " +
+  "U+012E-0130, U+0132-0137, U+0139-013E, U+0141-0148, U+014A-014D, " +
+  "U+0150-0151, U+0154-0167, U+016A-017E, U+018F, U+01CD-01CE, U+01E4-01E9, " +
+  "U+0218-021B, U+0237, U+0259, U+02B9, U+02C7-02C8, U+02D8-02D9, U+02DB, " +
+  "U+02DD, U+0302, U+0306-0307, U+030A-030C, U+0312, U+031B, U+0326-0328, " +
+  "U+0335-0338, U+039B, U+03A9, U+03BB-03BC, U+03C0, U+03C9, U+0400-045F, " +
+  "U+0462-0463, U+046A-046B, U+0472-0475, U+0490-0493, U+0496-0497, " +
+  "U+049A-049B, U+04A2-04A3, U+04AE-04B3, U+04B6-04B7, U+04BA-04BB, U+04C0, " +
+  "U+04CF, U+04D8-04D9, U+04E2-04E3, U+04E8-04E9, U+04EE-04EF, U+0E3F, " +
+  "U+1E20-1E21, U+1E80-1E85, U+1E9E, U+2070, U+2074-2079, U+2080-2089, U+20AA, " +
+  "U+20B1, U+20B4, U+20B9, U+20BD, U+2116-2117, U+2153-2155, U+215B-215E, " +
+  "U+2194-2199, U+219D, U+21A9-21AA, U+21B0-21B1, U+21B3-21B5, U+21E4-21E5, " +
+  "U+21E7, U+2202, U+2206, U+220F, U+2211, U+221A, U+221E, U+222B, U+2236, " +
+  "U+2248, U+2260, U+2264-2265, U+2460-2468, U+24EA, U+24FF, U+25B2-25B3, " +
+  "U+25B6-25B7, U+25BC-25BD, U+25C0-25C1, U+25CA-25CC, U+25CF, U+2639-263A, " +
+  "U+2776-277E, U+3003, U+301C, U+A78B-A78C, U+F8FF, U+FB01-FB02";
+
+/**
  * Register the Geist variable font on the document.
  *
  * Call once at app startup. Uses the FontFace API with `display: swap`
  * for a smooth loading experience.
  *
  * @param fontUrl – URL to the Geist-Variable.woff2 file.
+ * @param latinUrl – optional URL to Geist-Variable-latin.woff2. When given,
+ *   Latin and Vietnamese text uses this smaller file and the full font is only
+ *   downloaded if the page shows other characters.
  */
-export function registerGeistFont(fontUrl: string): Promise<FontFace> {
-  const face = new FontFace("Geist", `url(${fontUrl}) format('woff2')`, {
-    weight: "100 900",
-    style: "normal",
-    display: "swap",
+export function registerGeistFont(fontUrl: string, latinUrl?: string): Promise<FontFace> {
+  const descriptors: FontFaceDescriptors = { weight: "100 900", style: "normal", display: "swap" };
+  const full = new FontFace("Geist", `url(${fontUrl}) format('woff2')`, {
+    ...descriptors,
+    ...(latinUrl ? { unicodeRange: GEIST_REST_RANGE } : {}),
   });
-  document.fonts.add(face);
-  return face.load();
+  document.fonts.add(full);
+  if (!latinUrl) return full.load();
+  const latin = new FontFace("Geist", `url(${latinUrl}) format('woff2')`, {
+    ...descriptors,
+    unicodeRange: GEIST_LATIN_RANGE,
+  });
+  document.fonts.add(latin);
+  return latin.load();
 }
 
 // ── Custom Icon Registry ────────────────────────────────────────────

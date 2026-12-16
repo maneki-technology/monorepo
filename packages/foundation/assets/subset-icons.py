@@ -19,6 +19,7 @@ import sys
 try:
     from fontTools.ttLib import TTFont
     from fontTools.subset import Subsetter, Options
+    from fontTools.varLib.instancer import instantiateVariableFont
 except ImportError:
     print("fonttools not found. Install with: pip install fonttools brotli")
     sys.exit(1)
@@ -26,6 +27,7 @@ except ImportError:
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 MANIFEST = os.path.join(SCRIPT_DIR, "icon-manifest.txt")
 OUTPUT = os.path.join(SCRIPT_DIR, "material-symbols-outlined-subset.woff2")
+PINNED_AXES = {"GRAD": 0, "wght": 400}
 
 # Known codepoints for Material Symbols Outlined icons.
 # Source: https://github.com/google/material-design-icons variablefont codepoints
@@ -173,6 +175,10 @@ def main() -> None:
     subsetter = Subsetter(options=options)
     subsetter.populate(unicodes=unicodes)
     subsetter.subset(font)
+
+    # Components always use weight 400 and grade 0; FILL and opsz stay variable.
+    font = instantiateVariableFont(font, PINNED_AXES)
+    font.flavor = "woff2"
 
     font.save(OUTPUT)
     size_kb = os.path.getsize(OUTPUT) / 1024

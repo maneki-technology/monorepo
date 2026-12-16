@@ -9,9 +9,12 @@ Design tokens extracted from the "Foundation UI Kit (Community)" Figma file. Gen
 ```
 foundation/
 ├── assets/
-│   ├── material-symbols-outlined-subset.woff2  # Subsetted icon font (~45 KB)
+│   ├── material-symbols-outlined-subset.woff2  # Subsetted icon font (~16 KB, weight 400 / grade 0)
 │   ├── icon-manifest.txt                       # Icon names included in subset
-│   └── subset-icons.py                         # Script to regenerate subset font
+│   ├── subset-icons.py                         # Script to regenerate subset font
+│   ├── Geist-Variable.woff2                    # Full Geist variable font
+│   ├── Geist-Variable-latin.woff2              # Geist cut to Latin + Vietnamese (~38 KB)
+│   └── subset-geist.py                         # Script to regenerate the Latin cut
 └── src/
     ├── index.ts              # Barrel export (all modules)
     ├── icons.ts              # Icon codepoint constants + registerIconFont()

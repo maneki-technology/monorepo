@@ -13,9 +13,12 @@ Everything downstream (ui-components, grid-layout, flex-layout, charts, both app
 ```
 packages/foundation/
 ├── assets/
-│   ├── material-symbols-outlined-subset.woff2  # Subsetted icon font (~45 KB)
+│   ├── material-symbols-outlined-subset.woff2  # Subsetted icon font (~16 KB)
 │   ├── icon-manifest.txt                       # Icon names in the subset
-│   └── subset-icons.py                         # Script to regenerate the subset
+│   ├── subset-icons.py                         # Script to regenerate the subset
+│   ├── Geist-Variable.woff2                    # Full Geist variable font
+│   ├── Geist-Variable-latin.woff2              # Geist cut to Latin + Vietnamese (~38 KB)
+│   └── subset-geist.py                         # Script to regenerate the Latin cut
 └── src/
     ├── index.ts              # Barrel export
     ├── colors.ts             # 131 palette tokens (13 families x 10 steps + gray-110)
@@ -148,7 +151,7 @@ The module exports helper functions: `getBreakpoint()` resolves a pixel width to
 
 ### Subset Font
 
-Foundation ships a subsetted woff2 of Material Symbols Outlined (~45 KB). The subset contains only the glyphs used by the design system, identified by `assets/icon-manifest.txt`. The full Material Symbols font is not a dependency — the subset is committed directly to the repo.
+Foundation ships a subsetted woff2 of Material Symbols Outlined (~16 KB, with weight pinned to 400 and grade to 0; FILL and opsz stay variable). The subset contains only the glyphs used by the design system, identified by `assets/icon-manifest.txt`. The full Material Symbols font is not a dependency — the subset is committed directly to the repo.
 
 `registerIconFont()` injects a `@font-face` rule pointing at the woff2. Components render icons by setting `font-family: "Material Symbols Outlined"` and placing the Unicode codepoint character as text content.
 
