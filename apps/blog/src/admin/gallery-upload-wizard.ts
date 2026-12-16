@@ -1,9 +1,11 @@
-import { LitElement, html, css, nothing } from "lit";
+import { LitElement, html, css, nothing, unsafeCSS } from "lit";
+import { STATUS_TEXT_ERROR_SUBTLE } from "@maneki/foundation";
 import { customElement, state, property } from "lit/decorators.js";
 import ExifReader from "exifreader";
 import { generateThumbHash } from "../lib/thumbhash.js";
 import "../components/map-picker.js";
 import { api } from "../lib/api.js";
+import { responseErrorMessage } from "../lib/response-error.js";
 import type { Photo, Album, Tag } from "./gallery-types.js";
 import { optimizeImage, generateThumbnailPair, appendThumbnails, measureImage, slugify } from "./gallery-utils.js";
 import "@maneki/ui-components/components/ui-button.js";
@@ -34,6 +36,8 @@ async function pLimit(concurrency: number, tasks: Array<() => Promise<void>>): P
   }
   await Promise.all(executing);
 }
+type UploadStatus = "pending" | "uploading" | "success" | "error" | "skipped";
+
 @customElement("gallery-upload-wizard")
 export class GalleryUploadWizard extends LitElement {
   @property({ type: Boolean }) open = false;
@@ -42,7 +46,8 @@ export class GalleryUploadWizard extends LitElement {
 
   @state() private _uploading = false;
   @state() private _uploadDone = false;
-  @state() private _uploadStatuses: Array<"pending" | "uploading" | "success" | "error"> = [];
+  @state() private _uploadStatuses: UploadStatus[] = [];
+  @state() private _uploadErrors: string[] = [];
   @state() private _wizardStep = 1;
   @state() private _wizardError = "";
   @state() private _uploadFiles: File[] = [];
@@ -121,6 +126,12 @@ export class GalleryUploadWizard extends LitElement {
       padding: 6px 8px;
       background: var(--fd-surface-secondary);
       border-radius: 4px;
+    }
+    .summary-file-error {
+      font-size: 12px;
+      color: ${unsafeCSS(STATUS_TEXT_ERROR_SUBTLE)};
+      margin: 2px 0 0 22px;
+      overflow-wrap: anywhere;
     }
     .file-count {
       font-size: 13px;
@@ -668,13 +679,21 @@ export class GalleryUploadWizard extends LitElement {
       : "None";
     const successCount = this._uploadStatuses.filter((s) => s === "success").length;
     const errorCount = this._uploadStatuses.filter((s) => s === "error").length;
+    const skippedCount = this._uploadStatuses.filter((s) => s === "skipped").length;
     return html`
       <div class="wizard-step wizard-step-scroll">
         ${
           this._uploadDone
             ? html`
-                <ui-alert status=${errorCount > 0 ? "warning" : "success"} size="s" style="margin-bottom:12px">
-                  ${successCount}/${this._uploadFiles.length} uploaded.${errorCount > 0 ? ` ${errorCount} failed.` : ""}
+                <ui-alert
+                  status=${errorCount > 0 ? "error" : skippedCount > 0 ? "warning" : "success"}
+                  size="s"
+                  style="margin-bottom:12px"
+                >
+                  ${successCount}/${this._uploadFiles.length}
+                  uploaded.${errorCount > 0 ? ` ${errorCount} failed.` : ""}${
+                    skippedCount > 0 ? ` ${skippedCount} skipped (not an image).` : ""
+                  }
                 </ui-alert>
               `
             : nothing
@@ -728,13 +747,19 @@ export class GalleryUploadWizard extends LitElement {
                   ? "check_circle"
                   : status === "error"
                     ? "error"
-                    : status === "uploading"
-                      ? "progress_activity"
-                      : "radio_button_unchecked";
+                    : status === "skipped"
+                      ? "remove"
+                      : status === "uploading"
+                        ? "progress_activity"
+                        : "radio_button_unchecked";
+              const reason = this._uploadErrors[i];
               return html`
-                <div class="summary-file" style="display:flex;align-items:center;gap:6px">
-                  <ui-icon name=${icon} size="xs"></ui-icon>
-                  ${m.title}${m.caption ? ` \u2014 ${m.caption}` : ""}${this._uploadFiles[i] ? ` (${(this._uploadFiles[i].size / 1024).toFixed(0)} KB)` : ""}
+                <div class="summary-file">
+                  <div style="display:flex;align-items:center;gap:6px">
+                    <ui-icon name=${icon} size="xs"></ui-icon>
+                    ${m.title}${m.caption ? ` \u2014 ${m.caption}` : ""}${this._uploadFiles[i] ? ` (${(this._uploadFiles[i].size / 1024).toFixed(0)} KB)` : ""}
+                  </div>
+                  ${reason ? html`<div class="summary-file-error">${reason}</div>` : nothing}
                 </div>
               `;
             })}
@@ -811,6 +836,7 @@ export class GalleryUploadWizard extends LitElement {
     this._uploading = true;
     this._uploadDone = false;
     this._uploadStatuses = this._uploadFiles.map(() => "pending");
+    this._uploadErrors = this._uploadFiles.map(() => "");
 
     const tasks = this._uploadFiles.map((_, i) => () => this._uploadSingle(i));
     await pLimit(3, tasks);
@@ -822,10 +848,10 @@ export class GalleryUploadWizard extends LitElement {
   private async _uploadSingle(i: number) {
     const file = this._uploadFiles[i];
     if (!file.type.startsWith("image/")) {
-      this._uploadStatuses = this._uploadStatuses.map((s, j) => (j === i ? "success" : s));
+      this._setStatus(i, "skipped");
       return;
     }
-    this._uploadStatuses = this._uploadStatuses.map((s, j) => (j === i ? "uploading" : s));
+    this._setStatus(i, "uploading");
 
     const exif: Record<string, unknown> = {};
     try {
@@ -852,19 +878,19 @@ export class GalleryUploadWizard extends LitElement {
       this._dispatchWarning("Thumbhash generation failed \u2014 no blur placeholder");
     }
 
-    const optimized = await optimizeImage(file);
-    const { width, height } = await measureImage(optimized);
-
-    const formData = new FormData();
-    formData.append("file", optimized);
     try {
+      const optimized = await optimizeImage(file);
+      const { width, height } = await measureImage(optimized);
+
+      const formData = new FormData();
+      formData.append("file", optimized);
       const res = await fetch("/api/images?prefix=photos", {
         method: "POST",
         body: formData,
         credentials: "same-origin",
       });
       if (!res.ok) {
-        this._uploadStatuses = this._uploadStatuses.map((s, j) => (j === i ? "error" : s));
+        this._setStatus(i, "error", `Image upload failed: ${await responseErrorMessage(res)}`);
         return;
       }
       const data = (await res.json()) as { url: string; name: string; r2_key?: string };
@@ -882,13 +908,17 @@ export class GalleryUploadWizard extends LitElement {
         if (thumbRes.ok) {
           const thumbData = (await thumbRes.json()) as { url: string };
           thumbnailUrl = thumbData.url;
+        } else {
+          this._dispatchWarning(
+            `Thumbnail upload failed (${await responseErrorMessage(thumbRes)}) \u2014 uploading without thumbnail`,
+          );
         }
       } catch {
         this._dispatchWarning("Thumbnail generation failed \u2014 uploading without thumbnail");
       }
 
       const meta = this._uploadMeta[i] ?? { title: file.name.replace(/\.[^.]+$/, ""), caption: "" };
-      await api.api.photos.$post({
+      const saveRes = await api.api.photos.$post({
         json: {
           r2_key: data.r2_key || data.name,
           url: data.url,
@@ -909,10 +939,19 @@ export class GalleryUploadWizard extends LitElement {
           tag_ids: this._batchTagIds,
         },
       });
-      this._uploadStatuses = this._uploadStatuses.map((s, j) => (j === i ? "success" : s));
-    } catch {
-      this._uploadStatuses = this._uploadStatuses.map((s, j) => (j === i ? "error" : s));
+      if (!saveRes.ok) {
+        this._setStatus(i, "error", `Saving the photo failed: ${await responseErrorMessage(saveRes)}`);
+        return;
+      }
+      this._setStatus(i, "success");
+    } catch (err) {
+      this._setStatus(i, "error", err instanceof Error ? err.message : String(err));
     }
+  }
+
+  private _setStatus(i: number, status: UploadStatus, reason = "") {
+    this._uploadStatuses = this._uploadStatuses.map((s, j) => (j === i ? status : s));
+    this._uploadErrors = this._uploadErrors.map((e, j) => (j === i ? reason : e));
   }
 
   private _dispatchWarning(message: string) {
