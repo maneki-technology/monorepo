@@ -38,10 +38,9 @@ styles.replaceSync(/*css*/ `
     transition: none !important;
   }
 
-  /* Reaches under iOS Safari's status bar and toolbars, so those strips fade with it. */
   .backdrop {
     position: absolute;
-    inset: -50vh -50vw;
+    inset: 0;
     background: #000;
     opacity: var(--backdrop-opacity, 1);
   }
