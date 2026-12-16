@@ -123,7 +123,7 @@ Every change gets its own branch (`feat/ui-*`, `fix/*`, `refactor/*`). No direct
 | Visual regression | Playwright screenshots           | Catalog (55 pages), grid-layout (fixtures)          |
 | Accessibility     | axe-core via Playwright          | Catalog (55 pages)                                  |
 | Type checking     | `tsc --noEmit`                   | Per-package                                         |
-| Linting           | ESLint, stylelint, html-validate | Pre-commit hook                                     |
+| Linting           | ESLint, stylelint, html-validate | Pre-commit hook; ESLint + html-validate also in CI  |
 
 CI runs on PRs (`.github/workflows/test.yml`; browser tests in `catalog-test.yml` and `blog-test.yml`, each only when its app or shared packages change). Deploy workflows for blog and catalog.
 

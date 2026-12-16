@@ -21,6 +21,7 @@ maneki-monorepo/
 │   └── toolchains.yml       # npm package manager
 ├── .husky/                   # Pre-commit hook (lint-staged → eslint, prettier, html-validate, stylelint)
 ├── .htmlvalidate.json       # HTML linting config
+├── .htmlvalidateignore     # paths html-validate skips (dist/, node_modules/)
 ├── .npmrc                   # npm config
 ├── .stylelintrc.json        # CSS linting config
 ├── docs/                    # Project-level documentation
@@ -138,7 +139,7 @@ maneki-monorepo/
 - **Multi-entry build for ui-components.** Barrel import + per-component deep imports for tree-shaking.
 - **Dev aliases.** `@maneki/*` resolves to source in dev mode for instant HMR (via `shared/vite-dev-aliases.ts`).
 - **Geist font.** Lives in `@maneki/foundation/assets/`, registered via `registerGeistFont()`.
-- **Pre-commit hook.** husky + lint-staged runs eslint + prettier (ts/js), prettier (json/md/yml/css), html-validate (html) and stylelint (component/foundation styles) on whole staged files.
+- **Pre-commit hook.** husky + lint-staged runs eslint + prettier (ts/js), prettier (json/md/yml/css), html-validate (html) and stylelint (component/foundation styles) on whole staged files. CI runs `npm run lint` and `npm run lint:html` in the `lint` job of the Test workflow.
 - **Lit for admin components.** Admin pages use Lit (`lit@3.3.2`) for reactive rendering. Public blog pages do NOT import Lit.
 - **`<theme-toggle>` for theme switching.** Vanilla Web Component shared across all pages (public + admin). Uses `ui-button` internally, no Lit dependency. Supports `fab` attribute for fixed-position semi-transparent mode.
 - **Admin as static HTML files.** Each admin page (`/admin`, `/admin/editor`, `/admin/gallery`, `/admin/pages`) has its own HTML file and entry script. No SPA routing — CF Pages serves them as static files.

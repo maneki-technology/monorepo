@@ -10,6 +10,7 @@
     "prepare": "husky",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
+    "lint:html": "html-validate apps packages",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
