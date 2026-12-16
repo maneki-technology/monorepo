@@ -1,7 +1,7 @@
 import type { Photo } from "./photo-types.js";
 import { thumbHashBase64ToDataURL } from "../lib/thumbhash.js";
 import { formatAperture, formatCamera, formatExifDate, formatShutter } from "../lib/exif-format.js";
-import { displaySrcset } from "../lib/thumb-variants.js";
+import { displaySrcset, lightboxSizes } from "../lib/thumb-variants.js";
 
 const PEEK_GAP = 24;
 const SLIDE_EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
@@ -1025,8 +1025,7 @@ class PhotoLightbox extends HTMLElement {
 
   /** `sizes` for the photo: its width on screen, as the .image-wrapper img rule lays it out. */
   private _displaySizes(photo: Photo): string {
-    const ar = photo.width > 0 && photo.height > 0 ? photo.width / photo.height : 1.5;
-    return `${Math.ceil(Math.min(window.innerWidth, window.innerHeight * ar))}px`;
+    return lightboxSizes(photo.width, photo.height);
   }
 
   /**

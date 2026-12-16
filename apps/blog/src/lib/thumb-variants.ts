@@ -84,6 +84,12 @@ export function displaySrcset(thumbUrl: string, originalUrl: string, photoWidth:
   return `${display} ${DISPLAY_WIDTH}w, ${originalUrl} ${photoWidth}w`;
 }
 
+/** `sizes` for the lightbox photo: the CSS width it gets when fitted to the viewport. */
+export function lightboxSizes(photoWidth: number, photoHeight: number): string {
+  const ar = photoWidth > 0 && photoHeight > 0 ? photoWidth / photoHeight : 1.5;
+  return `${Math.ceil(Math.min(window.innerWidth, window.innerHeight * ar))}px`;
+}
+
 /** `sizes` for the /photography grid. Mirrors PhotoGrid._getColumnCount breakpoints. */
 export const GRID_THUMB_SIZES =
   "(min-width: 2200px) 17vw, (min-width: 1400px) 20vw, (min-width: 1024px) 25vw, (min-width: 640px) 34vw, calc(100vw - 32px)";

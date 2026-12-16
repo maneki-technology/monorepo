@@ -1,6 +1,6 @@
 import type { Photo } from "./photo-types.js";
 import { thumbHashBase64ToDataURL } from "../lib/thumbhash.js";
-import { thumbSrcset, GRID_THUMB_SIZES } from "../lib/thumb-variants.js";
+import { displaySrcset, lightboxSizes, thumbSrcset, GRID_THUMB_SIZES } from "../lib/thumb-variants.js";
 import { formatCamera } from "../lib/exif-format.js";
 import "@maneki/ui-components/components/ui-image.js";
 
@@ -141,7 +141,8 @@ class PhotoGrid extends HTMLElement {
     // Warm the full-size photo when someone shows intent to open it.
     //
     // What: hovering a tile (pointerover) or pressing/touching it (pointerdown) starts the
-    // download of that tile's original, once per photo. Nothing else fetches originals from
+    // download of the file the lightbox will show for that tile (the 1600px display file or
+    // the original, picked the same way), once per photo. Nothing else fetches originals from
     // the grid; the lightbox still preloads its previous/next photo once it is open.
     //
     // Why: the grid used to preload the original (up to 2400px wide) of every tile within
@@ -398,20 +399,25 @@ class PhotoGrid extends HTMLElement {
     }
   }
 
-  /** Originals already requested by _preloadFull, so repeated hovers don't refetch. */
+  /** Photos already warmed by _preloadFull, so repeated hovers don't refetch. */
   private _warmed = new Set<string>();
 
   private _preloadFull(index: number): void {
     const photo = this._photos[index];
     if (!photo || !photo.thumbnailUrl || photo.thumbnailUrl === photo.url) return;
     if (this._warmed.has(photo.url)) return;
-    // Respect data saver: full-size photos are up to 2400px wide. The lightbox still loads
-    // the original on open, so this only gives up the head start.
+    // Respect data saver: the lightbox still loads the photo on open, so this only gives up
+    // the head start.
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
     if (connection?.saveData) return;
     this._warmed.add(photo.url);
     const img = new Image();
     img.decoding = "async";
+    const srcset = displaySrcset(photo.thumbnailUrl, photo.url, photo.width);
+    if (srcset) {
+      img.sizes = lightboxSizes(photo.width, photo.height);
+      img.srcset = srcset;
+    }
     img.src = photo.url;
   }
 }

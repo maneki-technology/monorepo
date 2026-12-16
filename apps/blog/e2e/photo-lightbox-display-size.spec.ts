@@ -212,6 +212,24 @@ test.describe("lightbox display size on a phone", () => {
     expect(requested.filter((u) => u.includes("/photos/"))).toEqual([]);
   });
 
+  test("touching a grid tile warms the 1600px file, not the original", async ({ page }) => {
+    await page.goto("/photography");
+    const requested = await serve(page, await makeFixtures(page, "g", false));
+    await page.evaluate(
+      (list) => {
+        const grid = document.createElement("photo-grid") as HTMLElement & { setPhotos(p: unknown[]): void };
+        grid.id = "warm-test";
+        document.body.append(grid);
+        grid.setPhotos(list);
+      },
+      [photo(9001, "g")],
+    );
+    await page.locator("#warm-test .grid-item").first().dispatchEvent("pointerdown");
+    await expect.poll(() => requested).toContain(`${HOST}/thumb/g-t4-w1600.webp`);
+    await page.waitForTimeout(300);
+    expect(requested.filter((u) => u.includes("/photos/"))).toEqual([]);
+  });
+
   test("loads the original on zoom, and it lines up with the 1600px file", async ({ page }) => {
     await page.goto("/photography");
     const requested = await serve(page, await makeFixtures(page, "a", false));
