@@ -42,7 +42,9 @@ class MuteToggle extends HTMLElement {
     try {
       if (this._muted) localStorage.setItem("blog-muted", "true");
       else localStorage.removeItem("blog-muted");
-    } catch {}
+    } catch {
+      // Storage can be blocked (private mode); the toggle still works for this page.
+    }
     this._render();
   }
 
