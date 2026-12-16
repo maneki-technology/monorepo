@@ -16,6 +16,11 @@ export default tseslint.config(
     },
   },
   {
+    // Plain Node scripts (e.g. apps/blog/scripts/*.mjs); TypeScript files get globals from their types.
+    files: ["**/*.mjs"],
+    languageOptions: { globals: { process: "readonly", console: "readonly" } },
+  },
+  {
     ignores: [
       "**/dist/**",
       "**/node_modules/**",

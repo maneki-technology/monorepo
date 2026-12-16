@@ -15,7 +15,7 @@ export interface AdminState {
 
 const DEFAULT_STATE: AdminState = { theme: "light", galleryTab: "photos", pagesSelectedSlug: null };
 
-let state: AdminState = { ...DEFAULT_STATE };
+const state: AdminState = { ...DEFAULT_STATE };
 const themeListeners: ThemeListener[] = [];
 
 // ── Theme ──

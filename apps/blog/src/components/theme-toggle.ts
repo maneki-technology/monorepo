@@ -55,7 +55,9 @@ class ThemeToggle extends HTMLElement {
     document.documentElement.setAttribute("data-theme", this._dark ? "heroui-dark" : "heroui");
     try {
       localStorage.setItem("blog-theme", this._dark ? "dark" : "light");
-    } catch {}
+    } catch {
+      // Storage can be blocked (private mode); the toggle still works for this page.
+    }
     this._render();
     this.dispatchEvent(
       new CustomEvent("theme-change", { detail: { dark: this._dark }, bubbles: true, composed: true }),

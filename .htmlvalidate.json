@@ -1,6 +1,7 @@
 {
   "extends": ["html-validate:recommended"],
   "rules": {
+    "doctype-style": ["error", { "style": "lowercase" }],
     "no-trailing-whitespace": "off",
     "no-inline-style": "off",
     "element-permitted-content": "off",
