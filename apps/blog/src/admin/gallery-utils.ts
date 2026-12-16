@@ -2,7 +2,8 @@
  * Shared utility functions for gallery components.
  */
 
-import { resizeAndEncode } from "../lib/image-encode.js";
+import { encodeCanvas, loadImage, resizeAndEncode } from "../lib/image-encode.js";
+import { jpegOrientation, stripJpegMetadata } from "../lib/jpeg-metadata.js";
 import { DISPLAY_WIDTH, THUMB_LARGE_WIDTH, THUMB_MEDIUM_WIDTH, THUMB_SMALL_WIDTH } from "../lib/thumb-variants.js";
 
 export const MAX_WIDTH = 2400;
@@ -12,41 +13,47 @@ export const THUMB_QUALITY = 0.8;
 /** The lightbox shows the display file full screen, so it gets more quality than grid thumbnails. */
 export const DISPLAY_QUALITY = 0.85;
 
+/**
+ * The file to publish as a photo's original: at most MAX_WIDTH wide and without
+ * embedded metadata (camera serials, GPS). A JPEG that needs no resize or rotation
+ * keeps its compressed data; anything else is redrawn with EXIF rotation applied.
+ * SVG, GIF and files the browser can't decode are returned unchanged.
+ */
 export async function optimizeImage(file: File): Promise<File> {
-  if (file.type === "image/svg+xml") return file;
-  if (file.size < 100 * 1024) return file;
+  if (file.type === "image/svg+xml" || file.type === "image/gif") return file;
 
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      let { width, height } = img;
-      if (width <= MAX_WIDTH) {
-        resolve(file);
-        return;
-      }
-      height = Math.round(height * (MAX_WIDTH / width));
-      width = MAX_WIDTH;
-      const canvas = document.createElement("canvas");
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext("2d")!;
-      ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(img, 0, 0, width, height);
-      canvas.toBlob(
-        (blob) => {
-          if (blob) {
-            resolve(new File([blob], file.name, { type: file.type }));
-          } else {
-            resolve(file);
-          }
-        },
-        file.type,
-        QUALITY,
-      );
-    };
-    img.onerror = () => resolve(file);
-    img.src = URL.createObjectURL(file);
-  });
+  const img = await loadImage(file);
+  if (!img) return file;
+
+  if (file.type === "image/jpeg" && img.naturalWidth <= MAX_WIDTH) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (jpegOrientation(bytes) === 1) {
+      const stripped = stripJpegMetadata(bytes);
+      if (stripped) return new File([stripped], file.name, { type: file.type });
+    }
+  }
+
+  let { naturalWidth: width, naturalHeight: height } = img;
+  if (width > MAX_WIDTH) {
+    height = Math.round(height * (MAX_WIDTH / width));
+    width = MAX_WIDTH;
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return file;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, 0, 0, width, height);
+
+  const stem = file.name.replace(/\.[^.]+$/, "");
+  if (file.type === "image/png" || file.type === "image/jpeg") {
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, file.type, QUALITY));
+    if (blob && blob.type === file.type) return new File([blob], file.name, { type: file.type });
+  }
+  const encoded = await encodeCanvas(canvas, QUALITY);
+  if (!encoded) return file;
+  return new File([encoded.blob], `${stem}.${encoded.ext}`, { type: encoded.type });
 }
 
 /**
