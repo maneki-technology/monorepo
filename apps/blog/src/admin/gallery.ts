@@ -6,7 +6,8 @@ import "../components/loading-bounce.js";
 import { loadAdminState, saveThemeToBackend, setGalleryTab } from "./theme.js";
 import { api } from "../lib/api.js";
 import type { Photo, Album, Tag } from "./gallery-types.js";
-import { generateThumbnailPair, measureImage, optimizeImage } from "./gallery-utils.js";
+import { generateThumbnailPair } from "./gallery-utils.js";
+import { reuploadPhoto } from "./photo-reupload.js";
 import "./gallery-upload-wizard.js";
 import "./gallery-photo-modal.js";
 import "./gallery-album-modal.js";
@@ -676,28 +677,14 @@ export class AdminGallery extends LitElement {
       if (!file) return;
       this._reuploadingPhotoId = photo.id;
       try {
-        const optimized = await optimizeImage(file);
-        const { thumb, small, medium } = await generateThumbnailPair(file);
-        const dims = await measureImage(optimized);
-        const formData = new FormData();
-        formData.append("file", optimized);
-        formData.append("thumbnail", thumb);
-        if (small) formData.append("thumbnail_small", small);
-        if (medium) formData.append("thumbnail_medium", medium);
-        formData.append("width", String(dims.width));
-        formData.append("height", String(dims.height));
-        const res = await fetch(`/api/photos/${photo.id}/reupload`, {
-          method: "POST",
-          body: formData,
-          credentials: "same-origin",
-        });
-        if (res.ok) {
-          this._reuploadedPhotoId = photo.id;
-          setTimeout(() => {
-            this._reuploadedPhotoId = null;
-          }, 2000);
-          await this._fetchPhotos();
-        }
+        await reuploadPhoto(photo.id, file);
+        this._reuploadedPhotoId = photo.id;
+        setTimeout(() => {
+          this._reuploadedPhotoId = null;
+        }, 2000);
+        await this._fetchPhotos();
+      } catch (err) {
+        this._showToast(err instanceof Error ? err.message : "Reupload failed.", "error");
       } finally {
         this._reuploadingPhotoId = null;
       }

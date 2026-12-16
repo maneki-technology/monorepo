@@ -4,7 +4,8 @@ import "../components/map-picker.js";
 import { api } from "../lib/api.js";
 import { formatAperture, formatCamera, formatExifDate, formatFocalLength, formatShutter } from "../lib/exif-format.js";
 import type { Photo, Album, Tag } from "./gallery-types.js";
-import { optimizeImage, generateThumbnailPair, measureImage } from "./gallery-utils.js";
+import { generateThumbnailPair } from "./gallery-utils.js";
+import { reuploadPhoto } from "./photo-reupload.js";
 import "@maneki/ui-components/components/ui-button.js";
 import "@maneki/ui-components/components/ui-icon.js";
 import "@maneki/ui-components/components/ui-badge.js";
@@ -609,44 +610,19 @@ export class GalleryPhotoModal extends LitElement {
       if (!file) return;
 
       this._reuploadingPhotoId = photo.id;
+      this._saveError = "";
       try {
-        const optimized = await optimizeImage(file);
-        const { thumb, small, medium } = await generateThumbnailPair(file);
-
-        const dims = await measureImage(optimized);
-
-        const formData = new FormData();
-        formData.append("file", optimized);
-        formData.append("thumbnail", thumb);
-        if (small) formData.append("thumbnail_small", small);
-        if (medium) formData.append("thumbnail_medium", medium);
-        formData.append("width", String(dims.width));
-        formData.append("height", String(dims.height));
-
-        const res = await fetch(`/api/photos/${photo.id}/reupload`, {
-          method: "POST",
-          body: formData,
-          credentials: "same-origin",
-        });
-        if (res.ok) {
-          const data = (await res.json()) as { url: string; thumbnail_url: string; r2_key: string };
-          if (this._editingPhoto?.id === photo.id) {
-            this._editingPhoto = {
-              ...this._editingPhoto,
-              url: data.url,
-              thumbnail_url: data.thumbnail_url,
-              r2_key: data.r2_key,
-              width: dims.width,
-              height: dims.height,
-              thumbhash: "",
-            };
-          }
-          this._reuploadedPhotoId = photo.id;
-          setTimeout(() => {
-            this._reuploadedPhotoId = null;
-          }, 2000);
-          this.dispatchEvent(new CustomEvent("photo-saved"));
+        const data = await reuploadPhoto(photo.id, file);
+        if (this._editingPhoto?.id === photo.id) {
+          this._editingPhoto = { ...this._editingPhoto, ...data };
         }
+        this._reuploadedPhotoId = photo.id;
+        setTimeout(() => {
+          this._reuploadedPhotoId = null;
+        }, 2000);
+        this.dispatchEvent(new CustomEvent("photo-saved"));
+      } catch (err) {
+        this._saveError = err instanceof Error ? err.message : "Reupload failed.";
       } finally {
         this._reuploadingPhotoId = null;
       }

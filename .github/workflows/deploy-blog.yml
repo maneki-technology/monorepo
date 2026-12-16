@@ -82,6 +82,10 @@ jobs:
           TURSO_URL: ${{ steps.previewdb.outputs.url || secrets.TURSO_URL }}
           TURSO_AUTH_TOKEN: ${{ steps.previewdb.outputs.token || secrets.TURSO_AUTH_TOKEN }}
 
+      # Files a re-upload replaced before this moment are no longer in this build.
+      - name: Note build start
+        run: echo "BUILD_STARTED_AT=$(date -u '+%Y-%m-%d %H:%M:%S')" >> "$GITHUB_ENV"
+
       # The build only reads Turso.
       - name: Build blog
         run: |
