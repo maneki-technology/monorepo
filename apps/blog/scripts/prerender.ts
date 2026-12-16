@@ -195,7 +195,8 @@ async function prerender(): Promise<void> {
         writeFileSync(resolve(root, "dist", `${route.id}.html`), page);
       }
 
-      console.log(`  \u2713 /${route.id === "home" ? "" : route.id}`);
+      const shown = route.id.startsWith("preview/") ? "preview/<token>" : route.id;
+      console.log(`  \u2713 /${route.id === "home" ? "" : shown}`);
     }
 
     // Generate 404.html — Cloudflare Pages serves this for unknown routes
