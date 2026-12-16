@@ -16,8 +16,8 @@ import { registerRoute, registerPatternRoute, initRouter } from "./router.js";
 routes.forEach(registerRoute);
 
 // Photography route — only registered if photos exist at build time
-import { photos } from "virtual:photos";
-if (photos.length > 0) {
+import { photoCount } from "virtual:photos-meta";
+if (photoCount > 0) {
   registerRoute({
     id: "photography",
     meta: { title: "Photography", description: "Photos from travels and daily life." },
