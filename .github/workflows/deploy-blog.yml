@@ -10,7 +10,6 @@ on:
       - "packages/grid-layout/**"
       - ".github/workflows/deploy-blog.yml"
   pull_request:
-    branches: [main]
     paths:
       - "apps/blog/**"
       - "packages/ui-components/**"
@@ -57,14 +56,31 @@ jobs:
         run: npm run build
         working-directory: packages/grid-layout
 
+      # A PR gets its own copy of the database; production is never written from a PR.
+      - name: Preview database
+        id: previewdb
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          if [ -z "$TURSO_API_TOKEN" ]; then
+            echo "::notice::TURSO_API_TOKEN not set; this preview reads the production database and skips migrations"
+            exit 0
+          fi
+          npx tsx scripts/preview-db.ts ensure "$PR"
+        working-directory: apps/blog
+        env:
+          TURSO_API_TOKEN: ${{ secrets.TURSO_API_TOKEN }}
+          TURSO_URL: ${{ secrets.TURSO_URL }}
+          TURSO_ORG: ${{ vars.TURSO_ORG }}
+          PR: ${{ github.event.number }}
+
       # Schema first: the build and the API functions deployed below expect it.
       - name: Migrate DB
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' || steps.previewdb.outputs.url != ''
         run: npm run migrate
         working-directory: apps/blog
         env:
-          TURSO_URL: ${{ secrets.TURSO_URL }}
-          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+          TURSO_URL: ${{ steps.previewdb.outputs.url || secrets.TURSO_URL }}
+          TURSO_AUTH_TOKEN: ${{ steps.previewdb.outputs.token || secrets.TURSO_AUTH_TOKEN }}
 
       # The build only reads Turso.
       - name: Build blog
@@ -76,8 +92,18 @@ jobs:
           npm run build
         working-directory: apps/blog
         env:
-          TURSO_URL: ${{ secrets.TURSO_URL }}
-          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_READ_ONLY_AUTH_TOKEN }}
+          TURSO_URL: ${{ steps.previewdb.outputs.url || secrets.TURSO_URL }}
+          TURSO_AUTH_TOKEN: ${{ steps.previewdb.outputs.token || secrets.TURSO_READ_ONLY_AUTH_TOKEN }}
+
+      # After the build, so the token reaches only the server-side API bundle.
+      - name: Point preview API at its database
+        if: steps.previewdb.outputs.url != ''
+        run: |
+          node -e 'require("fs").writeFileSync("src/api/db/preview-db.ts", `export const previewDb: { url: string; authToken: string } | null = ${JSON.stringify({ url: process.env.URL, authToken: process.env.TOKEN })};\n`)'
+        working-directory: apps/blog
+        env:
+          URL: ${{ steps.previewdb.outputs.url }}
+          TOKEN: ${{ steps.previewdb.outputs.token }}
 
       - name: Create Cloudflare Pages project (if needed)
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
@@ -115,21 +141,21 @@ jobs:
             else await github.rest.issues.createComment({ owner, repo, issue_number, body });
 
       - name: Record deploy
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' || steps.previewdb.outputs.url != ''
         run: npx tsx scripts/record-deploy.ts success
         working-directory: apps/blog
         env:
-          TURSO_URL: ${{ secrets.TURSO_URL }}
-          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+          TURSO_URL: ${{ steps.previewdb.outputs.url || secrets.TURSO_URL }}
+          TURSO_AUTH_TOKEN: ${{ steps.previewdb.outputs.token || secrets.TURSO_AUTH_TOKEN }}
           DEPLOY_ID: ${{ github.event.client_payload.deploy_id }}
 
       - name: Record failed deploy
-        if: github.event_name != 'pull_request' && (failure() || cancelled())
+        if: (github.event_name != 'pull_request' || steps.previewdb.outputs.url != '') && (failure() || cancelled())
         run: npx tsx scripts/record-deploy.ts failure
         working-directory: apps/blog
         env:
-          TURSO_URL: ${{ secrets.TURSO_URL }}
-          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+          TURSO_URL: ${{ steps.previewdb.outputs.url || secrets.TURSO_URL }}
+          TURSO_AUTH_TOKEN: ${{ steps.previewdb.outputs.token || secrets.TURSO_AUTH_TOKEN }}
           DEPLOY_ID: ${{ github.event.client_payload.deploy_id }}
 
   # Lighthouse against this commit's preview. Thresholds only warn (lighthouserc.json).
