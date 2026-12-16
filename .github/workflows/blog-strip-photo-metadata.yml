@@ -1,0 +1,93 @@
+name: Strip photo metadata
+
+# Run by hand from the Actions tab. "dry-run" only reports. "apply" uploads cleaned
+# copies under new names and points the database at them; its log is kept as an
+# artifact. "rollback" and "delete-old" read that log from the apply run's ID.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "What to do"
+        type: choice
+        options:
+          - dry-run
+          - apply
+          - rollback
+          - delete-old
+        default: dry-run
+      apply_run_id:
+        description: "For rollback and delete-old: the run ID of the apply run"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: strip-photo-metadata
+  cancel-in-progress: false
+
+jobs:
+  strip:
+    runs-on: ubuntu-latest
+    env:
+      MODE: ${{ inputs.mode }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.16.0"
+          cache: "npm"
+
+      - run: npm ci
+
+      - name: Get the apply run's log
+        if: inputs.mode == 'rollback' || inputs.mode == 'delete-old'
+        uses: actions/download-artifact@v4
+        with:
+          name: strip-photo-metadata-log
+          run-id: ${{ inputs.apply_run_id }}
+          github-token: ${{ github.token }}
+          path: apps/blog/strip-log
+
+      - name: Check R2 access
+        if: inputs.mode != 'rollback'
+        working-directory: apps/blog
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.R2_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if npx --no-install wrangler r2 bucket info maneki-blog-images; then
+            echo "R2 access: ok" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "R2 access: the Cloudflare token can't reach R2. Add a secret R2_API_TOKEN with Workers R2 Storage Edit." >> "$GITHUB_STEP_SUMMARY"
+            if [ "$MODE" != "dry-run" ]; then exit 1; fi
+          fi
+
+      - name: Strip metadata
+        working-directory: apps/blog
+        env:
+          TURSO_URL: ${{ secrets.TURSO_URL }}
+          TURSO_AUTH_TOKEN: ${{ inputs.mode == 'dry-run' && secrets.TURSO_READ_ONLY_AUTH_TOKEN || secrets.TURSO_AUTH_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.R2_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ZONE_ID: ${{ vars.CLOUDFLARE_ZONE_ID }}
+        run: |
+          mkdir -p strip-log
+          case "$MODE" in
+            dry-run) npx tsx scripts/strip-photo-metadata.ts ;;
+            apply) npx tsx scripts/strip-photo-metadata.ts --apply strip-log/log.json ;;
+            rollback) npx tsx scripts/strip-photo-metadata.ts --rollback strip-log/log.json ;;
+            delete-old) npx tsx scripts/strip-photo-metadata.ts --delete-old strip-log/log.json ;;
+          esac
+
+      - name: Keep the log
+        if: always() && inputs.mode == 'apply'
+        uses: actions/upload-artifact@v4
+        with:
+          name: strip-photo-metadata-log
+          path: apps/blog/strip-log/log.json
+          retention-days: 90
+          if-no-files-found: ignore
