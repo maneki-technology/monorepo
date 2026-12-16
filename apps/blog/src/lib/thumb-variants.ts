@@ -3,30 +3,40 @@
  *   thumb/<stem>-w800.webp     stored in photos.thumbnail_url
  *   thumb/<stem>-w400.webp     derived from the 800px URL, offered via srcset
  *   thumb/<stem>-t3-w600.webp  only when the 800px file is named <stem>-t3-w800.webp
+ *   thumb/<stem>-t4-w600.webp  and
+ *   thumb/<stem>-t4-w1600.webp only when the 800px file is named <stem>-t4-w800.webp
  * Older thumbnails don't match the pattern and get no srcset.
  */
 
 export const THUMB_LARGE_WIDTH = 800;
 export const THUMB_MEDIUM_WIDTH = 600;
 export const THUMB_SMALL_WIDTH = 400;
+/** Lightbox display width: sharp on a phone screen, a fraction of the original's bytes. */
+export const DISPLAY_WIDTH = 1600;
 
 const LARGE_SUFFIX = /-w800\.(webp|jpg)$/;
-const TRIO_LARGE_SUFFIX = /-t3-w800\.(webp|jpg)$/;
+const WITH_MEDIUM_SUFFIX = /-t[34]-w800\.(webp|jpg)$/;
+const WITH_DISPLAY_SUFFIX = /-t4-w800\.(webp|jpg)$/;
 
-/** R2 key names for a thumbnail pair, or a trio when `withMedium` is set. `ext` is "webp" or "jpg". */
+/**
+ * R2 key names for a thumbnail pair, a trio when `withMedium` is set, or a trio plus
+ * the 1600px display file when `withDisplay` is set too. `ext` is "webp" or "jpg".
+ */
 export function thumbVariantNames(
   stem: string,
   ext: string,
   withMedium = false,
-): { large: string; medium?: string; small: string } {
+  withDisplay = false,
+): { large: string; medium?: string; small: string; display?: string } {
   if (!withMedium) {
     return { large: `${stem}-w${THUMB_LARGE_WIDTH}.${ext}`, small: `${stem}-w${THUMB_SMALL_WIDTH}.${ext}` };
   }
-  const base = `${stem}-t3`;
+  const base = withDisplay ? `${stem}-t4` : `${stem}-t3`;
   return {
     large: `${base}-w${THUMB_LARGE_WIDTH}.${ext}`,
     medium: `${base}-w${THUMB_MEDIUM_WIDTH}.${ext}`,
     small: `${base}-w${THUMB_SMALL_WIDTH}.${ext}`,
+    ...(withDisplay ? { display: `${base}-w${DISPLAY_WIDTH}.${ext}` } : {}),
   };
 }
 
@@ -37,7 +47,12 @@ export function smallThumbUrl(thumbUrl: string): string {
 
 /** URL of the 600px sibling, or "" when the thumbnail was stored without one. */
 export function mediumThumbUrl(thumbUrl: string): string {
-  return TRIO_LARGE_SUFFIX.test(thumbUrl) ? thumbUrl.replace(LARGE_SUFFIX, `-w${THUMB_MEDIUM_WIDTH}.$1`) : "";
+  return WITH_MEDIUM_SUFFIX.test(thumbUrl) ? thumbUrl.replace(LARGE_SUFFIX, `-w${THUMB_MEDIUM_WIDTH}.$1`) : "";
+}
+
+/** URL of the 1600px display file, or "" when the thumbnail was stored without one. */
+export function displayUrl(thumbUrl: string): string {
+  return WITH_DISPLAY_SUFFIX.test(thumbUrl) ? thumbUrl.replace(LARGE_SUFFIX, `-w${DISPLAY_WIDTH}.$1`) : "";
 }
 
 /**
@@ -55,6 +70,18 @@ export function thumbSrcset(thumbUrl: string, photoWidth: number): string {
   const mediumW = Math.min(w, THUMB_MEDIUM_WIDTH);
   const mid = medium && mediumW > smallW && mediumW < largeW ? `${medium} ${mediumW}w, ` : "";
   return `${small} ${smallW}w, ${mid}${thumbUrl} ${largeW}w`;
+}
+
+/**
+ * `srcset` for the lightbox photo, or "" when there is no display file. The display
+ * file is at most 1600px wide; the original is offered beside it only when wider.
+ * `photoWidth` is the original's width.
+ */
+export function displaySrcset(thumbUrl: string, originalUrl: string, photoWidth: number): string {
+  const display = displayUrl(thumbUrl);
+  if (!display || photoWidth <= 0) return "";
+  if (photoWidth <= DISPLAY_WIDTH) return `${display} ${photoWidth}w`;
+  return `${display} ${DISPLAY_WIDTH}w, ${originalUrl} ${photoWidth}w`;
 }
 
 /** `sizes` for the /photography grid. Mirrors PhotoGrid._getColumnCount breakpoints. */

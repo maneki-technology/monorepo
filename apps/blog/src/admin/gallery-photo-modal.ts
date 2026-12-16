@@ -4,7 +4,7 @@ import "../components/map-picker.js";
 import { api } from "../lib/api.js";
 import { formatAperture, formatCamera, formatExifDate, formatFocalLength, formatShutter } from "../lib/exif-format.js";
 import type { Photo, Album, Tag } from "./gallery-types.js";
-import { optimizeImage, generateThumbnailPair, measureImage } from "./gallery-utils.js";
+import { optimizeImage, generateThumbnailPair, appendThumbnails, measureImage } from "./gallery-utils.js";
 import "@maneki/ui-components/components/ui-button.js";
 import "@maneki/ui-components/components/ui-icon.js";
 import "@maneki/ui-components/components/ui-badge.js";
@@ -611,15 +611,13 @@ export class GalleryPhotoModal extends LitElement {
       this._reuploadingPhotoId = photo.id;
       try {
         const optimized = await optimizeImage(file);
-        const { thumb, small, medium } = await generateThumbnailPair(file);
+        const thumbnails = await generateThumbnailPair(file);
 
         const dims = await measureImage(optimized);
 
         const formData = new FormData();
         formData.append("file", optimized);
-        formData.append("thumbnail", thumb);
-        if (small) formData.append("thumbnail_small", small);
-        if (medium) formData.append("thumbnail_medium", medium);
+        appendThumbnails(formData, "thumbnail", thumbnails);
         formData.append("width", String(dims.width));
         formData.append("height", String(dims.height));
 
@@ -661,11 +659,8 @@ export class GalleryPhotoModal extends LitElement {
       if (!res.ok) return;
       const blob = await res.blob();
       const file = new File([blob], `photo-${photo.id}.jpg`, { type: blob.type });
-      const { thumb, small, medium } = await generateThumbnailPair(file);
       const thumbForm = new FormData();
-      thumbForm.append("file", thumb);
-      if (small) thumbForm.append("file_small", small);
-      if (medium) thumbForm.append("file_medium", medium);
+      appendThumbnails(thumbForm, "file", await generateThumbnailPair(file));
       const uploadRes = await fetch("/api/images?prefix=thumb", {
         method: "POST",
         body: thumbForm,
