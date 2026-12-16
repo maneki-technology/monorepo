@@ -14,5 +14,8 @@ declare module "virtual:posts" {
 
 declare module "virtual:drafts" {
   import type { Post } from "virtual:posts";
-  export const drafts: Post[];
+  export interface Draft extends Post {
+    previewToken: string;
+  }
+  export const drafts: Draft[];
 }

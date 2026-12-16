@@ -12,6 +12,8 @@ export interface Post {
   /** JSON snapshot of content at last publish — used to detect unpublished changes */
   publishedSnapshot: string | null;
   deployedAt: string | null;
+  /** Secret in the draft's preview link, /preview/<token> */
+  previewToken: string | null;
 }
 
 export interface Project {

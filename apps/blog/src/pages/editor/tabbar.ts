@@ -148,6 +148,7 @@ export class EditorTabbar extends LitElement {
       persisted: false,
       publishedSnapshot: null,
       deployedAt: null,
+      previewToken: null,
     };
     setState({ allPosts: [post, ...state.allPosts], openTabs: [...state.openTabs, post] });
     loadPostIntoEditor(post);

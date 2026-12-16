@@ -1556,7 +1556,8 @@ export class EditorPage extends LitElement {
     if (state.activeTabType === "project") {
       return !!state.allProjects.find((p) => p.slug === slug)?.deployedAt;
     }
-    return !!state.allPosts.find((p) => p.slug === slug)?.deployedAt;
+    const post = state.allPosts.find((p) => p.slug === slug);
+    return !!post?.deployedAt && (post.status !== "draft" || !!post.previewToken);
   }
 
   private async _onShare(): Promise<void> {
@@ -1571,7 +1572,7 @@ export class EditorPage extends LitElement {
     if (isProject) {
       path = `/project/${slug}`;
     } else if (status === "draft") {
-      path = `/draft/${slug}`;
+      path = `/preview/${(item as Post).previewToken}`;
     } else {
       path = `/post/${slug}`;
     }
@@ -1720,7 +1721,10 @@ export class EditorPage extends LitElement {
     renderPreview(this.shadowRoot!, this._previewRef.value);
   }
 
-  getPostData(): Omit<Post, "slug" | "updatedAt" | "publishedAt" | "persisted" | "publishedSnapshot" | "deployedAt"> {
+  getPostData(): Omit<
+    Post,
+    "slug" | "updatedAt" | "publishedAt" | "persisted" | "publishedSnapshot" | "deployedAt" | "previewToken"
+  > {
     return {
       title: this.postTitle,
       date: this.postDate,
@@ -1824,6 +1828,7 @@ export class EditorPage extends LitElement {
       persisted: false,
       publishedSnapshot: null,
       deployedAt: null,
+      previewToken: null,
     };
     setState({ allPosts: [post, ...state.allPosts], openTabs: [...state.openTabs, post] });
     loadPostIntoEditor(post);

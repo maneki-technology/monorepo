@@ -49,7 +49,8 @@ async function prerender(): Promise<void> {
     type PrerenderRoute = {
       id: string;
       render: () => string;
-      meta?: { title?: string; description?: string; image?: PageImage };
+      meta?: { title?: string; description?: string; image?: PageImage; robots?: string };
+      analytics?: boolean;
       preloadImages?: () => Array<string | { href: string; srcset?: string; sizes?: string; media?: string }>;
     };
     interface RouteModule {
@@ -127,7 +128,6 @@ async function prerender(): Promise<void> {
     const analyticsScripts = analyticsSnippet();
 
     let shell = readFileSync(resolve(root, "dist/index.html"), "utf-8");
-    shell = shell.replace("</body>", `${analyticsScripts}\n</body>`);
     shell = shell.replace("</head>", `${fontPreload}\n${fontFaceStyle}\n</head>`);
     // Same link main.ts adds when there are photos, here so the header has its final size before JS runs
     const { photos } = (await vite.ssrLoadModule("virtual:photos")) as { photos: unknown[] };
@@ -137,6 +137,8 @@ async function prerender(): Promise<void> {
         '<a href="/photography" data-route="photography">Photography</a>\n          <a href="/about" data-route="about">',
       );
     }
+    const shellWithoutAnalytics = shell;
+    shell = shell.replace("</body>", `${analyticsScripts}\n</body>`);
     console.log(`Prerendering ${allRoutes.length} routes...`);
 
     for (const route of allRoutes) {
@@ -145,7 +147,7 @@ async function prerender(): Promise<void> {
       const pageUrl = route.id === "home" ? `${SITE_URL}/` : `${SITE_URL}/${route.id}`;
 
       // Inject content + meta into shell
-      let page = shell.replace(
+      let page = (route.analytics === false ? shellWithoutAnalytics : shell).replace(
         /<main id="content">[\s\S]*?<\/main>/,
         () => `<main id="content" data-prerendered>${html}</main>`,
       );
@@ -154,6 +156,7 @@ async function prerender(): Promise<void> {
         url: pageUrl,
         description: route.meta?.description,
         image: route.meta?.image,
+        robots: route.meta?.robots,
       });
 
       // Preload above-the-fold images (e.g. the LCP image). They render inside the

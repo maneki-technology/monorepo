@@ -1,3 +1,4 @@
+// Prerender only: importing this from the client bundle would ship every draft to every visitor.
 import { drafts } from "virtual:drafts";
 import type { Route } from "../router.js";
 
@@ -10,9 +11,9 @@ function formatDate(dateStr: string): string {
 }
 
 export const draftRoutes: Route[] = drafts.map((draft) => ({
-  id: `draft/${draft.slug}`,
+  id: `preview/${draft.previewToken}`,
   render: () => `
-    <article>
+    <article data-preview="${draft.previewToken}">
       <ui-alert status="warning" emphasis="subtle" size="m" class="mb-3">This is an unpublished draft shared for review.</ui-alert>
       <a href="/blog" class="inline-link body-02 arrow-link"><span class="arrow-left">←</span> <span class="link-text">Back to blog</span></a>
       <h1 class="heading-02 mt-3">${draft.title}</h1>
@@ -28,11 +29,8 @@ export const draftRoutes: Route[] = drafts.map((draft) => ({
   meta: {
     title: `[Draft] ${draft.title}`,
     description: draft.excerpt,
+    robots: "noindex, nofollow",
   },
+  analytics: false,
   showProgress: true,
 }));
-
-/** Lookup a single draft route by ID — used by lazy router. */
-export function findDraftRoute(id: string): Route | undefined {
-  return draftRoutes.find((r) => r.id === id);
-}

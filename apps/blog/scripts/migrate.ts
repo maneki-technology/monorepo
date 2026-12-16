@@ -201,6 +201,17 @@ try {
 // Create any missing tables
 await db.executeMultiple(SCHEMA);
 
+// Add preview_token to posts: the secret in a draft's preview link (/preview/<token>)
+try {
+  await db.execute("ALTER TABLE posts ADD COLUMN preview_token TEXT");
+  console.log("Added preview_token column to posts.");
+} catch {
+  console.log("posts.preview_token already exists.");
+}
+await db.execute("UPDATE posts SET preview_token = lower(hex(randomblob(16))) WHERE preview_token IS NULL");
+await db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_posts_preview_token ON posts(preview_token)");
+console.log("Backfilled posts.preview_token.");
+
 // TTL cleanup: delete stale conversations older than 30 days
 await db.executeMultiple(`
   DELETE FROM review_conversations WHERE updated_at < datetime('now', '-30 days');
