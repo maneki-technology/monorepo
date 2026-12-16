@@ -1,14 +1,11 @@
 name: Deploy Blog
 
 on:
-  push:
+  # Production deploys once both test workflows pass on a main commit (gate job below).
+  workflow_run:
+    workflows: [Test, Blog Test]
+    types: [completed]
     branches: [main]
-    paths:
-      - "apps/blog/**"
-      - "packages/ui-components/**"
-      - "packages/foundation/**"
-      - "packages/grid-layout/**"
-      - ".github/workflows/deploy-blog.yml"
   pull_request:
     paths:
       - "apps/blog/**"
@@ -19,14 +16,61 @@ on:
   repository_dispatch:
     types: [deploy-blog]
 
-# A newer deploy supersedes a running one: each run builds the full site from its
-# commit, and Cloudflare only promotes a finished upload. PR previews group per branch.
-concurrency:
-  group: deploy-blog-${{ github.event_name == 'pull_request' && github.ref || 'prod' }}
-  cancel-in-progress: true
-
 jobs:
+  # Each test workflow that finishes on main starts this workflow. Deploy only when this
+  # commit ran both, both passed, this run is the one that finished last, and no newer
+  # commit is already being tested.
+  gate:
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      deploy: ${{ steps.check.outputs.deploy }}
+    steps:
+      - id: check
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const trigger = context.payload.workflow_run;
+            const sha = trigger.head_sha;
+            const runsOf = async (workflow_id) =>
+              (await github.rest.actions.listWorkflowRuns({ owner, repo, workflow_id, branch: "main", event: "push", per_page: 30 }))
+                .data.workflow_runs;
+            const [unit, browser] = await Promise.all([runsOf("test.yml"), runsOf("blog-test.yml")]);
+            const skip = (why) => {
+              core.notice(`Not deploying ${sha.slice(0, 7)}: ${why}`);
+              core.setOutput("deploy", "false");
+            };
+
+            const mine = [unit.find((r) => r.head_sha === sha), browser.find((r) => r.head_sha === sha)];
+            if (mine.some((r) => !r)) return skip("this commit did not run both Test and Blog Test, so it changed nothing the blog builds from");
+            if (mine.some((r) => r.status !== "completed")) return skip("the other test workflow is still running; it starts this workflow again when it finishes");
+            if (mine.some((r) => r.conclusion !== "success")) return skip("a test workflow failed on this commit");
+            const last = mine[1].updated_at > mine[0].updated_at ? mine[1] : mine[0];
+            if (last.id !== trigger.id) return skip("the other test workflow finished last and deploys this commit");
+
+            const testedBoth = new Set(browser.map((r) => r.head_sha));
+            const newer = unit.find((r) => r.head_sha !== sha && testedBoth.has(r.head_sha) && r.created_at > mine[0].created_at);
+            if (newer) return skip(`newer commit ${newer.head_sha.slice(0, 7)} is on main and deploys once its tests pass`);
+
+            core.setOutput("deploy", "true");
+
   deploy:
+    needs: gate
+    # A skipped gate (pull requests, admin dispatches) still lets the deploy run.
+    if: ${{ !cancelled() && needs.gate.result != 'failure' && (github.event_name != 'workflow_run' || needs.gate.outputs.deploy == 'true') }}
+    # A newer deploy supersedes a running one: each run builds the full site from its
+    # commit, and Cloudflare only promotes a finished upload. PR previews group per branch.
+    concurrency:
+      group: deploy-blog-${{ github.event_name == 'pull_request' && github.ref || 'prod' }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -36,6 +80,9 @@ jobs:
       preview-url: ${{ github.event_name == 'pull_request' && steps.deploy.outputs.deployment-url || '' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # workflow_run runs on main's newest commit; build the one that was tested.
+          ref: ${{ github.event.workflow_run.head_sha }}
 
       - uses: actions/setup-node@v4
         with:
@@ -166,6 +213,9 @@ jobs:
   lighthouse:
     needs: deploy
     if: github.event_name == 'pull_request' && needs.deploy.outputs.preview-url != ''
+    concurrency:
+      group: deploy-blog-lighthouse-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     continue-on-error: true
     timeout-minutes: 20
