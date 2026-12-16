@@ -3,7 +3,9 @@
  * and exposes them as virtual modules.
  *
  * Usage:
- *   import { photos, featuredPhotos, categories } from "virtual:photos";
+ *   import { photos, featuredPhotos, tags } from "virtual:photos";
+ *   import { featuredPhotos } from "virtual:photos-featured";
+ *   import { photoCount } from "virtual:photos-meta";
  *   import { albums } from "virtual:albums";
  *
  * Requires TURSO_URL + TURSO_AUTH_TOKEN env vars at build time.
@@ -16,14 +18,34 @@ import { getDb } from "./db.js";
 const PHOTOS_MODULE_ID = "virtual:photos";
 const PHOTOS_RESOLVED_ID = "\0" + PHOTOS_MODULE_ID;
 
+const FEATURED_MODULE_ID = "virtual:photos-featured";
+const FEATURED_RESOLVED_ID = "\0" + FEATURED_MODULE_ID;
+
+const META_MODULE_ID = "virtual:photos-meta";
+const META_RESOLVED_ID = "\0" + META_MODULE_ID;
+
 const ALBUMS_MODULE_ID = "virtual:albums";
 const ALBUMS_RESOLVED_ID = "\0" + ALBUMS_MODULE_ID;
 
 const EMPTY_PHOTOS = "export const photos = [];\nexport const featuredPhotos = [];\nexport const tags = [];";
 const EMPTY_ALBUMS = "export const albums = [];";
 
+interface PhotoData {
+  photos: unknown[];
+  featured: unknown[];
+  tags: string[];
+}
+
 export function photographyPlugin(): Plugin {
-  async function loadPhotos(): Promise<string> {
+  let photoData: Promise<PhotoData> | null = null;
+
+  /** One query per build, shared by the three photo modules. */
+  function getPhotoData(): Promise<PhotoData> {
+    photoData ??= fetchPhotos();
+    return photoData;
+  }
+
+  async function fetchPhotos(): Promise<PhotoData> {
     const db = getDb();
     try {
       const result = await db.execute(
@@ -69,7 +91,7 @@ export function photographyPlugin(): Plugin {
       console.log(
         `[photography] Loaded ${photos.length} published photos (${featured.length} featured, ${tags.length} tags)`,
       );
-      return `export const photos = ${JSON.stringify(photos)};\nexport const featuredPhotos = ${JSON.stringify(featured)};\nexport const tags = ${JSON.stringify(tags)};`;
+      return { photos, featured, tags };
     } catch (err) {
       console.error("[photography] Failed to fetch photos from Turso:", err);
       throw err;
@@ -101,14 +123,36 @@ export function photographyPlugin(): Plugin {
     }
   }
 
+  async function loadPhotos(): Promise<string> {
+    const { photos, featured, tags } = await getPhotoData();
+    return `export const photos = ${JSON.stringify(photos)};\nexport const featuredPhotos = ${JSON.stringify(featured)};\nexport const tags = ${JSON.stringify(tags)};`;
+  }
+
+  async function loadFeatured(): Promise<string> {
+    const { featured } = await getPhotoData();
+    return `export const featuredPhotos = ${JSON.stringify(featured)};`;
+  }
+
+  async function loadMeta(): Promise<string> {
+    const { photos } = await getPhotoData();
+    return `export const photoCount = ${photos.length};`;
+  }
+
   return {
     name: "photography",
+    buildStart() {
+      photoData = null;
+    },
     resolveId(id) {
       if (id === PHOTOS_MODULE_ID) return PHOTOS_RESOLVED_ID;
+      if (id === FEATURED_MODULE_ID) return FEATURED_RESOLVED_ID;
+      if (id === META_MODULE_ID) return META_RESOLVED_ID;
       if (id === ALBUMS_MODULE_ID) return ALBUMS_RESOLVED_ID;
     },
     async load(id) {
       if (id === PHOTOS_RESOLVED_ID) return loadPhotos();
+      if (id === FEATURED_RESOLVED_ID) return loadFeatured();
+      if (id === META_RESOLVED_ID) return loadMeta();
       if (id === ALBUMS_RESOLVED_ID) return loadAlbums();
     },
   };

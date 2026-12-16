@@ -1,6 +1,6 @@
 import { posts } from "virtual:posts";
 import { pinnedProjects } from "virtual:projects";
-import { featuredPhotos } from "virtual:photos";
+import { featuredPhotos } from "virtual:photos-featured";
 import { getPage } from "virtual:pages";
 import { projectCardMedia } from "../lib/project-card.js";
 import { thumbHashBase64ToDataURL } from "../lib/thumbhash.js";

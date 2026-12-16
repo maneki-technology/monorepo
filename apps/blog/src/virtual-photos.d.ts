@@ -23,3 +23,12 @@ declare module "virtual:photos" {
   export const featuredPhotos: VirtualPhoto[];
   export const tags: string[];
 }
+
+declare module "virtual:photos-featured" {
+  import type { VirtualPhoto } from "virtual:photos";
+  export const featuredPhotos: VirtualPhoto[];
+}
+
+declare module "virtual:photos-meta" {
+  export const photoCount: number;
+}

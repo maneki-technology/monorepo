@@ -55,7 +55,7 @@ maneki-monorepo/
 │       │   └── pages.html        # Pages editor entry point (/admin/pages)
 │       ├── functions/        # CF Pages Functions (Hono API adapter)
 │       │   └── api/[[route]].ts
-│       ├── plugins/          # Vite plugins: markdown-posts (Turso), auto-ui-components, sitemap, rss-feed, photography (virtual:photos, virtual:albums), pages (virtual:pages)
+│       ├── plugins/          # Vite plugins: markdown-posts (Turso), auto-ui-components, sitemap, rss-feed, photography (virtual:photos, virtual:photos-featured, virtual:photos-meta, virtual:albums), pages (virtual:pages)
 │       ├── scripts/          # prerender.ts, migrate.ts, seed-posts.ts, seed-resume.ts, seed-about.ts, seed-home.ts
 │       ├── wrangler.toml     # CF Pages local dev config
 │       └── src/
@@ -102,7 +102,7 @@ maneki-monorepo/
 | Personal blog + portfolio             | `apps/blog/`                                            | Hono API + Turso DB, CF Pages Functions, static prerendering, admin system at /admin, editor with RPC client                                                                              |
 | Blog API routes                       | `apps/blog/src/api/`                                    | Hono: posts CRUD, ui-state, deploy trigger, image upload (R2), photos CRUD, albums CRUD, review (AI streaming), brainstorm (AI streaming), review-conversations, brainstorm-conversations |
 | Blog editor                           | `apps/blog/src/pages/editor/`                           | 20 modules: state, sidebar (Lit), tabbar (Lit), preview, toolbar, upload, api, types, review-panel, brainstorm-panel + more                                                               |
-| Blog Vite plugins                     | `apps/blog/plugins/`                                    | markdown-posts (Turso), auto-ui-components, sitemap (Turso), rss-feed (Turso), photography (virtual:photos, virtual:albums), pages (virtual:pages)                                        |
+| Blog Vite plugins                     | `apps/blog/plugins/`                                    | markdown-posts (Turso), auto-ui-components, sitemap (Turso), rss-feed (Turso), photography (virtual:photos, virtual:photos-*, virtual:albums), pages (virtual:pages)                      |
 | Blog scripts                          | `apps/blog/scripts/`                                    | prerender.ts, migrate.ts, seed-posts.ts, seed-resume.ts, seed-about.ts, seed-home.ts                                                                                                      |
 | Shared Vite config                    | `shared/`                                               | Dev aliases for cross-package HMR                                                                                                                                                         |
 | Linting                               | `.stylelintrc.json`, `.htmlvalidate.json`, `.husky/`    | CSS + HTML linting with pre-commit hook                                                                                                                                                   |

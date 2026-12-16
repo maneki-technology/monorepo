@@ -40,7 +40,7 @@ Full-stack blog and portfolio app deployed on Cloudflare Pages. Two distinct fro
 | `inject-tokens`      | transformIndexHtml | Injects foundation + HeroUI CSS tokens into `<head>` (eliminates FOUC) |
 | `markdown-posts`     | virtual module     | `virtual:posts`, `virtual:drafts` — Turso → markdown-it + Shiki → HTML |
 | `portfolio-projects` | virtual module     | `virtual:projects` — Turso → HTML                                      |
-| `photography`        | virtual module     | `virtual:photos`, `virtual:albums` — Turso → JSON                      |
+| `photography`        | virtual module     | `virtual:photos(-featured,-meta)`, `virtual:albums` — Turso → JSON     |
 | `auto-ui-components` | transform          | Auto-registers `@maneki/ui-components`                                 |
 | `sitemap`            | closeBundle        | Generates `sitemap.xml` from Turso slugs                               |
 | `rss-feed`           | closeBundle        | Generates `rss.xml` from Turso posts                                   |
@@ -56,12 +56,14 @@ Turso DB ──(build time)──→ Vite plugin ──→ virtual module ──
                               import { posts } from "virtual:posts"
 ```
 
-6 virtual modules:
+8 virtual modules:
 
 - `virtual:posts` — published blog posts (markdown → HTML with Shiki highlighting)
 - `virtual:drafts` — draft posts with a `preview_token` (same pipeline). Prerender only: the client bundle never imports it
 - `virtual:projects` — portfolio projects
-- `virtual:photos` — published photos with EXIF, tags, thumbhash
+- `virtual:photos` — published photos with EXIF, tags, thumbhash. Only /photography, the map page and prerender import it
+- `virtual:photos-featured` — featured photos only, for the home page
+- `virtual:photos-meta` — `photoCount` only, so `main.ts` can add the Photography nav link without the photo list in the main bundle
 - `virtual:albums` — published albums with photo counts
 - `virtual:pages` — generic CMS pages (about, resume, home tagline)
 
