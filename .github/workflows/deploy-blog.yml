@@ -212,7 +212,8 @@ jobs:
   # Lighthouse against this commit's preview. Thresholds only warn (lighthouserc.json).
   lighthouse:
     needs: deploy
-    if: github.event_name == 'pull_request' && needs.deploy.outputs.preview-url != ''
+    # Plain success() would skip this too, because the gate before deploy is skipped on PRs.
+    if: ${{ !cancelled() && needs.deploy.result == 'success' && github.event_name == 'pull_request' && needs.deploy.outputs.preview-url != '' }}
     concurrency:
       group: deploy-blog-lighthouse-${{ github.ref }}
       cancel-in-progress: true
