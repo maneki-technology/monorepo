@@ -10,7 +10,7 @@ import type { Env } from "../index.js";
 import { buildSetClauses, toJson } from "../db/helpers.js";
 import { safeJsonParse } from "../db/utils.js";
 import { slugify } from "../../lib/slug.js";
-import { deletedPostSlug, freePostSlug, moveConversations } from "../db/post-slugs.js";
+import { deletedSlug, freeSlug, moveConversations } from "../db/slugs.js";
 
 const createPostSchema = z.object({
   title: z.string().min(1),
@@ -93,7 +93,7 @@ export const posts = new Hono<Env>()
   .post("/", zValidator("json", createPostSchema), async (c) => {
     const { title, slug: requestedSlug, body_md, excerpt, tags, status, date } = c.req.valid("json");
     const db = c.get("db");
-    const slug = await freePostSlug(db, requestedSlug);
+    const slug = await freeSlug(db, "post", requestedSlug);
 
     const createdAt = date || new Date().toISOString();
     await db.execute({
@@ -139,7 +139,7 @@ export const posts = new Hono<Env>()
 
     let newSlug = slug;
     if (renaming) {
-      newSlug = await freePostSlug(db, updates.new_slug!, slug);
+      newSlug = await freeSlug(db, "post", updates.new_slug!, slug);
       if (newSlug !== slug) {
         setClauses.push("slug = ?");
         args.push(newSlug);
@@ -151,7 +151,7 @@ export const posts = new Hono<Env>()
     await db.batch(
       [
         { sql: `UPDATE posts SET ${setClauses.join(", ")} WHERE slug = ?`, args },
-        ...(newSlug !== slug ? moveConversations(slug, newSlug) : []),
+        ...(newSlug !== slug ? moveConversations("post", slug, newSlug) : []),
       ],
       "write",
     );
@@ -171,14 +171,14 @@ export const posts = new Hono<Env>()
   .delete("/:slug", async (c) => {
     const db = c.get("db");
     const slug = c.req.param("slug");
-    const parked = deletedPostSlug(slug);
+    const parked = deletedSlug(slug);
     await db.batch(
       [
         {
           sql: "UPDATE posts SET slug = ?, status = 'deleted', updated_at = datetime('now') WHERE slug = ?",
           args: [parked, slug],
         },
-        ...moveConversations(slug, parked),
+        ...moveConversations("post", slug, parked),
       ],
       "write",
     );
@@ -215,7 +215,7 @@ export const posts = new Hono<Env>()
     if (slug.startsWith("draft-") && updates.title) {
       const base = slugify(updates.title);
       if (base) {
-        newSlug = await freePostSlug(db, updates.date ? `${updates.date}-${base}` : base, slug);
+        newSlug = await freeSlug(db, "post", updates.date ? `${updates.date}-${base}` : base, slug);
       }
       if (newSlug !== slug) {
         setClauses.push("slug = ?");
@@ -227,7 +227,7 @@ export const posts = new Hono<Env>()
     await db.batch(
       [
         { sql: `UPDATE posts SET ${setClauses.join(", ")} WHERE slug = ?`, args },
-        ...(newSlug !== slug ? moveConversations(slug, newSlug) : []),
+        ...(newSlug !== slug ? moveConversations("post", slug, newSlug) : []),
       ],
       "write",
     );
@@ -276,13 +276,13 @@ export const posts = new Hono<Env>()
     const now = Date.now();
     await db.batch(
       slugs.flatMap((slug) => {
-        const parked = deletedPostSlug(slug, now);
+        const parked = deletedSlug(slug, now);
         return [
           {
             sql: "UPDATE posts SET slug = ?, status = 'deleted', updated_at = datetime('now') WHERE slug = ?",
             args: [parked, slug],
           },
-          ...moveConversations(slug, parked),
+          ...moveConversations("post", slug, parked),
         ];
       }),
       "write",

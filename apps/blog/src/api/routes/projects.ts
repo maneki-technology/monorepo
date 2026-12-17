@@ -9,6 +9,8 @@ import { z } from "zod";
 import type { Env } from "../index.js";
 import { buildSetClauses, toJson, toBool } from "../db/helpers.js";
 import { safeJsonParse } from "../db/utils.js";
+import { deletedSlug, freeSlug, moveConversations } from "../db/slugs.js";
+import { slugify } from "../../lib/slug.js";
 
 const createProjectSchema = z.object({
   title: z.string().min(1),
@@ -81,9 +83,21 @@ export const projects = new Hono<Env>()
 
   // Create project
   .post("/", zValidator("json", createProjectSchema), async (c) => {
-    const { title, slug, description, body_md, tech, url, repo, image, pinned, sort_order, status } =
-      c.req.valid("json");
+    const {
+      title,
+      slug: requestedSlug,
+      description,
+      body_md,
+      tech,
+      url,
+      repo,
+      image,
+      pinned,
+      sort_order,
+      status,
+    } = c.req.valid("json");
     const db = c.get("db");
+    const slug = await freeSlug(db, "project", requestedSlug);
 
     await db.execute({
       sql: `INSERT INTO projects (title, slug, description, body_md, tech, url, repo, image, pinned, sort_order, status, updated_at)
@@ -145,56 +159,62 @@ export const projects = new Hono<Env>()
       sort_order: "sort_order",
       status: "status",
     });
-    // Atomic slug rename
-    let newSlug = slug;
-    if (updates.new_slug !== undefined && updates.new_slug !== slug) {
-      setClauses.push("slug = ?");
-      args.push(updates.new_slug);
-      newSlug = updates.new_slug;
-    }
-
-    if (setClauses.length === 0) {
+    const renaming = updates.new_slug !== undefined && updates.new_slug !== slug;
+    if (setClauses.length === 0 && !renaming) {
       return c.json({ error: "no fields to update" }, 400);
     }
 
+    const existing = await db.execute({ sql: "SELECT 1 FROM projects WHERE slug = ?", args: [slug] });
+    if (!existing.rows.length) {
+      return c.json({ error: "not found" }, 404);
+    }
+
+    let newSlug = slug;
+    if (renaming) {
+      newSlug = await freeSlug(db, "project", updates.new_slug!, slug);
+      if (newSlug !== slug) {
+        setClauses.push("slug = ?");
+        args.push(newSlug);
+      }
+    }
     setClauses.push("updated_at = datetime('now')");
     args.push(slug);
 
-    await db.execute({
-      sql: `UPDATE projects SET ${setClauses.join(", ")} WHERE slug = ?`,
-      args,
-    });
+    await db.batch(
+      [
+        { sql: `UPDATE projects SET ${setClauses.join(", ")} WHERE slug = ?`, args },
+        ...(newSlug !== slug ? moveConversations("project", slug, newSlug) : []),
+      ],
+      "write",
+    );
 
-    // Cascade slug rename to conversation tables
-    if (newSlug !== slug) {
-      await db.execute({
-        sql: "UPDATE review_conversations SET slug = ? WHERE slug = ? AND type = 'project'",
-        args: [newSlug, slug],
-      });
-      await db.execute({
-        sql: "UPDATE brainstorm_conversations SET slug = ? WHERE slug = ? AND type = 'project'",
-        args: [newSlug, slug],
-      });
-    }
     const result = await db.execute({
       sql: "SELECT * FROM projects WHERE slug = ?",
-      args: [slug],
+      args: [newSlug],
     });
     const project = {
       ...result.rows[0],
       tech: safeJsonParse<string[]>(result.rows[0].tech as string, []),
       pinned: !!result.rows[0].pinned,
     };
-    return c.json({ ok: true, project });
+    return c.json({ ok: true, slug: newSlug, project });
   })
 
   // Soft delete project by slug
   .delete("/:slug", async (c) => {
     const db = c.get("db");
-    await db.execute({
-      sql: "UPDATE projects SET status = 'deleted', updated_at = datetime('now') WHERE slug = ?",
-      args: [c.req.param("slug")],
-    });
+    const slug = c.req.param("slug");
+    const parked = deletedSlug(slug);
+    await db.batch(
+      [
+        {
+          sql: "UPDATE projects SET slug = ?, status = 'deleted', updated_at = datetime('now') WHERE slug = ?",
+          args: [parked, slug],
+        },
+        ...moveConversations("project", slug, parked),
+      ],
+      "write",
+    );
     return c.json({ ok: true });
   })
 
@@ -222,23 +242,30 @@ export const projects = new Hono<Env>()
       ...extraClauses,
     ];
 
+    const existing = await db.execute({ sql: "SELECT 1 FROM projects WHERE slug = ?", args: [slug] });
+    if (!existing.rows.length) {
+      return c.json({ error: "not found" }, 404);
+    }
+
     // Regenerate slug if it's a temp slug
     let newSlug = slug;
     if (slug.startsWith("project-") && updates.title) {
-      const base = updates.title
-        .toLowerCase()
-        .replace(/[^\w]+/g, "-")
-        .replace(/(^-|-$)/g, "");
-      newSlug = base;
-      setClauses.push("slug = ?");
-      args.push(newSlug);
+      const base = slugify(updates.title);
+      if (base) newSlug = await freeSlug(db, "project", base, slug);
+      if (newSlug !== slug) {
+        setClauses.push("slug = ?");
+        args.push(newSlug);
+      }
     }
 
     args.push(slug);
-    await db.execute({
-      sql: `UPDATE projects SET ${setClauses.join(", ")} WHERE slug = ?`,
-      args,
-    });
+    await db.batch(
+      [
+        { sql: `UPDATE projects SET ${setClauses.join(", ")} WHERE slug = ?`, args },
+        ...(newSlug !== slug ? moveConversations("project", slug, newSlug) : []),
+      ],
+      "write",
+    );
 
     // Save published snapshot for change detection
     const snapResult = await db.execute({
@@ -275,11 +302,20 @@ export const projects = new Hono<Env>()
     const { slugs } = c.req.valid("json");
     if (!slugs.length) return c.json({ ok: true, count: 0 });
 
-    const placeholders = slugs.map(() => "?").join(", ");
-    await db.execute({
-      sql: `UPDATE projects SET status = 'deleted', updated_at = datetime('now') WHERE slug IN (${placeholders})`,
-      args: slugs,
-    });
+    const now = Date.now();
+    await db.batch(
+      slugs.flatMap((slug) => {
+        const parked = deletedSlug(slug, now);
+        return [
+          {
+            sql: "UPDATE projects SET slug = ?, status = 'deleted', updated_at = datetime('now') WHERE slug = ?",
+            args: [parked, slug],
+          },
+          ...moveConversations("project", slug, parked),
+        ];
+      }),
+      "write",
+    );
     return c.json({ ok: true, count: slugs.length });
   })
 

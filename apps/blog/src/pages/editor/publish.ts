@@ -119,8 +119,9 @@ async function publishProject(): Promise<void> {
     .split(",")
     .map((t: string) => t.trim())
     .filter(Boolean);
-  await api.api.projects[":slug"].publish.$put({
-    param: { slug: state.currentSlug! },
+  const oldSlug = state.currentSlug!;
+  const res = await api.api.projects[":slug"].publish.$put({
+    param: { slug: oldSlug },
     json: {
       title: data.title,
       description: data.description,
@@ -133,8 +134,11 @@ async function publishProject(): Promise<void> {
       sort_order: data.sortOrder,
     },
   });
-  const project = state.allProjects.find((p) => p.slug === state.currentSlug);
+  if (!res.ok) throw new Error(`publish failed: ${res.status}`);
+  const { slug } = await res.json();
+  const project = state.allProjects.find((p) => p.slug === oldSlug);
   if (project) {
+    project.slug = slug;
     project.status = "published";
     project.publishedAt = new Date().toISOString();
     project.publishedSnapshot = JSON.stringify({
@@ -145,8 +149,9 @@ async function publishProject(): Promise<void> {
       tech: project.tech,
     });
   }
-  const tab = state.openProjectTabs.find((t) => t.slug === state.currentSlug);
+  const tab = state.openProjectTabs.find((t) => t.slug === oldSlug);
   if (tab) {
+    tab.slug = slug;
     tab.status = "published";
     tab.publishedAt = new Date().toISOString();
     tab.publishedSnapshot = JSON.stringify({
@@ -157,7 +162,14 @@ async function publishProject(): Promise<void> {
       tech: tab.tech,
     });
   }
-  setState({});
+  if (slug === oldSlug) {
+    setState({});
+    return;
+  }
+  const dirty = new Set(state.dirtySlugs);
+  if (dirty.delete(oldSlug)) dirty.add(slug);
+  setState({ currentSlug: slug, dirtySlugs: dirty });
+  saveUIState();
 }
 
 async function unpublishProject(): Promise<void> {
