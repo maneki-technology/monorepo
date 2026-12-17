@@ -32,4 +32,13 @@ test.describe("photography tag filters", () => {
     await expect(tag).toHaveAttribute("state", "selected");
     await expect(tag).toBeInViewport({ ratio: 1 });
   });
+
+  test("group the tag options in a labelled listbox", async ({ page }) => {
+    await page.goto("/photography");
+    const filters = page.locator("#photo-filters");
+    await expect(filters).toHaveAttribute("role", "listbox");
+    await expect(filters).toHaveAttribute("aria-multiselectable", "true");
+    await expect(filters).toHaveAccessibleName("Filter photos by tag");
+    await expect(filters.locator("ui-tag").first()).toHaveAttribute("role", "option");
+  });
 });

@@ -81,7 +81,7 @@ function renderGallery(direct?: Photo): string {
     ${
       allTags.length > 0
         ? `
-      <div id="photo-filters" class="photo-filters row gap-1 mb-4">
+      <div id="photo-filters" class="photo-filters row gap-1 mb-4" role="listbox" aria-multiselectable="true" aria-orientation="horizontal" aria-label="Filter photos by tag">
         <ui-tag type="selectable" size="s" data-tag="all" state="selected">All</ui-tag>
         ${allTags.map((t) => `<ui-tag type="selectable" size="s" data-tag="${t}">${t}</ui-tag>`).join("")}
       </div>
