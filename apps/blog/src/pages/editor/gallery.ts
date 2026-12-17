@@ -56,6 +56,12 @@ export class EditorGallery extends LitElement {
         height: 100dvh;
       }
     }
+    /* Keep the upload button clear of the theme toggle FAB on phones */
+    @media (max-width: 767px) {
+      .gallery-header {
+        padding-right: 40px;
+      }
+    }
     .admin-gallery-grid {
       flex: 1;
       overflow-y: auto;
@@ -119,7 +125,11 @@ export class EditorGallery extends LitElement {
   protected render(): unknown {
     return html`
       <ui-side-panel id="admin-gallery" position="right" no-collapse dismissible>
-        <div slot="header" style="display:flex;align-items:center;justify-content:space-between;width:100%;">
+        <div
+          slot="header"
+          class="gallery-header"
+          style="display:flex;align-items:center;justify-content:space-between;width:100%;"
+        >
           <span>Images</span>
           <ui-button
             action="primary"

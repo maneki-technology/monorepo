@@ -470,9 +470,11 @@ export class UiSidePanel extends LitElement {
   private _setupMobileDetection(): void {
     if (typeof window.matchMedia !== "function") return;
     this._mql = window.matchMedia(MOBILE_QUERY);
-    this._mqlHandler = (e: MediaQueryListEvent) => this._syncMobileState(e.matches);
+    this._mqlHandler = (e: MediaQueryListEvent) => this._syncMobileState(e.matches && !this.dismissible);
     this._mql.addEventListener("change", this._mqlHandler);
-    this._syncMobileState(this._mql.matches);
+    // Dismissible panels already slide in and out with `open`; the hamburger
+    // drawer mode is only for navigation panels.
+    this._syncMobileState(this._mql.matches && !this.dismissible);
   }
 
   private _teardownMobileDetection(): void {
