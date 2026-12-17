@@ -1,6 +1,6 @@
 import { api } from "../../lib/api.js";
 import { state, setState } from "./state.js";
-import { getCurrentPostData, getCurrentProjectData } from "./api.js";
+import { getCurrentPostData, getCurrentProjectData, saveUIState } from "./api.js";
 
 // ─── Public API (called by editor-page event handlers) ───────────────────────
 
@@ -45,8 +45,9 @@ async function publishPost(): Promise<void> {
     .split(",")
     .map((t: string) => t.trim())
     .filter(Boolean);
-  await api.api.posts[":slug"].publish.$put({
-    param: { slug: state.currentSlug! },
+  const oldSlug = state.currentSlug!;
+  const res = await api.api.posts[":slug"].publish.$put({
+    param: { slug: oldSlug },
     json: {
       title: data.title,
       body_md: data.content,
@@ -55,8 +56,11 @@ async function publishPost(): Promise<void> {
       date: data.date,
     },
   });
-  const post = state.allPosts.find((p) => p.slug === state.currentSlug);
+  if (!res.ok) throw new Error(`publish failed: ${res.status}`);
+  const { slug } = await res.json();
+  const post = state.allPosts.find((p) => p.slug === oldSlug);
   if (post) {
+    post.slug = slug;
     post.status = "published";
     post.publishedAt = new Date().toISOString();
     post.publishedSnapshot = JSON.stringify({
@@ -68,8 +72,9 @@ async function publishPost(): Promise<void> {
       date: post.date,
     });
   }
-  const tab = state.openTabs.find((t) => t.slug === state.currentSlug);
+  const tab = state.openTabs.find((t) => t.slug === oldSlug);
   if (tab) {
+    tab.slug = slug;
     tab.status = "published";
     tab.publishedAt = new Date().toISOString();
     tab.publishedSnapshot = JSON.stringify({
@@ -81,7 +86,14 @@ async function publishPost(): Promise<void> {
       date: tab.date,
     });
   }
-  setState({});
+  if (slug === oldSlug) {
+    setState({});
+    return;
+  }
+  const dirty = new Set(state.dirtySlugs);
+  if (dirty.delete(oldSlug)) dirty.add(slug);
+  setState({ currentSlug: slug, dirtySlugs: dirty });
+  saveUIState();
 }
 
 async function unpublishPost(): Promise<void> {

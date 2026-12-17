@@ -5,6 +5,7 @@
 
 import { Hono } from "hono";
 import { cors } from "hono/cors";
+import { HTTPException } from "hono/http-exception";
 import { SITE_URL } from "../config.js";
 import type { Client } from "@libsql/client";
 import { createDb, type DbEnv } from "./db/client.js";
@@ -68,6 +69,17 @@ const app = new Hono<Env>()
   .route("/review-conversations", reviewConversations)
   .route("/brainstorm", brainstorm)
   .route("/brainstorm-conversations", brainstormConversations);
+
+app.onError((err, c) => {
+  if (err instanceof HTTPException) {
+    return err.res ? err.getResponse() : c.json({ error: err.message || "request failed" }, err.status);
+  }
+  if (/UNIQUE constraint failed/.test(err.message)) {
+    return c.json({ error: "already exists" }, 409);
+  }
+  console.error(err);
+  return c.json({ error: "internal error" }, 500);
+});
 
 export type AppType = typeof app;
 export default app;
