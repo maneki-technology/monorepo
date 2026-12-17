@@ -9,6 +9,7 @@ import { z } from "zod";
 import type { Env } from "../index.js";
 import { buildSetClauses, toJson } from "../db/helpers.js";
 import { safeJsonParse } from "../db/utils.js";
+import { slugify } from "../../lib/slug.js";
 import { deletedPostSlug, freePostSlug, moveConversations } from "../db/post-slugs.js";
 
 const createPostSchema = z.object({
@@ -212,10 +213,7 @@ export const posts = new Hono<Env>()
     // Regenerate slug if it's a temp slug
     let newSlug = slug;
     if (slug.startsWith("draft-") && updates.title) {
-      const base = updates.title
-        .toLowerCase()
-        .replace(/[^\w]+/g, "-")
-        .replace(/(^-|-$)/g, "");
+      const base = slugify(updates.title);
       if (base) {
         newSlug = await freePostSlug(db, updates.date ? `${updates.date}-${base}` : base, slug);
       }

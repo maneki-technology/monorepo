@@ -1,4 +1,5 @@
 import { api } from "../../lib/api.js";
+import { slugify } from "../../lib/slug.js";
 import { state, setState } from "./state.js";
 import type { Post, EditorUIState, Project } from "./types.js";
 import type { EditorPage } from "./editor-page.js";
@@ -34,7 +35,9 @@ export async function fetchPosts(): Promise<Post[]> {
 
 export async function savePost(post: Post): Promise<{ slug: string; saved: Post } | null> {
   try {
-    const newSlug = toSlug(post.date, post.title || `untitled-${post.slug.split("-").pop()}`);
+    const slugTitle = post.title || `untitled-${post.slug.split("-").pop()}`;
+    // A title with nothing to slug (e.g. only emoji) keeps the current slug instead of a new draft- one each save.
+    const newSlug = slugify(slugTitle) || !post.slug ? toSlug(post.date, slugTitle) : post.slug;
     const slug = post.persisted ? post.slug : newSlug;
     const tags = post.tags
       .split(",")
@@ -214,11 +217,8 @@ export async function deleteProject(slug: string): Promise<void> {
 }
 
 export function toSlug(date: string, title: string): string {
-  if (!title) return `draft-${Date.now().toString(36)}`;
-  const base = title
-    .toLowerCase()
-    .replace(/[^\w]+/g, "-")
-    .replace(/(^-|-$)/g, "");
+  const base = slugify(title);
+  if (!base) return `draft-${Date.now().toString(36)}`;
   return date ? `${date}-${base}` : base;
 }
 

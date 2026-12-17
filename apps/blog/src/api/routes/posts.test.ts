@@ -74,6 +74,14 @@ describe("PUT /api/posts/:slug/publish", () => {
     expect(await res.json()).toMatchObject({ slug: "2026-12-17-my-post-2" });
   });
 
+  it("transliterates a Vietnamese title into the slug", async () => {
+    await addPost("draft-abc");
+
+    const res = await call("PUT", "/draft-abc/publish", { title: "Đà Lạt mùa đông", date: "2026-12-17" });
+
+    expect(await res.json()).toMatchObject({ slug: "2026-12-17-da-lat-mua-dong" });
+  });
+
   it("keeps the draft- slug when the title has no letters to slug", async () => {
     await addPost("draft-abc");
 
