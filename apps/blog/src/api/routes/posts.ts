@@ -228,26 +228,16 @@ export const posts = new Hono<Env>()
       [
         { sql: `UPDATE posts SET ${setClauses.join(", ")} WHERE slug = ?`, args },
         ...(newSlug !== slug ? moveConversations("post", slug, newSlug) : []),
+        // Snapshot of the values just written, for unpublished-change detection.
+        {
+          sql: `UPDATE posts SET published_snapshot = json_object(
+                  'title', title, 'body_md', body_md, 'excerpt', excerpt, 'tags', tags, 'date', created_at)
+                WHERE slug = ?`,
+          args: [newSlug],
+        },
       ],
       "write",
     );
-
-    // Save published snapshot for change detection
-    const snapResult = await db.execute({
-      sql: "SELECT title, body_md, excerpt, tags, created_at FROM posts WHERE slug = ?",
-      args: [newSlug],
-    });
-    if (snapResult.rows.length) {
-      const r = snapResult.rows[0];
-      const snapshot = JSON.stringify({
-        title: r.title,
-        body_md: r.body_md,
-        excerpt: r.excerpt,
-        tags: r.tags,
-        date: r.created_at,
-      });
-      await db.execute({ sql: "UPDATE posts SET published_snapshot = ? WHERE slug = ?", args: [snapshot, newSlug] });
-    }
 
     return c.json({ ok: true, slug: newSlug });
   })

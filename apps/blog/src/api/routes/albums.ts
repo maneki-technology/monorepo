@@ -159,19 +159,20 @@ export const albums = new Hono<Env>()
   .delete("/:slug", async (c) => {
     const slug = c.req.param("slug");
     const db = c.get("db");
-    // Unlink photos from this album (preserve them)
-    const album = await db.execute({ sql: "SELECT id FROM albums WHERE slug = ?", args: [slug] });
-    if (album.rows.length > 0) {
-      await db.execute({
-        sql: "UPDATE photos SET album_id = NULL WHERE album_id = ?",
-        args: [album.rows[0].id as number],
-      });
-    }
-    // Rename slug to free it for reuse, then soft-delete
+    // Unlink photos from this album (preserve them), and rename the slug to free it for reuse.
     const deletedSlug = `${slug}__deleted_${Date.now()}`;
-    await db.execute({
-      sql: "UPDATE albums SET slug = ?, status = 'deleted', updated_at = datetime('now') WHERE slug = ?",
-      args: [deletedSlug, slug],
-    });
+    await db.batch(
+      [
+        {
+          sql: "UPDATE photos SET album_id = NULL WHERE album_id IN (SELECT id FROM albums WHERE slug = ?)",
+          args: [slug],
+        },
+        {
+          sql: "UPDATE albums SET slug = ?, status = 'deleted', updated_at = datetime('now') WHERE slug = ?",
+          args: [deletedSlug, slug],
+        },
+      ],
+      "write",
+    );
     return c.json({ ok: true });
   });

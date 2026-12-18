@@ -167,40 +167,45 @@ export const photos = new Hono<Env>()
     const data = c.req.valid("json");
     const db = c.get("db");
 
-    await db.execute({
-      sql: `INSERT INTO photos (r2_key, url, thumbnail_url, title, caption, album_id, category, location, latitude, longitude, width, height, thumbhash, exif_json, sort_order, featured, status, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
-      args: [
-        data.r2_key,
-        data.url,
-        data.thumbnail_url,
-        data.title,
-        data.caption,
-        data.album_id,
-        data.category,
-        data.location,
-        data.latitude,
-        data.longitude,
-        data.width,
-        data.height,
-        data.thumbhash,
-        data.exif_json,
-        data.sort_order,
-        data.featured ? 1 : 0,
-        data.status,
+    await db.batch(
+      [
+        {
+          sql: `INSERT INTO photos (r2_key, url, thumbnail_url, title, caption, album_id, category, location, latitude, longitude, width, height, thumbhash, exif_json, sort_order, featured, status, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
+          args: [
+            data.r2_key,
+            data.url,
+            data.thumbnail_url,
+            data.title,
+            data.caption,
+            data.album_id,
+            data.category,
+            data.location,
+            data.latitude,
+            data.longitude,
+            data.width,
+            data.height,
+            data.thumbhash,
+            data.exif_json,
+            data.sort_order,
+            data.featured ? 1 : 0,
+            data.status,
+          ],
+        },
+        ...(data.tag_ids.length > 0
+          ? [
+              {
+                // MATERIALIZED reads the photo's id once, before the first tag row changes last_insert_rowid().
+                sql: `WITH new_photo(id) AS MATERIALIZED (SELECT last_insert_rowid())
+                      INSERT OR IGNORE INTO photo_tags (photo_id, tag_id)
+                      SELECT new_photo.id, value FROM new_photo, json_each(?)`,
+                args: [JSON.stringify(data.tag_ids)],
+              },
+            ]
+          : []),
       ],
-    });
-    // Insert tag associations
-    if (data.tag_ids.length > 0) {
-      const lastId = await db.execute("SELECT last_insert_rowid() as id");
-      const photoId = lastId.rows[0].id as number;
-      for (const tagId of data.tag_ids) {
-        await db.execute({
-          sql: "INSERT OR IGNORE INTO photo_tags (photo_id, tag_id) VALUES (?, ?)",
-          args: [photoId, tagId],
-        });
-      }
-    }
+      "write",
+    );
     return c.json({ ok: true }, 201);
   })
 
@@ -235,20 +240,22 @@ export const photos = new Hono<Env>()
     setClauses.push("updated_at = datetime('now')");
     args.push(id);
 
-    await db.execute({
-      sql: `UPDATE photos SET ${setClauses.join(", ")} WHERE id = ?`,
-      args,
-    });
-    // Replace tag associations if provided
-    if (updates.tag_ids !== undefined) {
-      await db.execute({ sql: "DELETE FROM photo_tags WHERE photo_id = ?", args: [id] });
-      for (const tagId of updates.tag_ids) {
-        await db.execute({
-          sql: "INSERT OR IGNORE INTO photo_tags (photo_id, tag_id) VALUES (?, ?)",
-          args: [id, tagId],
-        });
-      }
-    }
+    await db.batch(
+      [
+        { sql: `UPDATE photos SET ${setClauses.join(", ")} WHERE id = ?`, args },
+        // Replace tag associations if provided
+        ...(updates.tag_ids !== undefined
+          ? [
+              { sql: "DELETE FROM photo_tags WHERE photo_id = ?", args: [id] },
+              {
+                sql: "INSERT OR IGNORE INTO photo_tags (photo_id, tag_id) SELECT ?, value FROM json_each(?)",
+                args: [id, JSON.stringify(updates.tag_ids)],
+              },
+            ]
+          : []),
+      ],
+      "write",
+    );
     return c.json({ ok: true });
   })
 
