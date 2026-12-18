@@ -32,12 +32,13 @@ Full-stack blog and portfolio app deployed on Cloudflare Pages. Two distinct fro
 
 ### Vite Plugin Chain
 
-9 custom plugins run during build, in this order:
+10 custom plugins run during build, in this order:
 
 | Plugin               | Phase              | Responsibility                                                         |
 | -------------------- | ------------------ | ---------------------------------------------------------------------- |
 | `admin-html-routes`  | dev server         | Rewrites `/admin/*` URLs to HTML files before SPA fallback             |
 | `inject-tokens`      | transformIndexHtml | Injects foundation + HeroUI CSS tokens into `<head>` (eliminates FOUC) |
+| `post-content-css`   | transformIndexHtml | Injects shared article CSS from `src/lib/post-content-css.ts`          |
 | `markdown-posts`     | virtual module     | `virtual:posts`, `virtual:drafts` — Turso → markdown-it + Shiki → HTML |
 | `portfolio-projects` | virtual module     | `virtual:projects` — Turso → HTML                                      |
 | `photography`        | virtual module     | `virtual:photos(-featured,-meta)`, `virtual:albums` — Turso → JSON     |
@@ -67,7 +68,7 @@ Turso DB ──(build time)──→ Vite plugin ──→ virtual module ──
 - `virtual:albums` — published albums with photo counts
 - `virtual:pages` — generic CMS pages (about, resume, home tagline)
 
-The markdown plugins also transform rendered HTML: `<a>` → `<ui-link>`, `<img>` → `<ui-image>`, so the output uses design system components.
+The markdown plugins also transform rendered HTML: `<a>` → `<ui-link>`, `<img>` → `<ui-image>`, so the output uses design system components. The renderer setup lives in `src/lib/markdown.ts` and is shared by the build plugins and the admin previews, and the article styles live in `src/lib/post-content-css.ts`, so a preview renders the same way as the live page.
 
 ### Multi-Page Build
 
@@ -301,9 +302,7 @@ Content changes require a full rebuild because all data is baked at build time. 
 
 1. **Duplicate admin route entries in vite.config.** `/admin/gallery` and `/admin` appear twice in the `adminRoutes` object. Second entries silently overwrite the first — no bug, but dead code.
 
-2. **Markdown renderer duplication.** The `markdown-posts` and `pages` plugins both create their own MarkdownIt instances with identical `<a>` → `<ui-link>` and `<img>` → `<ui-image>` renderer rules. Could be extracted into a shared utility.
-
-3. **Build-time DB dependency.** All virtual module plugins require Turso credentials at build time. If the DB is unavailable, the build fails. There's no graceful fallback for the production build (dev mode falls back to empty arrays).
+2. **Build-time DB dependency.** All virtual module plugins require Turso credentials at build time. If the DB is unavailable, the build fails. There's no graceful fallback for the production build (dev mode falls back to empty arrays).
 
 ---
 

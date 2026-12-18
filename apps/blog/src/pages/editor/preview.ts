@@ -1,14 +1,14 @@
-import MarkdownIt from "markdown-it";
-import anchor from "markdown-it-anchor";
+import type MarkdownIt from "markdown-it";
 import { createHighlighterCore } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
-import { fromHighlighter } from "@shikijs/markdown-it";
+import { createMarkdown, type MarkdownHighlighter } from "../../lib/markdown.js";
 import { state } from "./state.js";
 
 // ─── Markdown renderer (client-side, lazy Shiki for syntax highlighting) ─────
 
 let mdReady: Promise<MarkdownIt> | null = null;
 
+/** Same renderer as live posts and projects (lib/markdown.ts), with a browser Shiki build. */
 export function getMd(): Promise<MarkdownIt> {
   if (mdReady) return mdReady;
   mdReady = (async () => {
@@ -28,49 +28,13 @@ export function getMd(): Promise<MarkdownIt> {
       ],
       engine: createJavaScriptRegexEngine(),
     });
-    const instance = new MarkdownIt({ html: true, linkify: true, typographer: true });
-    type HighlighterParam = Parameters<typeof fromHighlighter>[0];
-    instance.use(
-      fromHighlighter(highlighter as unknown as HighlighterParam, {
-        themes: { light: "github-light", dark: "github-dark" },
-        defaultColor: false,
-      }),
-    );
-    instance.use(anchor, {
-      slugify: (s: string) =>
-        s
-          .toLowerCase()
-          .replace(/[^\w]+/g, "-")
-          .replace(/(^-|-$)/g, ""),
-      permalink: false,
-    });
-    addImageRenderer(instance);
-    return instance;
+    return createMarkdown({ highlighter: highlighter as unknown as MarkdownHighlighter, anchors: true });
   })();
   return mdReady;
 }
 
-// Override <img> → <ui-image> for both sync and async renderers
-function addImageRenderer(md: MarkdownIt): void {
-  md.renderer.rules.image = function (tokens, idx) {
-    const token = tokens[idx];
-    const src = token.attrGet("src") ?? "";
-    const alt = token.content ?? "";
-    return `<ui-image src="${src}" alt="${alt}" style="--ui-image-bg:transparent;--ui-image-fit:contain;display:block;max-width:100%;"></ui-image>`;
-  };
-}
-
 // Fallback sync md for initial render before Shiki loads
-export const mdSync = new MarkdownIt({ html: true, linkify: true, typographer: true });
-mdSync.use(anchor, {
-  slugify: (s: string) =>
-    s
-      .toLowerCase()
-      .replace(/[^\w]+/g, "-")
-      .replace(/(^-|-$)/g, ""),
-  permalink: false,
-});
-addImageRenderer(mdSync);
+export const mdSync = createMarkdown({ anchors: true });
 
 // Wrap <pre> code blocks in <ui-scrollbar> for horizontal scroll
 export function wrapCodeBlocks(container: HTMLElement): void {

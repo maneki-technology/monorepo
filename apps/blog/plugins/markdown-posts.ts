@@ -10,59 +10,12 @@
 
 import { type Plugin } from "vite";
 import { getDb } from "./db.js";
-import MarkdownIt from "markdown-it";
-import anchor from "markdown-it-anchor";
-import { createHighlighter } from "shiki";
-import { fromHighlighter } from "@shikijs/markdown-it";
-import { applyManekiRenderers } from "./markdown-utils.js";
+import { getArticleMarkdown } from "./markdown-utils.js";
 
 const POSTS_VIRTUAL_ID = "virtual:posts";
 const POSTS_RESOLVED_ID = "\0" + POSTS_VIRTUAL_ID;
 const DRAFTS_VIRTUAL_ID = "virtual:drafts";
 const DRAFTS_RESOLVED_ID = "\0" + DRAFTS_VIRTUAL_ID;
-
-// Shiki highlighter (created lazily, cached)
-let mdInstance: MarkdownIt | null = null;
-
-async function getMd(): Promise<MarkdownIt> {
-  if (mdInstance) return mdInstance;
-
-  const highlighter = await createHighlighter({
-    themes: ["github-light", "github-dark"],
-    langs: ["typescript", "javascript", "html", "css", "json", "bash", "markdown", "yaml", "rust", "sql"],
-  });
-
-  const md = new MarkdownIt({
-    html: true,
-    linkify: true,
-    typographer: true,
-  });
-
-  md.use(
-    fromHighlighter(highlighter, {
-      themes: {
-        light: "github-light",
-        dark: "github-dark",
-      },
-      defaultColor: false,
-    }),
-  );
-
-  // Add anchor IDs to headings
-  md.use(anchor, {
-    slugify: (s: string) =>
-      s
-        .toLowerCase()
-        .replace(/[^\w]+/g, "-")
-        .replace(/(^-|-$)/g, ""),
-    permalink: false,
-  });
-
-  applyManekiRenderers(md);
-
-  mdInstance = md;
-  return md;
-}
 
 export function markdownPostsPlugin(): Plugin {
   async function loadFromDb(status: "published" | "draft", label: string): Promise<string> {
@@ -83,7 +36,7 @@ export function markdownPostsPlugin(): Plugin {
         `SELECT slug, title, body_md, excerpt, tags, created_at${isDraft ? ", preview_token" : ""} FROM posts WHERE status = '${status}'${isDraft ? " AND preview_token IS NOT NULL" : ""} ORDER BY created_at DESC`,
       );
 
-      const md = await getMd();
+      const md = await getArticleMarkdown();
 
       const posts = result.rows.map((row) => {
         const bodyMd = row.body_md as string;

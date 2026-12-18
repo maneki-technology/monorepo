@@ -6,9 +6,10 @@
 import { LitElement, html, css, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { createRef, ref, type Ref } from "lit/directives/ref.js";
+import { POST_CONTENT_SHADOW_CSS } from "../lib/post-content-css.js";
 import { unsafeCSS } from "lit";
 import { loadAdminState, saveThemeToBackend, getPagesSelectedSlug, setPagesSelectedSlug } from "./theme.js";
-import { getMd, mdSync, wrapCodeBlocks } from "../pages/editor/preview.js";
+import { createMarkdown } from "../lib/markdown.js";
 import { setupScrollSync } from "../pages/editor/scroll-sync.js";
 import { fitTextareaToContent } from "../lib/textarea-fit.js";
 import { TEXT_PRIMARY, TEXT_SECONDARY, BORDER_MINIMAL, FORM_INPUT_BG } from "@maneki/foundation";
@@ -36,6 +37,9 @@ interface Page {
   status: string;
   updated_at: string;
 }
+
+/** Same renderer as the live About and Resume pages (no highlighting, no heading anchors). */
+const pageMd = createMarkdown();
 
 @customElement("admin-pages")
 export class AdminPages extends LitElement {
@@ -211,12 +215,8 @@ export class AdminPages extends LitElement {
     const titleHtml = `<h1 class="heading-02">${page.title || "Untitled"}</h1>`;
     const styleTag = page.styles ? `<style>#page-preview { ${page.styles} }</style>` : "";
 
-    previewEl.innerHTML = `${styleTag}<article>${titleHtml}<div class="post-content mt-4">${mdSync.render(page.content)}</div></article>`;
-    getMd().then((mdShiki) => {
-      const highlighted = mdShiki.render(page.content);
-      previewEl.innerHTML = `${styleTag}<article>${titleHtml}<div class="post-content mt-4">${highlighted}</div></article>`;
-      wrapCodeBlocks(previewEl);
-    });
+    const body = pageMd.render(page.content);
+    previewEl.innerHTML = `${styleTag}<article>${titleHtml}<div class="post-content mt-4">${body}</div></article>`;
   }
 
   private _setupScrollSync(): void {
@@ -250,395 +250,289 @@ export class AdminPages extends LitElement {
 
   // ── Styles (matches editor layout) ──
 
-  static styles = css`
-    :host {
-      display: flex;
-      height: 100vh;
-      overflow: hidden;
-      font-family: Geist, sans-serif;
-    }
-
-    /* ── Form (same as editor .admin-form) ── */
-
-    .admin-form {
-      padding: 12px;
-      border-bottom: 1px solid var(--fd-border-minimal, #e4e4e7);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
-    .admin-form-row {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    /* ── Toolbar (same as editor .admin-toolbar) ── */
-
-    .admin-toolbar {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      padding: 6px 12px;
-      border-bottom: 1px solid var(--fd-border-minimal, #e4e4e7);
-      flex-wrap: wrap;
-      flex-shrink: 0;
-    }
-
-    .spacer {
-      flex: 1;
-    }
-
-    /* ── Main area ── */
-
-    .admin-main {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-      overflow: hidden;
-    }
-
-    /* ── Split pane (same as editor .admin-split) ── */
-
-    .admin-split {
-      flex: 1;
-      display: flex;
-      min-height: 0;
-    }
-
-    .admin-split ui-scrollbar {
-      flex: 1;
-    }
-
-    /* Touch screens: one page scroll instead of nested scroll panes */
-    @media (pointer: coarse) {
-      :host,
-      .admin-main {
-        height: auto;
-        overflow: visible;
-      }
+  static styles = [
+    unsafeCSS(POST_CONTENT_SHADOW_CSS),
+    css`
       :host {
-        min-height: 100dvh;
+        display: flex;
+        height: 100vh;
+        overflow: hidden;
+        font-family: Geist, sans-serif;
       }
-      ui-side-panel-menu {
-        position: sticky;
-        top: 0;
-        height: 100dvh;
-        align-self: flex-start;
+
+      /* ── Form (same as editor .admin-form) ── */
+
+      .admin-form {
+        padding: 12px;
+        border-bottom: 1px solid var(--fd-border-minimal, #e4e4e7);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        flex-shrink: 0;
       }
+
+      .admin-form-row {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      /* ── Toolbar (same as editor .admin-toolbar) ── */
+
       .admin-toolbar {
-        position: sticky;
-        top: 0;
-        z-index: 3;
-        background: var(--fd-surface-secondary, #fff);
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 6px 12px;
+        border-bottom: 1px solid var(--fd-border-minimal, #e4e4e7);
+        flex-wrap: wrap;
+        flex-shrink: 0;
       }
+
+      .spacer {
+        flex: 1;
+      }
+
+      /* ── Main area ── */
+
+      .admin-main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        overflow: hidden;
+      }
+
+      /* ── Split pane (same as editor .admin-split) ── */
+
       .admin-split {
-        flex: none;
+        flex: 1;
+        display: flex;
+        min-height: 0;
       }
+
+      .admin-split ui-scrollbar {
+        flex: 1;
+      }
+
+      /* Touch screens: one page scroll instead of nested scroll panes */
+      @media (pointer: coarse) {
+        :host,
+        .admin-main {
+          height: auto;
+          overflow: visible;
+        }
+        :host {
+          min-height: 100dvh;
+        }
+        ui-side-panel-menu {
+          position: sticky;
+          top: 0;
+          height: 100dvh;
+          align-self: flex-start;
+        }
+        .admin-toolbar {
+          position: sticky;
+          top: 0;
+          z-index: 3;
+          background: var(--fd-surface-secondary, #fff);
+        }
+        .admin-split {
+          flex: none;
+        }
+        #page-content {
+          min-height: 50dvh;
+        }
+      }
+
+      .admin-textarea-wrap {
+        border-right: 1px solid var(--fd-border-minimal, #e4e4e7);
+        background: var(--fd-surface-primary, #fff);
+      }
+
       #page-content {
-        min-height: 50dvh;
+        width: 100%;
+        min-height: 100%;
+        resize: none;
+        border: none;
+        padding: 16px;
+        font-family: "Geist Mono", monospace;
+        font-size: 13px;
+        line-height: 1.6;
+        background: var(--fd-surface-primary, #fff);
+        color: ${unsafeCSS(TEXT_PRIMARY)};
+        outline: none;
+        tab-size: 2;
+        overflow: hidden;
+        box-sizing: border-box;
+        field-sizing: content;
       }
-    }
 
-    .admin-textarea-wrap {
-      border-right: 1px solid var(--fd-border-minimal, #e4e4e7);
-      background: var(--fd-surface-primary, #fff);
-    }
+      .styles-textarea {
+        width: 100%;
+        min-height: 160px;
+        resize: vertical;
+        font-family: "Geist Mono", monospace;
+        font-size: 12px;
+        line-height: 1.5;
+        padding: 8px;
+        border: 1px solid var(--fd-border-minimal, #e4e4e7);
+        border-radius: 6px;
+        background: var(--fd-surface-primary, #fff);
+        color: var(--fd-text-primary, #27272a);
+        outline: none;
+        margin-top: 8px;
+        box-sizing: border-box;
+      }
 
-    #page-content {
-      width: 100%;
-      min-height: 100%;
-      resize: none;
-      border: none;
-      padding: 16px;
-      font-family: "Geist Mono", monospace;
-      font-size: 13px;
-      line-height: 1.6;
-      background: var(--fd-surface-primary, #fff);
-      color: ${unsafeCSS(TEXT_PRIMARY)};
-      outline: none;
-      tab-size: 2;
-      overflow: hidden;
-      box-sizing: border-box;
-      field-sizing: content;
-    }
+      .styles-textarea:focus {
+        border-color: var(--fd-border-focus, #186ade);
+      }
+      .admin-textarea-spacer {
+        height: 25vh;
+        background: var(--fd-surface-primary, #fff);
+      }
 
-    .styles-textarea {
-      width: 100%;
-      min-height: 160px;
-      resize: vertical;
-      font-family: "Geist Mono", monospace;
-      font-size: 12px;
-      line-height: 1.5;
-      padding: 8px;
-      border: 1px solid var(--fd-border-minimal, #e4e4e7);
-      border-radius: 6px;
-      background: var(--fd-surface-primary, #fff);
-      color: var(--fd-text-primary, #27272a);
-      outline: none;
-      margin-top: 8px;
-      box-sizing: border-box;
-    }
+      /* ── Preview (matches public page styles from index.html) ── */
 
-    .styles-textarea:focus {
-      border-color: var(--fd-border-focus, #186ade);
-    }
-    .admin-textarea-spacer {
-      height: 25vh;
-      background: var(--fd-surface-primary, #fff);
-    }
+      .admin-preview {
+        padding: 16px 24px;
+        background: var(--fd-surface-primary, #fff);
+      }
 
-    /* ── Preview (matches public page styles from index.html) ── */
+      .heading-02 {
+        font-size: var(--fd-type-heading-02-font-size, 32px);
+        line-height: var(--fd-type-heading-02-line-height, 40px);
+        font-weight: var(--fd-type-heading-02-font-weight, 500);
+        margin: 0;
+      }
 
-    .admin-preview {
-      padding: 16px 24px;
-      background: var(--fd-surface-primary, #fff);
-    }
+      .mt-4 {
+        margin-top: var(--fd-space-4, 32px);
+      }
 
-    .heading-02 {
-      font-size: var(--fd-type-heading-02-font-size, 32px);
-      line-height: var(--fd-type-heading-02-line-height, 40px);
-      font-weight: var(--fd-type-heading-02-font-weight, 500);
-      margin: 0;
-    }
+      /* Utility classes (same as public page index.html) */
+      .heading-02 {
+        font-size: var(--fd-type-heading-02-font-size, 32px);
+        line-height: var(--fd-type-heading-02-line-height, 40px);
+        font-weight: var(--fd-type-heading-02-font-weight, 500);
+        margin: 0;
+      }
+      .heading-03 {
+        font-size: var(--fd-type-heading-03-font-size);
+        line-height: var(--fd-type-heading-03-line-height);
+        font-weight: var(--fd-type-heading-03-font-weight);
+      }
+      .heading-04 {
+        font-size: var(--fd-type-heading-04-font-size);
+        line-height: var(--fd-type-heading-04-line-height);
+        font-weight: var(--fd-type-heading-04-font-weight);
+      }
+      .heading-05 {
+        font-size: var(--fd-type-heading-05-font-size);
+        line-height: var(--fd-type-heading-05-line-height);
+        font-weight: var(--fd-type-heading-05-font-weight);
+      }
+      .body-01 {
+        font-size: var(--fd-type-body-01-font-size);
+        line-height: var(--fd-type-body-01-line-height);
+        font-weight: var(--fd-type-body-01-font-weight);
+      }
+      .body-02 {
+        font-size: var(--fd-type-body-02-font-size);
+        line-height: var(--fd-type-body-02-line-height);
+        font-weight: var(--fd-type-body-02-font-weight);
+      }
+      .body-03 {
+        font-size: var(--fd-type-body-03-font-size);
+        line-height: var(--fd-type-body-03-line-height);
+        font-weight: var(--fd-type-body-03-font-weight);
+      }
+      .text-secondary {
+        color: var(--fd-text-secondary, #52525b);
+      }
+      .mt-1 {
+        margin-top: var(--fd-space-1);
+      }
+      .mt-2 {
+        margin-top: var(--fd-space-2);
+      }
+      .mt-3 {
+        margin-top: var(--fd-space-3);
+      }
+      .mt-4 {
+        margin-top: var(--fd-space-4);
+      }
+      .mb-1 {
+        margin-bottom: var(--fd-space-1);
+      }
+      .mb-2 {
+        margin-bottom: var(--fd-space-2);
+      }
+      .mb-3 {
+        margin-bottom: var(--fd-space-3);
+      }
+      .mb-4 {
+        margin-bottom: var(--fd-space-4);
+      }
+      .gap-1 {
+        gap: var(--fd-space-1);
+      }
+      .gap-2 {
+        gap: var(--fd-space-2);
+      }
+      .gap-3 {
+        gap: var(--fd-space-3);
+      }
+      .gap-4 {
+        gap: var(--fd-space-4);
+      }
+      .stack {
+        display: flex;
+        flex-direction: column;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+      }
+      .reveal {
+        opacity: 1;
+      }
 
-    .mt-4 {
-      margin-top: var(--fd-space-4, 32px);
-    }
+      /* ── Sidebar footer ── */
 
-    .post-content h2 {
-      font-size: var(--fd-type-heading-03-font-size);
-      line-height: var(--fd-type-heading-03-line-height);
-      font-weight: var(--fd-type-heading-03-font-weight);
-      margin: var(--fd-space-6) 0 var(--fd-space-2);
-    }
-    .post-content h3 {
-      font-size: var(--fd-type-heading-04-font-size);
-      line-height: var(--fd-type-heading-04-line-height);
-      font-weight: var(--fd-type-heading-04-font-weight);
-      margin: var(--fd-space-4) 0 var(--fd-space-1-5);
-    }
-    .post-content h4 {
-      font-size: var(--fd-type-heading-05-font-size);
-      line-height: var(--fd-type-heading-05-line-height);
-      font-weight: var(--fd-type-heading-05-font-weight);
-      margin: var(--fd-space-3) 0 var(--fd-space-1);
-    }
-    .post-content p {
-      font-size: var(--fd-type-body-01-font-size);
-      line-height: var(--fd-type-body-01-line-height);
-      margin: 0 0 var(--fd-space-2);
-    }
-    .post-content ul,
-    .post-content ol {
-      font-size: var(--fd-type-body-01-font-size);
-      line-height: var(--fd-type-body-01-line-height);
-      margin: 0 0 var(--fd-space-2);
-      padding-left: var(--fd-space-3);
-    }
-    .post-content li {
-      margin-bottom: var(--fd-space-0-5);
-    }
-    .post-content pre {
-      border: 1px solid var(--fd-border-minimal, #e4e4e7);
-      border-radius: var(--fd-radius-sm);
-      padding: var(--fd-space-2);
-      overflow-x: auto;
-      margin: 0 0 var(--fd-space-2);
-      font-family: "Roboto Mono", monospace;
-      font-size: var(--fd-type-code-01-font-size);
-      line-height: var(--fd-type-code-01-line-height);
-    }
-    .post-content code {
-      font-family: "Roboto Mono", monospace;
-      font-size: var(--fd-type-code-02-font-size);
-      background: var(--fd-surface-secondary, #f4f4f5);
-      padding: 2px 6px;
-      border-radius: var(--fd-radius-sm);
-    }
-    .post-content pre code {
-      background: none;
-      padding: 0;
-      border-radius: 0;
-    }
-    .post-content ui-image {
-      --ui-image-bg: transparent;
-      --ui-image-fit: contain;
-      display: block;
-      max-width: 100%;
-      margin: var(--fd-space-2) 0;
-    }
-    .post-content img {
-      max-width: 100%;
-      border-radius: var(--fd-radius-sm);
-      margin: 0 0 var(--fd-space-2);
-    }
-    .post-content blockquote {
-      border-left: 3px solid var(--fd-border-moderate, #a1a1aa);
-      padding-left: var(--fd-space-2);
-      margin: 0 0 var(--fd-space-2);
-      color: var(--fd-text-secondary, #52525b);
-      font-style: italic;
-    }
-    .post-content a {
-      color: var(--fd-global-brand, #186ade);
-      text-decoration: none;
-    }
-    .post-content a:hover {
-      text-decoration: underline;
-    }
-    .post-content hr {
-      border: none;
-      border-top: 1px solid var(--fd-border-minimal, #e4e4e7);
-      margin: var(--fd-space-3) 0;
-    }
+      .sidebar-footer {
+        padding: 12px;
+        border-top: 1px solid var(--fd-border-minimal, #e4e4e7);
+      }
 
-    /* Shiki dual-theme */
-    .post-content pre.shiki,
-    .post-content pre.shiki span {
-      color: var(--shiki-light);
-      background-color: var(--shiki-light-bg);
-    }
-    :host-context([data-theme="heroui-dark"]) .post-content pre.shiki,
-    :host-context([data-theme="heroui-dark"]) .post-content pre.shiki span {
-      color: var(--shiki-dark);
-      background-color: var(--shiki-dark-bg);
-    }
+      /* ── Empty state ── */
 
-    /* Utility classes (same as public page index.html) */
-    .heading-02 {
-      font-size: var(--fd-type-heading-02-font-size, 32px);
-      line-height: var(--fd-type-heading-02-line-height, 40px);
-      font-weight: var(--fd-type-heading-02-font-weight, 500);
-      margin: 0;
-    }
-    .heading-03 {
-      font-size: var(--fd-type-heading-03-font-size);
-      line-height: var(--fd-type-heading-03-line-height);
-      font-weight: var(--fd-type-heading-03-font-weight);
-    }
-    .heading-04 {
-      font-size: var(--fd-type-heading-04-font-size);
-      line-height: var(--fd-type-heading-04-line-height);
-      font-weight: var(--fd-type-heading-04-font-weight);
-    }
-    .heading-05 {
-      font-size: var(--fd-type-heading-05-font-size);
-      line-height: var(--fd-type-heading-05-line-height);
-      font-weight: var(--fd-type-heading-05-font-weight);
-    }
-    .body-01 {
-      font-size: var(--fd-type-body-01-font-size);
-      line-height: var(--fd-type-body-01-line-height);
-      font-weight: var(--fd-type-body-01-font-weight);
-    }
-    .body-02 {
-      font-size: var(--fd-type-body-02-font-size);
-      line-height: var(--fd-type-body-02-line-height);
-      font-weight: var(--fd-type-body-02-font-weight);
-    }
-    .body-03 {
-      font-size: var(--fd-type-body-03-font-size);
-      line-height: var(--fd-type-body-03-line-height);
-      font-weight: var(--fd-type-body-03-font-weight);
-    }
-    .text-secondary {
-      color: var(--fd-text-secondary, #52525b);
-    }
-    .mt-1 {
-      margin-top: var(--fd-space-1);
-    }
-    .mt-2 {
-      margin-top: var(--fd-space-2);
-    }
-    .mt-3 {
-      margin-top: var(--fd-space-3);
-    }
-    .mt-4 {
-      margin-top: var(--fd-space-4);
-    }
-    .mb-1 {
-      margin-bottom: var(--fd-space-1);
-    }
-    .mb-2 {
-      margin-bottom: var(--fd-space-2);
-    }
-    .mb-3 {
-      margin-bottom: var(--fd-space-3);
-    }
-    .mb-4 {
-      margin-bottom: var(--fd-space-4);
-    }
-    .gap-1 {
-      gap: var(--fd-space-1);
-    }
-    .gap-2 {
-      gap: var(--fd-space-2);
-    }
-    .gap-3 {
-      gap: var(--fd-space-3);
-    }
-    .gap-4 {
-      gap: var(--fd-space-4);
-    }
-    .stack {
-      display: flex;
-      flex-direction: column;
-    }
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-    }
-    .reveal {
-      opacity: 1;
-    }
-    .post-content pre.shiki,
-    .post-content pre.shiki span {
-      color: var(--shiki-light);
-      background-color: var(--shiki-light-bg);
-    }
-    :host-context([data-theme="heroui-dark"]) .post-content pre.shiki,
-    :host-context([data-theme="heroui-dark"]) .post-content pre.shiki span {
-      color: var(--shiki-dark);
-      background-color: var(--shiki-dark-bg);
-    }
+      .empty-state {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: ${unsafeCSS(TEXT_SECONDARY)};
+        font-size: 14px;
+      }
 
-    /* ── Sidebar footer ── */
+      /* ── Create modal ── */
 
-    .sidebar-footer {
-      padding: 12px;
-      border-top: 1px solid var(--fd-border-minimal, #e4e4e7);
-    }
+      .create-form {
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
 
-    /* ── Empty state ── */
-
-    .empty-state {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: ${unsafeCSS(TEXT_SECONDARY)};
-      font-size: 14px;
-    }
-
-    /* ── Create modal ── */
-
-    .create-form {
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .create-form .admin-form-row {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-  `;
+      .create-form .admin-form-row {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+    `,
+  ];
 
   // ── Render ──
 

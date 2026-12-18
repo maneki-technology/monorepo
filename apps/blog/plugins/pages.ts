@@ -11,19 +11,12 @@
 
 import { type Plugin } from "vite";
 import { getDb } from "./db.js";
-import MarkdownIt from "markdown-it";
-import { applyManekiRenderers } from "./markdown-utils.js";
+import { getPageMarkdown } from "./markdown-utils.js";
 
 const VIRTUAL_MODULE_ID = "virtual:pages";
 const RESOLVED_ID = "\0" + VIRTUAL_MODULE_ID;
 
 const EMPTY = "export const pages = [];\nexport function getPage(_slug) { return undefined; }";
-
-function createMd(): MarkdownIt {
-  const md = new MarkdownIt({ html: true, linkify: true, typographer: true });
-  applyManekiRenderers(md);
-  return md;
-}
 
 export function pagesPlugin(): Plugin {
   async function loadPages(): Promise<string> {
@@ -33,7 +26,7 @@ export function pagesPlugin(): Plugin {
         "SELECT slug, title, content, description, styles, updated_at FROM pages WHERE status = 'published' ORDER BY updated_at DESC",
       );
 
-      const md = createMd();
+      const md = getPageMarkdown();
 
       const pages = result.rows.map((row) => ({
         slug: row.slug as string,
