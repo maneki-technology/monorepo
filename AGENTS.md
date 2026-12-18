@@ -62,9 +62,10 @@ maneki-monorepo/
 │       └── src/
 │           ├── api/           # Hono API backend
 │           │   ├── index.ts   # App entry + AppType export for RPC
+│           │   ├── ai-stream.ts # Shared Claude streaming (AI Gateway → NDJSON) + model constant
 │           │   ├── db/        # Turso client + SQL schema
 │           │   ├── middleware/ # CF Access JWT auth
-│           │   └── routes/    # posts CRUD, ui-state, deploy, images (R2), photos CRUD, albums CRUD, pages CRUD, review (AI), brainstorm (AI), review-conversations, brainstorm-conversations
+│           │   └── routes/    # posts CRUD, ui-state, deploy, images (R2), photos CRUD, albums CRUD, pages CRUD, review (AI), brainstorm (AI), review-conversations, brainstorm-conversations (both built by conversations.ts)
 │           ├── admin/            # Admin pages (Lit components)
 │           │   ├── hub.ts        # <admin-hub> hub page
 │           │   ├── gallery.ts    # <admin-gallery> photo/album CRUD
