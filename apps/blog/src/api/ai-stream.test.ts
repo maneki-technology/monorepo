@@ -45,7 +45,7 @@ describe("AI streaming routes", () => {
 
     const { res, events } = await post(path, body);
 
-    expect(res.headers.get("content-type")).toContain("text/event-stream");
+    expect(res.headers.get("cache-control")).toBe("no-cache");
     expect(events).toEqual([{ type: "content", data: "Hel" }, { type: "content", data: "lo" }, { type: "done" }]);
     expect(fetchMock.mock.calls[0][0]).toBe("https://gateway.test/anthropic/v1/messages");
     const sent = JSON.parse(fetchMock.mock.calls[0][1].body);
