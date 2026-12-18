@@ -6,22 +6,21 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
-import { streamText } from "hono/streaming";
 import type { Env } from "../index.js";
+import { audienceSchema, chatMessageSchema, streamClaude, type ChatMessage } from "../ai-stream.js";
 
-const messageSchema = z.object({
-  role: z.enum(["user", "assistant"]),
-  content: z.string(),
-});
+export const brainstormFocusSchema = z
+  .enum(["structure", "hooks", "angles", "audience", "seo", "open"])
+  .default("open");
 
 const brainstormSchema = z.object({
   title: z.string().optional().default(""),
   content: z.string().optional().default(""),
   excerpt: z.string().optional().default(""),
   tags: z.string().optional().default(""),
-  focus: z.enum(["structure", "hooks", "angles", "audience", "seo", "open"]).default("open"),
-  audience: z.enum(["developers", "photographers", "lifestyle", "general"]).default("general"),
-  history: z.array(messageSchema).optional().default([]),
+  focus: brainstormFocusSchema,
+  audience: audienceSchema,
+  history: z.array(chatMessageSchema).optional().default([]),
 });
 
 const SYSTEM_PROMPT = `You are a creative writing partner and brainstorming collaborator for a personal tech blog. Your role is to help the writer think through ideas, explore angles, and develop their posts — NOT to critique or review.
@@ -93,7 +92,7 @@ export const brainstorm = new Hono<Env>().post("/", zValidator("json", brainstor
 
   const focusContext = buildFocusContext(focus);
 
-  const messages: Array<{ role: "user" | "assistant"; content: string }> = [];
+  const messages: ChatMessage[] = [];
 
   if (history.length === 0) {
     messages.push({
@@ -108,71 +107,5 @@ export const brainstorm = new Hono<Env>().post("/", zValidator("json", brainstor
     messages.push(...history.map((m) => ({ role: m.role, content: m.content })));
   }
 
-  c.header("content-type", "text/event-stream");
-  c.header("cache-control", "no-cache");
-
-  return streamText(c, async (stream) => {
-    try {
-      const res = await fetch(`${c.env.AI_GATEWAY_URL}/anthropic/v1/messages`, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-api-key": apiKey,
-          "anthropic-version": "2023-06-01",
-        },
-        body: JSON.stringify({
-          model: "claude-sonnet-4-6",
-          max_tokens: 4096,
-          stream: true,
-          system: SYSTEM_PROMPT,
-          messages,
-        }),
-      });
-
-      if (!res.ok) {
-        const errText = await res.text();
-        await stream.writeln(JSON.stringify({ type: "error", message: `${res.status} ${errText}` }));
-        return;
-      }
-
-      const reader = res.body?.getReader();
-      if (!reader) {
-        await stream.writeln(JSON.stringify({ type: "error", message: "No stream" }));
-        return;
-      }
-      const decoder = new TextDecoder();
-      let buf = "";
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buf += decoder.decode(value, { stream: true });
-        const lines = buf.split("\n");
-        buf = lines.pop() || "";
-        for (const line of lines) {
-          if (!line.startsWith("data: ")) continue;
-          const data = line.slice(6);
-          if (data === "[DONE]") continue;
-          try {
-            const event = JSON.parse(data);
-            if (event.type === "content_block_delta" && event.delta?.text) {
-              await stream.writeln(JSON.stringify({ type: "content", data: event.delta.text }));
-            }
-          } catch {
-            /* skip */
-          }
-        }
-      }
-
-      await stream.writeln(JSON.stringify({ type: "done" }));
-    } catch (error) {
-      try {
-        await stream.writeln(
-          JSON.stringify({ type: "error", message: error instanceof Error ? error.message : "Brainstorm failed" }),
-        );
-      } catch {
-        /* stream disconnected */
-      }
-    }
-  });
+  return streamClaude(c, { apiKey, system: SYSTEM_PROMPT, messages, fallbackError: "Brainstorm failed" });
 });
