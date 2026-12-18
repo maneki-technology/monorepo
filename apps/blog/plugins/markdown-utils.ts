@@ -1,43 +1,26 @@
 /**
- * Shared MarkdownIt renderer rules for Maneki Web Components.
- * Transforms standard HTML output to use design system components:
- *   <a> → <ui-link>  (with external link detection)
- *   <img> → <ui-image>
+ * Build-time markdown renderers. The setup itself lives in src/lib/markdown.ts so
+ * the admin previews share it; this file adds the Node Shiki highlighter.
  */
 
 import type MarkdownIt from "markdown-it";
+import { createHighlighter } from "shiki";
+import { SHIKI_LANGS, SHIKI_THEMES, createMarkdown } from "../src/lib/markdown.js";
 
-/** Apply Maneki Web Component renderer rules to a MarkdownIt instance. */
-export function applyManekiRenderers(md: MarkdownIt): void {
-  // <a> → <ui-link>
-  const defaultLinkOpen =
-    md.renderer.rules.link_open ||
-    function (tokens, idx, options, _env, self) {
-      return self.renderToken(tokens, idx, options);
-    };
+let articleMd: Promise<MarkdownIt> | null = null;
 
-  md.renderer.rules.link_open = function (tokens, idx, options, env, self) {
-    const token = tokens[idx];
-    const href = token.attrGet("href") ?? "";
-    const isExternal = /^https?:\/\//.test(href);
-    token.tag = "ui-link";
-    if (isExternal) {
-      token.attrSet("external", "");
-      token.attrSet("target", "_blank");
-      token.attrSet("rel", "noopener");
-    }
-    return defaultLinkOpen(tokens, idx, options, env, self);
-  };
+/** Posts and projects: Shiki highlighting + heading anchors. Created once per build. */
+export function getArticleMarkdown(): Promise<MarkdownIt> {
+  articleMd ??= createHighlighter({ themes: Object.values(SHIKI_THEMES), langs: [...SHIKI_LANGS] })
+    .then((highlighter) => createMarkdown({ highlighter, anchors: true }))
+    .catch((err) => {
+      articleMd = null;
+      throw err;
+    });
+  return articleMd;
+}
 
-  md.renderer.rules.link_close = function () {
-    return "</ui-link>";
-  };
-
-  // <img> → <ui-image>
-  md.renderer.rules.image = function (tokens, idx) {
-    const token = tokens[idx];
-    const src = token.attrGet("src") ?? "";
-    const alt = token.content ?? "";
-    return `<ui-image src="${src}" alt="${alt}"></ui-image>`;
-  };
+/** Standalone pages (About, Resume): no highlighting, no anchors. */
+export function getPageMarkdown(): MarkdownIt {
+  return createMarkdown();
 }

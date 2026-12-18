@@ -56,7 +56,7 @@ maneki-monorepo/
 │       │   └── pages.html        # Pages editor entry point (/admin/pages)
 │       ├── functions/        # CF Pages Functions (Hono API adapter)
 │       │   └── api/[[route]].ts
-│       ├── plugins/          # Vite plugins: markdown-posts (Turso), auto-ui-components, sitemap, rss-feed, photography (virtual:photos, virtual:photos-featured, virtual:photos-meta, virtual:albums), pages (virtual:pages)
+│       ├── plugins/          # Vite plugins: markdown-posts (Turso), auto-ui-components, sitemap, rss-feed, photography (virtual:photos, virtual:photos-featured, virtual:photos-meta, virtual:albums), pages (virtual:pages), post-content-css (shared article CSS into index.html)
 │       ├── scripts/          # prerender.ts, migrate.ts, seed-posts.ts, seed-resume.ts, seed-about.ts, seed-home.ts
 │       ├── wrangler.toml     # CF Pages local dev config
 │       └── src/
