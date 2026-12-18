@@ -6,7 +6,7 @@ import "../components/loading-bounce.js";
 import { loadAdminState, saveThemeToBackend, setGalleryTab } from "./theme.js";
 import { api } from "../lib/api.js";
 import type { Photo, Album, Tag } from "./gallery-types.js";
-import { appendThumbnails, generateThumbnailPair } from "./gallery-utils.js";
+import { regenerateFailureSummary, regenerateThumbnails } from "./regenerate-thumbnail.js";
 import { reuploadPhoto } from "./photo-reupload.js";
 import "./gallery-upload-wizard.js";
 import "./gallery-photo-modal.js";
@@ -318,36 +318,16 @@ export class AdminGallery extends LitElement {
   private async _regenerateThumbnails() {
     this._regeneratingThumbs = true;
     try {
-      for (const photo of this._photos) {
-        try {
-          const res = await fetch(photo.url);
-          if (!res.ok) continue;
-          const blob = await res.blob();
-          const file = new File([blob], `photo-${photo.id}.jpg`, { type: blob.type });
-          const thumbForm = new FormData();
-          // Regenerating is also how existing photos get their 400px, 600px and 1600px siblings.
-          appendThumbnails(thumbForm, "file", await generateThumbnailPair(file));
-          const uploadRes = await fetch("/api/images?prefix=thumb", {
-            method: "POST",
-            body: thumbForm,
-            credentials: "same-origin",
-          });
-          if (!uploadRes.ok) continue;
-          const uploadData = (await uploadRes.json()) as { url: string };
-          await fetch(`/api/photos/${photo.id}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            credentials: "same-origin",
-            body: JSON.stringify({ thumbnail_url: uploadData.url }),
-          });
-        } catch {
-          this._showToast(`Failed to regenerate thumbnail for photo #${photo.id}`, "warning");
-        }
+      const photos = this._photos;
+      const failed = await regenerateThumbnails(photos);
+      if (failed.length) {
+        this._showToast(regenerateFailureSummary(photos.length, failed), "warning");
+      } else {
+        this._saved = true;
+        setTimeout(() => {
+          this._saved = false;
+        }, 2000);
       }
-      this._saved = true;
-      setTimeout(() => {
-        this._saved = false;
-      }, 2000);
       await this._fetchPhotos();
     } finally {
       this._regeneratingThumbs = false;

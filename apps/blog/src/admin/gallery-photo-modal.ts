@@ -4,7 +4,7 @@ import "../components/map-picker.js";
 import { api } from "../lib/api.js";
 import { formatAperture, formatCamera, formatExifDate, formatFocalLength, formatShutter } from "../lib/exif-format.js";
 import type { Photo, Album, Tag } from "./gallery-types.js";
-import { appendThumbnails, generateThumbnailPair } from "./gallery-utils.js";
+import { regenerateThumbnail } from "./regenerate-thumbnail.js";
 import { reuploadPhoto } from "./photo-reupload.js";
 import "@maneki/ui-components/components/ui-button.js";
 import "@maneki/ui-components/components/ui-icon.js";
@@ -632,28 +632,16 @@ export class GalleryPhotoModal extends LitElement {
 
   private async _regenerateSingleThumbnail(photo: Photo) {
     this._regeneratingThumbs = true;
+    this._saveError = "";
     try {
-      const res = await fetch(photo.url);
-      if (!res.ok) return;
-      const blob = await res.blob();
-      const file = new File([blob], `photo-${photo.id}.jpg`, { type: blob.type });
-      const thumbForm = new FormData();
-      appendThumbnails(thumbForm, "file", await generateThumbnailPair(file));
-      const uploadRes = await fetch("/api/images?prefix=thumb", {
-        method: "POST",
-        body: thumbForm,
-        credentials: "same-origin",
-      });
-      if (!uploadRes.ok) return;
-      const uploadData = (await uploadRes.json()) as { url: string };
-      await api.api.photos[":id"].$put({
-        param: { id: String(photo.id) },
-        json: { thumbnail_url: uploadData.url },
-      });
+      const url = await regenerateThumbnail(photo);
       if (this._editingPhoto?.id === photo.id) {
-        this._editingPhoto = { ...this._editingPhoto, thumbnail_url: uploadData.url };
+        this._editingPhoto = { ...this._editingPhoto, thumbnail_url: url };
       }
       this.dispatchEvent(new CustomEvent("photo-saved"));
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      this._saveError = `Couldn't regenerate the thumbnail: ${reason}.`;
     } finally {
       this._regeneratingThumbs = false;
     }
