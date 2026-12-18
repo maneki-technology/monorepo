@@ -85,8 +85,9 @@ const ARTICLE = `.post-content h2 {
   font-family: "Roboto Mono", monospace;
   font-size: var(--fd-type-code-01-font-size);
   line-height: var(--fd-type-code-01-line-height);
-}
-.post-content code {
+}`;
+
+const CODE_AND_MEDIA = `.post-content code {
   font-family: "Roboto Mono", monospace;
   font-size: var(--fd-type-code-02-font-size);
   background: var(--fd-surface-secondary, #f4f4f5);
@@ -130,11 +131,14 @@ ${dark} .shiki span {
   color: var(--shiki-dark, #e4e4e7);
 }`;
 
+/** Same order as the original index.html rules, so the cascade is unchanged. */
+const article = (dark: string) => `${ARTICLE}\n${shiki(dark)}\n${CODE_AND_MEDIA}`;
+
 /** Blog accent colours on :root, for the whole public site. */
 export const BLOG_ACCENT_CSS = accent(":root", DARK);
 
 /** For index.html, where the theme attribute is on <html>. */
-export const POST_CONTENT_CSS = `${ARTICLE}\n\n${shiki(DARK)}`;
+export const POST_CONTENT_CSS = article(DARK);
 
 /** For a shadow root: accent colours on :host, dark theme read through :host-context. */
-export const POST_CONTENT_SHADOW_CSS = `${accent(":host", SHADOW_DARK)}\n\n${ARTICLE}\n\n${shiki(SHADOW_DARK)}`;
+export const POST_CONTENT_SHADOW_CSS = `${accent(":host", SHADOW_DARK)}\n\n${article(SHADOW_DARK)}`;
