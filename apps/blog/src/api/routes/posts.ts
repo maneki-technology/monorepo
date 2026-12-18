@@ -9,6 +9,7 @@ import { z } from "zod";
 import type { Env } from "../index.js";
 import { buildSetClauses, toJson } from "../db/helpers.js";
 import { safeJsonParse } from "../db/utils.js";
+import { deletedPostSlug, freePostSlug, moveConversations } from "../db/post-slugs.js";
 
 const createPostSchema = z.object({
   title: z.string().min(1),
@@ -89,8 +90,9 @@ export const posts = new Hono<Env>()
 
   // Create post
   .post("/", zValidator("json", createPostSchema), async (c) => {
-    const { title, slug, body_md, excerpt, tags, status, date } = c.req.valid("json");
+    const { title, slug: requestedSlug, body_md, excerpt, tags, status, date } = c.req.valid("json");
     const db = c.get("db");
+    const slug = await freePostSlug(db, requestedSlug);
 
     const createdAt = date || new Date().toISOString();
     await db.execute({
@@ -124,39 +126,34 @@ export const posts = new Hono<Env>()
       status: "status",
       date: { column: "created_at" },
     });
-    // Atomic slug rename — single UPDATE instead of DELETE + CREATE
-    let newSlug = slug;
-    if (updates.new_slug !== undefined && updates.new_slug !== slug) {
-      setClauses.push("slug = ?");
-      args.push(updates.new_slug);
-      newSlug = updates.new_slug;
-    }
-
-    if (setClauses.length === 0) {
+    const renaming = updates.new_slug !== undefined && updates.new_slug !== slug;
+    if (setClauses.length === 0 && !renaming) {
       return c.json({ error: "no fields to update" }, 400);
     }
 
-    if (setClauses.length > 0) {
-      setClauses.push("updated_at = datetime('now')");
-      args.push(slug);
-
-      await db.execute({
-        sql: `UPDATE posts SET ${setClauses.join(", ")} WHERE slug = ?`,
-        args,
-      });
+    const existing = await db.execute({ sql: "SELECT 1 FROM posts WHERE slug = ?", args: [slug] });
+    if (!existing.rows.length) {
+      return c.json({ error: "not found" }, 404);
     }
 
-    // Cascade slug rename to conversation tables
-    if (newSlug !== slug) {
-      await db.execute({
-        sql: "UPDATE review_conversations SET slug = ? WHERE slug = ? AND type = 'post'",
-        args: [newSlug, slug],
-      });
-      await db.execute({
-        sql: "UPDATE brainstorm_conversations SET slug = ? WHERE slug = ? AND type = 'post'",
-        args: [newSlug, slug],
-      });
+    let newSlug = slug;
+    if (renaming) {
+      newSlug = await freePostSlug(db, updates.new_slug!, slug);
+      if (newSlug !== slug) {
+        setClauses.push("slug = ?");
+        args.push(newSlug);
+      }
     }
+    setClauses.push("updated_at = datetime('now')");
+    args.push(slug);
+
+    await db.batch(
+      [
+        { sql: `UPDATE posts SET ${setClauses.join(", ")} WHERE slug = ?`, args },
+        ...(newSlug !== slug ? moveConversations(slug, newSlug) : []),
+      ],
+      "write",
+    );
 
     const result = await db.execute({
       sql: "SELECT * FROM posts WHERE slug = ?",
@@ -172,10 +169,18 @@ export const posts = new Hono<Env>()
   // Soft delete post by slug
   .delete("/:slug", async (c) => {
     const db = c.get("db");
-    await db.execute({
-      sql: "UPDATE posts SET status = 'deleted', updated_at = datetime('now') WHERE slug = ?",
-      args: [c.req.param("slug")],
-    });
+    const slug = c.req.param("slug");
+    const parked = deletedPostSlug(slug);
+    await db.batch(
+      [
+        {
+          sql: "UPDATE posts SET slug = ?, status = 'deleted', updated_at = datetime('now') WHERE slug = ?",
+          args: [parked, slug],
+        },
+        ...moveConversations(slug, parked),
+      ],
+      "write",
+    );
     return c.json({ ok: true });
   })
 
@@ -199,6 +204,11 @@ export const posts = new Hono<Env>()
       ...extraClauses,
     ];
 
+    const existing = await db.execute({ sql: "SELECT 1 FROM posts WHERE slug = ?", args: [slug] });
+    if (!existing.rows.length) {
+      return c.json({ error: "not found" }, 404);
+    }
+
     // Regenerate slug if it's a temp slug
     let newSlug = slug;
     if (slug.startsWith("draft-") && updates.title) {
@@ -206,16 +216,23 @@ export const posts = new Hono<Env>()
         .toLowerCase()
         .replace(/[^\w]+/g, "-")
         .replace(/(^-|-$)/g, "");
-      newSlug = updates.date ? `${updates.date}-${base}` : base;
-      setClauses.push("slug = ?");
-      args.push(newSlug);
+      if (base) {
+        newSlug = await freePostSlug(db, updates.date ? `${updates.date}-${base}` : base, slug);
+      }
+      if (newSlug !== slug) {
+        setClauses.push("slug = ?");
+        args.push(newSlug);
+      }
     }
 
     args.push(slug);
-    await db.execute({
-      sql: `UPDATE posts SET ${setClauses.join(", ")} WHERE slug = ?`,
-      args,
-    });
+    await db.batch(
+      [
+        { sql: `UPDATE posts SET ${setClauses.join(", ")} WHERE slug = ?`, args },
+        ...(newSlug !== slug ? moveConversations(slug, newSlug) : []),
+      ],
+      "write",
+    );
 
     // Save published snapshot for change detection
     const snapResult = await db.execute({
@@ -258,11 +275,20 @@ export const posts = new Hono<Env>()
     const { slugs } = c.req.valid("json");
     if (!slugs.length) return c.json({ ok: true, count: 0 });
 
-    const placeholders = slugs.map(() => "?").join(", ");
-    await db.execute({
-      sql: `UPDATE posts SET status = 'deleted', updated_at = datetime('now') WHERE slug IN (${placeholders})`,
-      args: slugs,
-    });
+    const now = Date.now();
+    await db.batch(
+      slugs.flatMap((slug) => {
+        const parked = deletedPostSlug(slug, now);
+        return [
+          {
+            sql: "UPDATE posts SET slug = ?, status = 'deleted', updated_at = datetime('now') WHERE slug = ?",
+            args: [parked, slug],
+          },
+          ...moveConversations(slug, parked),
+        ];
+      }),
+      "write",
+    );
     return c.json({ ok: true, count: slugs.length });
   })
 

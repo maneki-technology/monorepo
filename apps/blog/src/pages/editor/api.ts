@@ -89,8 +89,8 @@ export async function savePost(post: Post): Promise<{ slug: string; saved: Post 
         date: post.date,
       },
     });
-    const data = (await res.json()) as { post: Record<string, unknown> };
-    return { slug: newSlug, saved: mapPost(data.post) };
+    const data = (await res.json()) as { post: Record<string, unknown>; slug: string };
+    return { slug: data.slug, saved: mapPost(data.post) };
   } catch {
     return null;
   }
