@@ -326,6 +326,46 @@ export class EditorPage extends LitElement {
       }
       .admin-split #admin-content {
         min-height: 50dvh;
+        font-size: 16px;
+      }
+      .admin-form ui-input,
+      .admin-form ui-textarea,
+      .admin-form ui-datetime-picker {
+        --_input-font-size: 16px;
+        --_textarea-font-size: 16px;
+      }
+    }
+    /* Phones: same breakpoint as the sidebar's drawer mode (ui-side-panel) */
+    @media (max-width: 767px) {
+      #admin-sidebar {
+        z-index: 5;
+      }
+      #admin-sidebar[state="expanded"] {
+        z-index: 1001;
+      }
+      .admin-preview-overlay .admin-preview-overlay-header {
+        padding-right: 56px;
+      }
+      .admin-tab-bar {
+        padding-left: 60px;
+        padding-right: 48px;
+      }
+      .admin-form-row-group {
+        flex-direction: column;
+      }
+      .admin-form-row-group .admin-form-row:has(ui-datetime-picker) {
+        width: auto;
+      }
+      .admin-toolbar {
+        flex-wrap: wrap;
+        row-gap: 6px;
+        overflow-x: visible;
+      }
+      .admin-textarea-wrap {
+        border-right: none;
+      }
+      .admin-split .admin-preview-wrap {
+        display: none;
       }
     }
     .admin-preview-overlay {
@@ -1074,7 +1114,7 @@ export class EditorPage extends LitElement {
                 ></textarea>
                 <div class="admin-textarea-spacer"></div>
               </ui-scrollbar>
-              <ui-scrollbar ${ref(this._previewWrapRef)} emphasis="minimal"
+              <ui-scrollbar ${ref(this._previewWrapRef)} emphasis="minimal" class="admin-preview-wrap"
                 ><div id="admin-preview" ${ref(this._previewRef)} class="admin-preview"></div
               ></ui-scrollbar>
             </div>

@@ -96,6 +96,7 @@ export abstract class StreamingChatPanel extends LitElement {
       max-height: 100dvh;
       z-index: 10;
       width: 420px;
+      max-width: 100vw;
       --ui-sp-width: 100%;
       --ui-sp-bg: var(--fd-surface-primary);
       transition: width 0.2s ease;
