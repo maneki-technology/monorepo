@@ -30,7 +30,8 @@ function shiftFabs(open: boolean, fullscreen?: boolean) {
       themeToggle.style.right = "8px";
       themeToggle.style.display = "";
     }
-  } else if (fullscreen) {
+  } else if (fullscreen || window.matchMedia("(max-width: 767px)").matches) {
+    // On phones the panel already covers the whole screen
     if (fab) fab.style.display = "none";
     if (themeToggle) themeToggle.style.display = "none";
   } else {
