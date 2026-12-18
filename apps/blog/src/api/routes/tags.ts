@@ -38,13 +38,11 @@ export const tags = new Hono<Env>()
     const { name, slug } = c.req.valid("json");
     const db = c.get("db");
 
-    await db.execute({
-      sql: "INSERT INTO tags (name, slug) VALUES (?, ?)",
+    const inserted = await db.execute({
+      sql: "INSERT INTO tags (name, slug) VALUES (?, ?) RETURNING id",
       args: [name, slug],
     });
-
-    const last = await db.execute("SELECT last_insert_rowid() as id");
-    const id = last.rows[0].id as number;
+    const id = inserted.rows[0].id as number;
 
     return c.json({ ok: true, id }, 201);
   })

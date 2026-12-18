@@ -74,6 +74,63 @@ describe("PUT /api/projects/:slug/publish", () => {
     const res = await call("PUT", "/missing/publish", { title: "X" });
     expect(res.status).toBe(404);
   });
+
+  it("stores a snapshot of the published values", async () => {
+    await addProject("mau", "Mau");
+
+    await call("PUT", "/mau/publish", { body_md: "body", description: "desc", tech: ["zig", "ios"] });
+
+    const row = await holder.db.execute("SELECT published_snapshot FROM projects WHERE slug = 'mau'");
+    expect(JSON.parse(row.rows[0].published_snapshot as string)).toEqual({
+      title: "Mau",
+      body_md: "body",
+      description: "desc",
+      tech: '["zig","ios"]',
+    });
+  });
+
+  it("leaves the project unpublished when its snapshot cannot be saved", async () => {
+    await addProject("mau", "Mau");
+    await holder.db.execute(
+      "CREATE TRIGGER fail BEFORE UPDATE OF published_snapshot ON projects BEGIN SELECT RAISE(ABORT, 'boom'); END",
+    );
+
+    const res = await call("PUT", "/mau/publish", { title: "Mau" });
+
+    expect(res.status).toBe(500);
+    const row = await holder.db.execute("SELECT status FROM projects WHERE slug = 'mau'");
+    expect(row.rows[0].status).toBe("draft");
+  });
+});
+
+describe("PUT /api/projects/reorder", () => {
+  async function order() {
+    const result = await holder.db.execute("SELECT slug FROM projects ORDER BY sort_order, slug");
+    return result.rows.map((r) => r.slug as string);
+  }
+
+  beforeEach(async () => {
+    for (const slug of ["a", "b", "c"]) await addProject(slug);
+  });
+
+  it("saves the new order", async () => {
+    const res = await call("PUT", "/reorder", { slugs: ["c", "a", "b"] });
+
+    expect(res.status).toBe(200);
+    expect(await order()).toEqual(["c", "a", "b"]);
+  });
+
+  it("keeps the old order when one project cannot be moved", async () => {
+    await call("PUT", "/reorder", { slugs: ["a", "b", "c"] });
+    await holder.db.execute(
+      "CREATE TRIGGER fail BEFORE UPDATE OF sort_order ON projects WHEN NEW.slug = 'b' BEGIN SELECT RAISE(ABORT, 'boom'); END",
+    );
+
+    const res = await call("PUT", "/reorder", { slugs: ["c", "b", "a"] });
+
+    expect(res.status).toBe(500);
+    expect(await order()).toEqual(["a", "b", "c"]);
+  });
 });
 
 describe("POST /api/projects", () => {

@@ -132,11 +132,14 @@ export const projects = new Hono<Env>()
   .put("/reorder", zValidator("json", z.object({ slugs: z.array(z.string()) })), async (c) => {
     const db = c.get("db");
     const { slugs } = c.req.valid("json");
-    for (let i = 0; i < slugs.length; i++) {
-      await db.execute({
-        sql: "UPDATE projects SET sort_order = ?, updated_at = datetime('now') WHERE slug = ?",
-        args: [i, slugs[i]],
-      });
+    if (slugs.length) {
+      await db.batch(
+        slugs.map((slug, i) => ({
+          sql: "UPDATE projects SET sort_order = ?, updated_at = datetime('now') WHERE slug = ?",
+          args: [i, slug],
+        })),
+        "write",
+      );
     }
     return c.json({ ok: true });
   })
@@ -263,20 +266,16 @@ export const projects = new Hono<Env>()
       [
         { sql: `UPDATE projects SET ${setClauses.join(", ")} WHERE slug = ?`, args },
         ...(newSlug !== slug ? moveConversations("project", slug, newSlug) : []),
+        // Snapshot of the values just written, for unpublished-change detection.
+        {
+          sql: `UPDATE projects SET published_snapshot = json_object(
+                  'title', title, 'body_md', body_md, 'description', description, 'tech', tech)
+                WHERE slug = ?`,
+          args: [newSlug],
+        },
       ],
       "write",
     );
-
-    // Save published snapshot for change detection
-    const snapResult = await db.execute({
-      sql: "SELECT title, body_md, description, tech FROM projects WHERE slug = ?",
-      args: [newSlug],
-    });
-    if (snapResult.rows.length) {
-      const r = snapResult.rows[0];
-      const snapshot = JSON.stringify({ title: r.title, body_md: r.body_md, description: r.description, tech: r.tech });
-      await db.execute({ sql: "UPDATE projects SET published_snapshot = ? WHERE slug = ?", args: [snapshot, newSlug] });
-    }
 
     return c.json({ ok: true, slug: newSlug });
   })

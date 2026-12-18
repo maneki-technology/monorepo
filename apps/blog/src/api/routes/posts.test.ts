@@ -97,6 +97,36 @@ describe("PUT /api/posts/:slug/publish", () => {
   });
 });
 
+describe("PUT /api/posts/:slug/publish snapshot", () => {
+  it("stores a snapshot of the published values", async () => {
+    await addPost("hello");
+
+    await call("PUT", "/hello/publish", { excerpt: "short", tags: ["zig"], date: "2026-12-18" });
+
+    const row = await holder.db.execute("SELECT published_snapshot FROM posts WHERE slug = 'hello'");
+    expect(JSON.parse(row.rows[0].published_snapshot as string)).toEqual({
+      title: "Hello",
+      body_md: "x",
+      excerpt: "short",
+      tags: '["zig"]',
+      date: "2026-12-18",
+    });
+  });
+
+  it("leaves the post unpublished when its snapshot cannot be saved", async () => {
+    await addPost("hello");
+    await holder.db.execute(
+      "CREATE TRIGGER fail BEFORE UPDATE OF published_snapshot ON posts BEGIN SELECT RAISE(ABORT, 'boom'); END",
+    );
+
+    const res = await call("PUT", "/hello/publish", { title: "Hello" });
+
+    expect(res.status).toBe(500);
+    const row = await holder.db.execute("SELECT status FROM posts WHERE slug = 'hello'");
+    expect(row.rows[0].status).toBe("draft");
+  });
+});
+
 describe("POST /api/posts", () => {
   it("appends a number instead of failing on a taken slug", async () => {
     await addPost("hello");
