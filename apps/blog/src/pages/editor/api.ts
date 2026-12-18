@@ -201,8 +201,8 @@ export async function saveProject(project: Project): Promise<{ slug: string; sav
         status: project.status as "draft" | "published",
       },
     });
-    const data = (await res.json()) as { project: Record<string, unknown> };
-    return { slug, saved: mapProject(data.project) };
+    const data = (await res.json()) as { slug: string; project: Record<string, unknown> };
+    return { slug: data.slug, saved: mapProject(data.project) };
   } catch {
     return null;
   }
