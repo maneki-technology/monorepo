@@ -13,7 +13,7 @@ interface FieldMapping {
 }
 
 /** Shorthand: string = column name, FieldMapping = full config */
-type FieldSpec = string | FieldMapping;
+export type FieldSpec = string | FieldMapping;
 
 const toBool: FieldTransform = (v) => (v ? 1 : 0);
 const toJson: FieldTransform = (v) => JSON.stringify(v);

@@ -1,5 +1,5 @@
 /**
- * Projects CRUD routes.
+ * Projects routes: list, create and reorder here, the rest shared with posts in content.ts.
  * All routes are protected by CF Access auth middleware (applied at app level).
  */
 
@@ -7,17 +7,16 @@ import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
 import type { Env } from "../index.js";
-import { buildSetClauses, toJson, toBool } from "../db/helpers.js";
+import type { Row } from "@libsql/client";
+import { toJson, toBool } from "../db/helpers.js";
 import { safeJsonParse } from "../db/utils.js";
-import { deletedSlug, freeSlug, moveConversations } from "../db/slugs.js";
+import { freeSlug } from "../db/slugs.js";
 import { slugify } from "../../lib/slug.js";
+import { contentRoutes, slugSchema } from "./content.js";
 
 const createProjectSchema = z.object({
   title: z.string().min(1),
-  slug: z
-    .string()
-    .min(1)
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must be lowercase kebab-case"),
+  slug: slugSchema,
   description: z.string().default(""),
   body_md: z.string().default(""),
   tech: z.array(z.string()).default([]),
@@ -40,7 +39,13 @@ const updateProjectSchema = z.object({
   pinned: z.boolean().optional(),
   sort_order: z.number().optional(),
   status: z.enum(["draft", "published"]).optional(),
-  new_slug: z.string().optional(),
+  new_slug: slugSchema.optional(),
+});
+
+const toProject = (row: Row) => ({
+  ...row,
+  tech: safeJsonParse<string[]>(row.tech as string, []),
+  pinned: !!row.pinned,
 });
 
 export const projects = new Hono<Env>()
@@ -55,30 +60,7 @@ export const projects = new Hono<Env>()
     const args = status ? [status] : [];
 
     const result = await db.execute({ sql, args });
-    const rows = result.rows.map((r) => ({
-      ...r,
-      tech: safeJsonParse<string[]>(r.tech as string, []),
-      pinned: !!r.pinned,
-    }));
-    return c.json({ projects: rows });
-  })
-
-  // Get single project by slug
-  .get("/:slug", async (c) => {
-    const db = c.get("db");
-    const result = await db.execute({
-      sql: "SELECT * FROM projects WHERE slug = ?",
-      args: [c.req.param("slug")],
-    });
-    if (!result.rows.length) {
-      return c.json({ error: "not found" }, 404);
-    }
-    const project = {
-      ...result.rows[0],
-      tech: safeJsonParse<string[]>(result.rows[0].tech as string, []),
-      pinned: !!result.rows[0].pinned,
-    };
-    return c.json({ project });
+    return c.json({ projects: result.rows.map(toProject) });
   })
 
   // Create project
@@ -120,15 +102,10 @@ export const projects = new Hono<Env>()
       sql: "SELECT * FROM projects WHERE slug = ?",
       args: [slug],
     });
-    const project = {
-      ...result.rows[0],
-      tech: safeJsonParse<string[]>(result.rows[0].tech as string, []),
-      pinned: !!result.rows[0].pinned,
-    };
-    return c.json({ ok: true, slug, project }, 201);
+    return c.json({ ok: true, slug, project: toProject(result.rows[0]) }, 201);
   })
 
-  // Reorder projects (must be before /:slug to avoid wildcard match)
+  // Reorder projects (must come before the shared /:slug routes so "reorder" is not read as a slug)
   .put("/reorder", zValidator("json", z.object({ slugs: z.array(z.string()) })), async (c) => {
     const db = c.get("db");
     const { slugs } = c.req.valid("json");
@@ -144,206 +121,27 @@ export const projects = new Hono<Env>()
     return c.json({ ok: true });
   })
 
-  // Update project by slug
-  .put("/:slug", zValidator("json", updateProjectSchema), async (c) => {
-    const slug = c.req.param("slug");
-    const updates = c.req.valid("json");
-    const db = c.get("db");
-
-    const { clauses: setClauses, args } = buildSetClauses(updates, {
-      title: "title",
-      description: "description",
-      body_md: "body_md",
-      tech: { column: "tech", transform: toJson },
-      url: "url",
-      repo: "repo",
-      image: "image",
-      pinned: { column: "pinned", transform: toBool },
-      sort_order: "sort_order",
-      status: "status",
-    });
-    const renaming = updates.new_slug !== undefined && updates.new_slug !== slug;
-    if (setClauses.length === 0 && !renaming) {
-      return c.json({ error: "no fields to update" }, 400);
-    }
-
-    const existing = await db.execute({ sql: "SELECT 1 FROM projects WHERE slug = ?", args: [slug] });
-    if (!existing.rows.length) {
-      return c.json({ error: "not found" }, 404);
-    }
-
-    let newSlug = slug;
-    if (renaming) {
-      newSlug = await freeSlug(db, "project", updates.new_slug!, slug);
-      if (newSlug !== slug) {
-        setClauses.push("slug = ?");
-        args.push(newSlug);
-      }
-    }
-    setClauses.push("updated_at = datetime('now')");
-    args.push(slug);
-
-    await db.batch(
-      [
-        { sql: `UPDATE projects SET ${setClauses.join(", ")} WHERE slug = ?`, args },
-        ...(newSlug !== slug ? moveConversations("project", slug, newSlug) : []),
-      ],
-      "write",
-    );
-
-    const result = await db.execute({
-      sql: "SELECT * FROM projects WHERE slug = ?",
-      args: [newSlug],
-    });
-    const project = {
-      ...result.rows[0],
-      tech: safeJsonParse<string[]>(result.rows[0].tech as string, []),
-      pinned: !!result.rows[0].pinned,
-    };
-    return c.json({ ok: true, slug: newSlug, project });
-  })
-
-  // Soft delete project by slug
-  .delete("/:slug", async (c) => {
-    const db = c.get("db");
-    const slug = c.req.param("slug");
-    const parked = deletedSlug(slug);
-    await db.batch(
-      [
-        {
-          sql: "UPDATE projects SET slug = ?, status = 'deleted', updated_at = datetime('now') WHERE slug = ?",
-          args: [parked, slug],
-        },
-        ...moveConversations("project", slug, parked),
-      ],
-      "write",
-    );
-    return c.json({ ok: true });
-  })
-
-  // Publish — set published + trigger deploy
-  .put("/:slug/publish", zValidator("json", updateProjectSchema), async (c) => {
-    const db = c.get("db");
-    const slug = c.req.param("slug");
-    const updates = c.req.valid("json");
-
-    const { clauses: extraClauses, args } = buildSetClauses(updates, {
-      title: "title",
-      description: "description",
-      body_md: "body_md",
-      tech: { column: "tech", transform: toJson },
-      url: "url",
-      repo: "repo",
-      image: "image",
-      pinned: { column: "pinned", transform: toBool },
-      sort_order: "sort_order",
-    });
-    const setClauses: string[] = [
-      "status = 'published'",
-      "updated_at = datetime('now')",
-      "published_at = datetime('now')",
-      ...extraClauses,
-    ];
-
-    const existing = await db.execute({ sql: "SELECT 1 FROM projects WHERE slug = ?", args: [slug] });
-    if (!existing.rows.length) {
-      return c.json({ error: "not found" }, 404);
-    }
-
-    // Regenerate slug if it's a temp slug
-    let newSlug = slug;
-    if (slug.startsWith("project-") && updates.title) {
-      const base = slugify(updates.title);
-      if (base) newSlug = await freeSlug(db, "project", base, slug);
-      if (newSlug !== slug) {
-        setClauses.push("slug = ?");
-        args.push(newSlug);
-      }
-    }
-
-    args.push(slug);
-    await db.batch(
-      [
-        { sql: `UPDATE projects SET ${setClauses.join(", ")} WHERE slug = ?`, args },
-        ...(newSlug !== slug ? moveConversations("project", slug, newSlug) : []),
-        // Snapshot of the values just written, for unpublished-change detection.
-        {
-          sql: `UPDATE projects SET published_snapshot = json_object(
-                  'title', title, 'body_md', body_md, 'description', description, 'tech', tech)
-                WHERE slug = ?`,
-          args: [newSlug],
-        },
-      ],
-      "write",
-    );
-
-    return c.json({ ok: true, slug: newSlug });
-  })
-
-  // Unpublish — set draft
-  .put("/:slug/unpublish", async (c) => {
-    const db = c.get("db");
-    const slug = c.req.param("slug");
-
-    await db.execute({
-      sql: "UPDATE projects SET status = 'draft', updated_at = datetime('now'), published_snapshot = NULL WHERE slug = ?",
-      args: [slug],
-    });
-
-    return c.json({ ok: true });
-  })
-
-  // ─── Batch operations ────────────────────────────────────────────────────
-
-  // Batch delete
-  .post("/batch/delete", zValidator("json", z.object({ slugs: z.array(z.string()) })), async (c) => {
-    const db = c.get("db");
-    const { slugs } = c.req.valid("json");
-    if (!slugs.length) return c.json({ ok: true, count: 0 });
-
-    const now = Date.now();
-    await db.batch(
-      slugs.flatMap((slug) => {
-        const parked = deletedSlug(slug, now);
-        return [
-          {
-            sql: "UPDATE projects SET slug = ?, status = 'deleted', updated_at = datetime('now') WHERE slug = ?",
-            args: [parked, slug],
-          },
-          ...moveConversations("project", slug, parked),
-        ];
-      }),
-      "write",
-    );
-    return c.json({ ok: true, count: slugs.length });
-  })
-
-  // Batch publish — set all to published
-  .post("/batch/publish", zValidator("json", z.object({ slugs: z.array(z.string()) })), async (c) => {
-    const db = c.get("db");
-    const { slugs } = c.req.valid("json");
-    if (!slugs.length) return c.json({ ok: true, count: 0 });
-
-    const placeholders = slugs.map(() => "?").join(", ");
-    await db.execute({
-      sql: `UPDATE projects SET status = 'published', updated_at = datetime('now'), published_at = datetime('now') WHERE slug IN (${placeholders})`,
-      args: slugs,
-    });
-
-    return c.json({ ok: true, count: slugs.length });
-  })
-
-  // Batch unpublish — set all to draft
-  .post("/batch/unpublish", zValidator("json", z.object({ slugs: z.array(z.string()) })), async (c) => {
-    const db = c.get("db");
-    const { slugs } = c.req.valid("json");
-    if (!slugs.length) return c.json({ ok: true, count: 0 });
-
-    const placeholders = slugs.map(() => "?").join(", ");
-    await db.execute({
-      sql: `UPDATE projects SET status = 'draft', updated_at = datetime('now') WHERE slug IN (${placeholders})`,
-      args: slugs,
-    });
-
-    return c.json({ ok: true, count: slugs.length });
-  });
+  .route(
+    "/",
+    contentRoutes({
+      kind: "project",
+      table: "projects",
+      updateSchema: updateProjectSchema,
+      columns: {
+        title: "title",
+        description: "description",
+        body_md: "body_md",
+        tech: { column: "tech", transform: toJson },
+        url: "url",
+        repo: "repo",
+        image: "image",
+        pinned: { column: "pinned", transform: toBool },
+        sort_order: "sort_order",
+        status: "status",
+      },
+      tempSlugPrefix: "project-",
+      publishedSlug: (updates) => (updates.title ? slugify(updates.title) || null : null),
+      snapshotColumns: "'title', title, 'body_md', body_md, 'description', description, 'tech', tech",
+      toItem: toProject,
+    }),
+  );

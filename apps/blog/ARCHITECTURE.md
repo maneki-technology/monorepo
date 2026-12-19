@@ -121,6 +121,8 @@ The CF Pages Functions adapter is a single file: `functions/api/[[route]].ts` ca
 | `/api/brainstorm`               | AI brainstorm (Claude streaming)               |
 | `/api/brainstorm-conversations` | Brainstorm conversation persistence            |
 
+`/api/posts` and `/api/projects` share get, update, delete, publish, unpublish and the batch actions through `contentRoutes()` in `routes/content.ts`; each file keeps only its list, create and (projects) reorder.
+
 ### RPC Typing
 
 End-to-end type safety with zero codegen:
