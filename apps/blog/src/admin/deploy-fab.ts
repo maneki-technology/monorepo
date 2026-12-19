@@ -33,9 +33,9 @@ export class DeployFab extends LitElement {
       const res = await api.api.deploy.status.$get();
       if (!res.ok) return;
       const data = await res.json();
-      if (data.status === "building" || data.status === "deploying") {
+      if ((data.status === "building" || data.status === "deploying") && "deploymentId" in data) {
         this._status = data.status;
-        this._startPolling();
+        this._startPolling(data.deploymentId);
       }
     } catch {
       /* ignore */
@@ -48,27 +48,33 @@ export class DeployFab extends LitElement {
     this._expanded = false;
     try {
       const res = await api.api.deploy.$post();
-      if (!res.ok) {
+      const data = await res.json();
+      if (!res.ok || !("deploymentId" in data)) {
         this._status = "failure";
         return;
       }
-      this._startPolling();
+      this._startPolling(data.deploymentId);
     } catch {
       this._status = "failure";
     }
   }
 
-  private _startPolling(): void {
+  /** Follows one deployment: the latest row can belong to a run that started earlier. */
+  private _startPolling(id: string): void {
     if (this._pollTimer) clearInterval(this._pollTimer);
     this._pollTimer = setInterval(async () => {
       try {
-        const res = await api.api.deploy.status.$get();
+        const res = await api.api.deploy.status[":id"].$get({ param: { id } });
+        if (res.status === 404) {
+          this._stopPolling();
+          this._status = "idle";
+          return;
+        }
         if (!res.ok) return;
         const data = await res.json();
         if (data.status === "success" || data.status === "failure") {
           this._status = data.status;
-          if (this._pollTimer) clearInterval(this._pollTimer);
-          this._pollTimer = null;
+          this._stopPolling();
           if (data.status === "success") {
             this.dispatchEvent(new CustomEvent("deploy-success", { bubbles: true, composed: true }));
           }
@@ -82,6 +88,11 @@ export class DeployFab extends LitElement {
         /* ignore */
       }
     }, 5000);
+  }
+
+  private _stopPolling(): void {
+    if (this._pollTimer) clearInterval(this._pollTimer);
+    this._pollTimer = null;
   }
 
   private get _loading(): boolean {
