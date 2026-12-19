@@ -1,5 +1,5 @@
 /**
- * Posts CRUD routes.
+ * Posts routes: list and create here, the rest shared with projects in content.ts.
  * All routes are protected by CF Access auth middleware (applied at app level).
  */
 
@@ -7,17 +7,16 @@ import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
 import type { Env } from "../index.js";
-import { buildSetClauses, toJson } from "../db/helpers.js";
+import type { Row } from "@libsql/client";
+import { toJson } from "../db/helpers.js";
 import { safeJsonParse } from "../db/utils.js";
 import { slugify } from "../../lib/slug.js";
-import { deletedSlug, freeSlug, moveConversations } from "../db/slugs.js";
+import { freeSlug } from "../db/slugs.js";
+import { contentRoutes, slugSchema } from "./content.js";
 
 const createPostSchema = z.object({
   title: z.string().min(1),
-  slug: z
-    .string()
-    .min(1)
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must be lowercase kebab-case"),
+  slug: slugSchema,
   body_md: z.string(),
   excerpt: z.string().default(""),
   tags: z.array(z.string()).default([]),
@@ -32,12 +31,10 @@ const updatePostSchema = z.object({
   tags: z.array(z.string()).optional(),
   status: z.enum(["draft", "published"]).optional(),
   date: z.string().optional(),
-  new_slug: z
-    .string()
-    .min(1)
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must be lowercase kebab-case")
-    .optional(),
+  new_slug: slugSchema.optional(),
 });
+
+const toPost = (row: Row) => ({ ...row, tags: safeJsonParse<string[]>(row.tags as string, []) });
 
 export const posts = new Hono<Env>()
   // List posts (optionally filter by status)
@@ -61,32 +58,12 @@ export const posts = new Hono<Env>()
     }
 
     const result = await db.execute({ sql, args });
-    const rows = result.rows.map((r) => ({
-      ...r,
-      tags: safeJsonParse<string[]>(r.tags as string, []),
-    }));
+    const rows = result.rows.map(toPost);
     const response: Record<string, unknown> = { posts: rows, total };
     if (limit !== undefined) {
       response.hasMore = offset + rows.length < total;
     }
     return c.json(response);
-  })
-
-  // Get single post by slug
-  .get("/:slug", async (c) => {
-    const db = c.get("db");
-    const result = await db.execute({
-      sql: "SELECT * FROM posts WHERE slug = ?",
-      args: [c.req.param("slug")],
-    });
-    if (!result.rows.length) {
-      return c.json({ error: "not found" }, 404);
-    }
-    const post = {
-      ...result.rows[0],
-      tags: safeJsonParse<string[]>(result.rows[0].tags as string, []),
-    };
-    return c.json({ post });
   })
 
   // Create post
@@ -105,207 +82,29 @@ export const posts = new Hono<Env>()
       sql: "SELECT * FROM posts WHERE slug = ?",
       args: [slug],
     });
-    const post = {
-      ...result.rows[0],
-      tags: safeJsonParse<string[]>(result.rows[0].tags as string, []),
-    };
-    return c.json({ ok: true, slug, post }, 201);
+    return c.json({ ok: true, slug, post: toPost(result.rows[0]) }, 201);
   })
 
-  // Update post by slug
-  .put("/:slug", zValidator("json", updatePostSchema), async (c) => {
-    const slug = c.req.param("slug");
-    const updates = c.req.valid("json");
-    const db = c.get("db");
-
-    // Build dynamic SET clause
-    const { clauses: setClauses, args } = buildSetClauses(updates, {
-      title: "title",
-      body_md: "body_md",
-      excerpt: "excerpt",
-      tags: { column: "tags", transform: toJson },
-      status: "status",
-      date: { column: "created_at" },
-    });
-    const renaming = updates.new_slug !== undefined && updates.new_slug !== slug;
-    if (setClauses.length === 0 && !renaming) {
-      return c.json({ error: "no fields to update" }, 400);
-    }
-
-    const existing = await db.execute({ sql: "SELECT 1 FROM posts WHERE slug = ?", args: [slug] });
-    if (!existing.rows.length) {
-      return c.json({ error: "not found" }, 404);
-    }
-
-    let newSlug = slug;
-    if (renaming) {
-      newSlug = await freeSlug(db, "post", updates.new_slug!, slug);
-      if (newSlug !== slug) {
-        setClauses.push("slug = ?");
-        args.push(newSlug);
-      }
-    }
-    setClauses.push("updated_at = datetime('now')");
-    args.push(slug);
-
-    await db.batch(
-      [
-        { sql: `UPDATE posts SET ${setClauses.join(", ")} WHERE slug = ?`, args },
-        ...(newSlug !== slug ? moveConversations("post", slug, newSlug) : []),
-      ],
-      "write",
-    );
-
-    const result = await db.execute({
-      sql: "SELECT * FROM posts WHERE slug = ?",
-      args: [newSlug],
-    });
-    const post = {
-      ...result.rows[0],
-      tags: safeJsonParse<string[]>(result.rows[0].tags as string, []),
-    };
-    return c.json({ ok: true, slug: newSlug, post });
-  })
-
-  // Soft delete post by slug
-  .delete("/:slug", async (c) => {
-    const db = c.get("db");
-    const slug = c.req.param("slug");
-    const parked = deletedSlug(slug);
-    await db.batch(
-      [
-        {
-          sql: "UPDATE posts SET slug = ?, status = 'deleted', updated_at = datetime('now') WHERE slug = ?",
-          args: [parked, slug],
-        },
-        ...moveConversations("post", slug, parked),
-      ],
-      "write",
-    );
-    return c.json({ ok: true });
-  })
-
-  // Publish — save content + set publishing + trigger deploy
-  .put("/:slug/publish", zValidator("json", updatePostSchema), async (c) => {
-    const db = c.get("db");
-    const slug = c.req.param("slug");
-    const updates = c.req.valid("json");
-
-    const { clauses: extraClauses, args } = buildSetClauses(updates, {
-      title: "title",
-      body_md: "body_md",
-      excerpt: "excerpt",
-      tags: { column: "tags", transform: toJson },
-      date: { column: "created_at" },
-    });
-    const setClauses: string[] = [
-      "status = 'published'",
-      "updated_at = datetime('now')",
-      "published_at = datetime('now')",
-      ...extraClauses,
-    ];
-
-    const existing = await db.execute({ sql: "SELECT 1 FROM posts WHERE slug = ?", args: [slug] });
-    if (!existing.rows.length) {
-      return c.json({ error: "not found" }, 404);
-    }
-
-    // Regenerate slug if it's a temp slug
-    let newSlug = slug;
-    if (slug.startsWith("draft-") && updates.title) {
-      const base = slugify(updates.title);
-      if (base) {
-        newSlug = await freeSlug(db, "post", updates.date ? `${updates.date}-${base}` : base, slug);
-      }
-      if (newSlug !== slug) {
-        setClauses.push("slug = ?");
-        args.push(newSlug);
-      }
-    }
-
-    args.push(slug);
-    await db.batch(
-      [
-        { sql: `UPDATE posts SET ${setClauses.join(", ")} WHERE slug = ?`, args },
-        ...(newSlug !== slug ? moveConversations("post", slug, newSlug) : []),
-        // Snapshot of the values just written, for unpublished-change detection.
-        {
-          sql: `UPDATE posts SET published_snapshot = json_object(
-                  'title', title, 'body_md', body_md, 'excerpt', excerpt, 'tags', tags, 'date', created_at)
-                WHERE slug = ?`,
-          args: [newSlug],
-        },
-      ],
-      "write",
-    );
-
-    return c.json({ ok: true, slug: newSlug });
-  })
-
-  // Unpublish — set draft + trigger deploy
-  .put("/:slug/unpublish", async (c) => {
-    const db = c.get("db");
-    const slug = c.req.param("slug");
-
-    await db.execute({
-      sql: "UPDATE posts SET status = 'draft', updated_at = datetime('now'), published_snapshot = NULL WHERE slug = ?",
-      args: [slug],
-    });
-
-    return c.json({ ok: true });
-  })
-
-  // ─── Batch operations ────────────────────────────────────────────────────
-
-  // Batch delete
-  .post("/batch/delete", zValidator("json", z.object({ slugs: z.array(z.string()) })), async (c) => {
-    const db = c.get("db");
-    const { slugs } = c.req.valid("json");
-    if (!slugs.length) return c.json({ ok: true, count: 0 });
-
-    const now = Date.now();
-    await db.batch(
-      slugs.flatMap((slug) => {
-        const parked = deletedSlug(slug, now);
-        return [
-          {
-            sql: "UPDATE posts SET slug = ?, status = 'deleted', updated_at = datetime('now') WHERE slug = ?",
-            args: [parked, slug],
-          },
-          ...moveConversations("post", slug, parked),
-        ];
-      }),
-      "write",
-    );
-    return c.json({ ok: true, count: slugs.length });
-  })
-
-  // Batch publish — set all to published + ONE deploy
-  .post("/batch/publish", zValidator("json", z.object({ slugs: z.array(z.string()) })), async (c) => {
-    const db = c.get("db");
-    const { slugs } = c.req.valid("json");
-    if (!slugs.length) return c.json({ ok: true, count: 0 });
-
-    const placeholders = slugs.map(() => "?").join(", ");
-    await db.execute({
-      sql: `UPDATE posts SET status = 'published', updated_at = datetime('now'), published_at = datetime('now') WHERE slug IN (${placeholders})`,
-      args: slugs,
-    });
-
-    return c.json({ ok: true, count: slugs.length });
-  })
-
-  // Batch unpublish — set all to draft + ONE deploy
-  .post("/batch/unpublish", zValidator("json", z.object({ slugs: z.array(z.string()) })), async (c) => {
-    const db = c.get("db");
-    const { slugs } = c.req.valid("json");
-    if (!slugs.length) return c.json({ ok: true, count: 0 });
-
-    const placeholders = slugs.map(() => "?").join(", ");
-    await db.execute({
-      sql: `UPDATE posts SET status = 'draft', updated_at = datetime('now') WHERE slug IN (${placeholders})`,
-      args: slugs,
-    });
-
-    return c.json({ ok: true, count: slugs.length });
-  });
+  .route(
+    "/",
+    contentRoutes({
+      kind: "post",
+      updateSchema: updatePostSchema,
+      columns: {
+        title: "title",
+        body_md: "body_md",
+        excerpt: "excerpt",
+        tags: { column: "tags", transform: toJson },
+        status: "status",
+        date: { column: "created_at" },
+      },
+      tempSlugPrefix: "draft-",
+      publishedSlug: (updates) => {
+        const base = updates.title ? slugify(updates.title) : "";
+        if (!base) return null;
+        return updates.date ? `${updates.date}-${base}` : base;
+      },
+      snapshotColumns: "'title', title, 'body_md', body_md, 'excerpt', excerpt, 'tags', tags, 'date', created_at",
+      toItem: toPost,
+    }),
+  );

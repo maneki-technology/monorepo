@@ -205,3 +205,24 @@ describe("error handler", () => {
     expect(await res.json()).toEqual({ error: "already exists" });
   });
 });
+
+describe("batch publish", () => {
+  it("snapshots what was published, so later edits show as unpublished", async () => {
+    await addPost("a", "Alpha");
+
+    expect((await call("POST", "/batch/publish", { slugs: ["a"] })).status).toBe(200);
+    const row = await holder.db.execute("SELECT status, published_snapshot FROM posts WHERE slug = 'a'");
+    expect(row.rows[0].status).toBe("published");
+    expect(JSON.parse(row.rows[0].published_snapshot as string)).toMatchObject({ title: "Alpha", body_md: "x" });
+  });
+});
+
+describe("GET /api/posts/:slug", () => {
+  it("returns the post with its tags parsed, or 404", async () => {
+    await addPost("a");
+    const res = await call("GET", "/a");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ post: { slug: "a", tags: [] } });
+    expect((await call("GET", "/missing")).status).toBe(404);
+  });
+});
