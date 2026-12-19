@@ -59,7 +59,8 @@ const tags = [
 type Place = [name: string, latitude: number, longitude: number];
 type FixturePhoto = { title: string; caption: string; portrait: boolean; tags: string[]; place?: Place };
 
-// Two neighbours never share a title: the caption tests compare them.
+// Every title differs (the caption tests compare neighbours), and the first three are
+// landscape: the gesture tests click and drag across the first photo's frame.
 const photos: FixturePhoto[] = [
   {
     title: "Morning market",
@@ -68,13 +69,7 @@ const photos: FixturePhoto[] = [
     tags: ["market", "street", "travel"],
     place: ["Hanoi", 21.03, 105.85],
   },
-  {
-    title: "Old quarter",
-    caption: "",
-    portrait: true,
-    tags: ["street", "architecture"],
-    place: ["Hanoi", 21.034, 105.852],
-  },
+  { title: "Noodle stall", caption: "", portrait: false, tags: ["food", "street"] },
   {
     title: "Harbour lights",
     caption: "Long exposure.",
@@ -82,7 +77,13 @@ const photos: FixturePhoto[] = [
     tags: ["night", "coast"],
     place: ["Da Nang", 16.05, 108.22],
   },
-  { title: "Noodle stall", caption: "", portrait: false, tags: ["food", "street"] },
+  {
+    title: "Old quarter",
+    caption: "",
+    portrait: true,
+    tags: ["street", "architecture"],
+    place: ["Hanoi", 21.034, 105.852],
+  },
   {
     title: "Rice terraces",
     caption: "After the rain.",

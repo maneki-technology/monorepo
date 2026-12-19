@@ -52,4 +52,10 @@ describe("photoPageMeta", () => {
     expect(unknownSize.width).toBeUndefined();
     expect(unknownSize.height).toBeUndefined();
   });
+
+  it("makes a photo URL on this site absolute", () => {
+    expect(photoPageMeta({ ...photo, url: "/api/images/photos/a.jpg" }, "Kien Nguyen").image.url).toBe(
+      "https://kien.maneki.tech/api/images/photos/a.jpg",
+    );
+  });
 });
