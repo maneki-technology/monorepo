@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactiveController, ReactiveControllerHost } from "lit";
-import { setState, state, subscribe, updatePosts, updateProjects } from "./state";
+import { replaceSavedItem, setState, state, subscribe, updatePosts, updateProjects } from "./state";
 import { EditorStoreController } from "./editor-store";
 import type { Post, Project } from "./types";
 
@@ -173,6 +173,31 @@ describe("updateProjects", () => {
     expect(state.allProjects[0].pinned).toBe(true);
     expect(state.openProjectTabs[0]).toBe(state.allProjects[0]);
     expect(state.allProjects[1].pinned).toBe(false);
+  });
+});
+
+describe("replaceSavedItem", () => {
+  it("replaces the item that was being saved, not the one open now", () => {
+    const list = [post("a"), post("b"), post("c")];
+    const saved = post("a", { title: "Saved" });
+    const next = replaceSavedItem(list, "a", saved, false);
+    expect(next.map((p) => p.slug)).toEqual(["a", "b", "c"]);
+    expect(next[0]).toBe(saved);
+    expect(next[2]).toBe(list[2]);
+  });
+
+  it("follows a slug change from the save", () => {
+    const next = replaceSavedItem([post("draft-1"), post("b")], "draft-1", post("2026-12-19-hello"), false);
+    expect(next.map((p) => p.slug)).toEqual(["2026-12-19-hello", "b"]);
+  });
+
+  it("adds a brand-new item only when asked", () => {
+    expect(replaceSavedItem([post("b")], null, post("new"), true).map((p) => p.slug)).toEqual(["b", "new"]);
+  });
+
+  it("does not bring back an item that was closed during the save", () => {
+    const list = [post("b")];
+    expect(replaceSavedItem(list, "a", post("a"), false)).toBe(list);
   });
 });
 

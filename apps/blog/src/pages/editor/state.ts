@@ -123,6 +123,23 @@ export function updateProjects(slugs: Iterable<string>, patch: Patch<Project>): 
   setState({ allProjects, openProjectTabs });
 }
 
+/**
+ * Puts a saved item where the item with `oldSlug` was. A save can finish after the user has moved to
+ * another tab, so callers pass the slug from when the save started, not the current one.
+ * A missing item is added only when `addIfMissing` is set (a brand-new item); one that was closed or
+ * deleted during the save stays out.
+ */
+export function replaceSavedItem<T extends { slug: string }>(
+  list: T[],
+  oldSlug: string | null,
+  saved: T,
+  addIfMissing: boolean,
+): T[] {
+  const idx = oldSlug ? list.findIndex((item) => item.slug === oldSlug) : -1;
+  if (idx >= 0) return list.map((item, i) => (i === idx ? saved : item));
+  return addIfMissing ? [...list, saved] : list;
+}
+
 export function hasUnpublishedChanges(item: Post | Project): boolean {
   if (item.status !== "published") return false;
   if (!item.publishedSnapshot) return false;
