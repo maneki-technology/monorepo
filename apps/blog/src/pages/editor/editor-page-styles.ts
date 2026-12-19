@@ -16,31 +16,9 @@ export const editorPageStyles = css`
     position: relative;
     overflow: hidden;
   }
-  .admin-tab-bar {
-    display: flex;
-    align-items: center;
-    border-bottom: none;
-    flex-shrink: 0;
-    padding: 4px 8px 0;
-    overflow-x: auto;
-    overflow-y: hidden;
-  }
-  .admin-tab-bar ui-tab-item {
-    max-width: 180px;
-  }
-  .admin-tab-bar ui-tab-group {
-    flex: 1;
-    min-width: 0;
-  }
-  ui-tab-item {
-    max-width: 180px;
-  }
-  .admin-tab-bar-actions {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 0 8px;
-    flex-shrink: 0;
+  /* Phones only: names the open item next to the menu button, since the sidebar is a drawer there */
+  .admin-mobile-title {
+    display: none;
   }
   .admin-editor {
     flex: 1;
@@ -201,9 +179,17 @@ export const editorPageStyles = css`
     .admin-preview-overlay .admin-preview-overlay-header {
       padding-right: 56px;
     }
-    .admin-tab-bar {
-      padding-left: 60px;
-      padding-right: 48px;
+    .admin-mobile-title {
+      display: block;
+      flex-shrink: 0;
+      height: 64px;
+      line-height: 64px;
+      padding: 0 48px 0 64px;
+      font-size: 15px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .admin-toolbar {
       flex-wrap: wrap;

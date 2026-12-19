@@ -5,6 +5,7 @@ import { api } from "../../lib/api.js";
 import { state, setState, hasUnpublishedChanges, updatePosts, updateProjects } from "./state.js";
 import type { Post, Project } from "./types.js";
 import { EditorStoreController } from "./editor-store.js";
+import { openFallbackItem } from "./api.js";
 
 // Sidebar spinner styles — injected into the editor shadow root via setSidebarRoot()
 let _sidebarRoot: ParentNode | null = null;
@@ -129,7 +130,9 @@ export class EditorSidebar extends LitElement {
           @change=${(e: Event) => this.handleCheckboxChange(e, post.slug)}
         ></ui-checkbox-item>
         <span style="display:flex;flex-direction:column;gap:2px;overflow:hidden;">
-          <span class="sidebar-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${title}</span>
+          <span class="sidebar-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"
+            >${this.renderUnsavedDot(post.slug)}${title}</span
+          >
           <span
             class="sidebar-meta"
             style="font-size:11px;color:var(--fd-text-secondary, #52525b);display:flex;align-items:center;gap:6px;"
@@ -153,6 +156,18 @@ export class EditorSidebar extends LitElement {
         </ui-button>
       </ui-side-panel-menu-item>
     `;
+  }
+
+  /** Amber dot for edits not saved yet (auto-save runs 2 s after the last keystroke). */
+  private renderUnsavedDot(slug: string): unknown {
+    if (!this.store.state.dirtySlugs.has(slug)) return nothing;
+    return html`<span
+      class="unsaved-dot"
+      role="img"
+      aria-label="Unsaved changes"
+      style="color:var(--fd-status-surface-warning-bold, #f59e0b)"
+      >●</span
+    > `;
   }
 
   // ─── Project item ────────────────────────────────────────────────────────────
@@ -193,7 +208,9 @@ export class EditorSidebar extends LitElement {
           @change=${(e: Event) => this.handleCheckboxChange(e, project.slug)}
         ></ui-checkbox-item>
         <span style="display:flex;flex-direction:column;gap:2px;overflow:hidden;">
-          <span class="sidebar-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${title}</span>
+          <span class="sidebar-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"
+            >${this.renderUnsavedDot(project.slug)}${title}</span
+          >
           <span
             class="sidebar-meta"
             style="font-size:11px;color:var(--fd-text-secondary, #52525b);display:flex;align-items:center;gap:6px;"
@@ -336,24 +353,20 @@ export class EditorSidebar extends LitElement {
     try {
       if (isProject) {
         await api.api.projects.batch.delete.$post({ json: { slugs } });
+        const deletedOpen = state.activeTabType === "project" && state.selectedSlugs.has(state.currentSlug ?? "");
         setState({
           allProjects: state.allProjects.filter((p) => !state.selectedSlugs.has(p.slug)),
-          openProjectTabs: state.openProjectTabs.filter((t) => !state.selectedSlugs.has(t.slug)),
           selectedSlugs: new Set(),
-          currentSlug: state.selectedSlugs.has(state.currentSlug ?? "")
-            ? (state.openProjectTabs.filter((t) => !state.selectedSlugs.has(t.slug)).pop()?.slug ?? null)
-            : state.currentSlug,
         });
+        if (deletedOpen) openFallbackItem("project");
       } else {
         await api.api.posts.batch.delete.$post({ json: { slugs } });
+        const deletedOpen = state.activeTabType !== "project" && state.selectedSlugs.has(state.currentSlug ?? "");
         setState({
           allPosts: state.allPosts.filter((p) => !state.selectedSlugs.has(p.slug)),
-          openTabs: state.openTabs.filter((t) => !state.selectedSlugs.has(t.slug)),
           selectedSlugs: new Set(),
-          currentSlug: state.selectedSlugs.has(state.currentSlug ?? "")
-            ? (state.openTabs.filter((t) => !state.selectedSlugs.has(t.slug)).pop()?.slug ?? null)
-            : state.currentSlug,
         });
+        if (deletedOpen) openFallbackItem("post");
       }
     } catch {
       this._bulkDeleteStatus = "error";

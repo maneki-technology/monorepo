@@ -2,9 +2,7 @@ import type { Post, Project, PostSnapshot, ProjectSnapshot } from "./types.js";
 
 export interface EditorState {
   allPosts: Post[];
-  openTabs: Post[];
   allProjects: Project[];
-  openProjectTabs: Project[];
   activeTabType: "post" | "project" | null;
   loaded: boolean;
   currentSlug: string | null;
@@ -18,9 +16,7 @@ export interface EditorState {
 
 export const state: EditorState = {
   allPosts: [],
-  openTabs: [],
   allProjects: [],
-  openProjectTabs: [],
   activeTabType: null,
   loaded: false,
   currentSlug: null,
@@ -33,21 +29,16 @@ export const state: EditorState = {
 };
 
 let renderScheduled = false;
-const pendingRenders = { sidebar: false, tabbar: false, form: false };
+const pendingRenders = { sidebar: false, form: false };
 
 const SIDEBAR_DEPS: (keyof EditorState)[] = [
   "allPosts",
   "allProjects",
   "currentSlug",
+  "activeTabType",
   "deployingSlugs",
   "pendingDeleteSlug",
   "selectedSlugs",
-];
-const TABBAR_DEPS: (keyof EditorState)[] = [
-  "openTabs",
-  "openProjectTabs",
-  "currentSlug",
-  "activeTabType",
   "dirtySlugs",
 ];
 const FORM_DEPS: (keyof EditorState)[] = ["loaded", "activeTabType"];
@@ -56,7 +47,6 @@ export type StorePart = keyof typeof pendingRenders;
 type RenderCallback = () => void;
 const listeners: Record<StorePart, Set<RenderCallback>> = {
   sidebar: new Set(),
-  tabbar: new Set(),
   form: new Set(),
 };
 
@@ -84,10 +74,9 @@ export function setState(partial: Partial<EditorState>): void {
   Object.assign(state, partial);
 
   if (keys.some((k) => SIDEBAR_DEPS.includes(k))) pendingRenders.sidebar = true;
-  if (keys.some((k) => TABBAR_DEPS.includes(k))) pendingRenders.tabbar = true;
   if (keys.some((k) => FORM_DEPS.includes(k))) pendingRenders.form = true;
 
-  if (!renderScheduled && (pendingRenders.sidebar || pendingRenders.tabbar || pendingRenders.form)) {
+  if (!renderScheduled && (pendingRenders.sidebar || pendingRenders.form)) {
     renderScheduled = true;
     queueMicrotask(flush);
   }
@@ -95,39 +84,27 @@ export function setState(partial: Partial<EditorState>): void {
 
 type Patch<T> = Partial<T> | ((item: T) => Partial<T>);
 
-function patchLists<T extends { slug: string }>(lists: T[][], slugs: ReadonlySet<string>, patch: Patch<T>): T[][] {
-  // The same object can sit in both lists (a post and its open tab); keep one copy for both.
-  const copies = new Map<T, T>();
-  return lists.map((list) =>
-    list.map((item) => {
-      if (!slugs.has(item.slug)) return item;
-      let copy = copies.get(item);
-      if (!copy) {
-        copy = { ...item, ...(typeof patch === "function" ? patch(item) : patch) };
-        copies.set(item, copy);
-      }
-      return copy;
-    }),
+function patchList<T extends { slug: string }>(list: T[], slugs: ReadonlySet<string>, patch: Patch<T>): T[] {
+  return list.map((item) =>
+    slugs.has(item.slug) ? { ...item, ...(typeof patch === "function" ? patch(item) : patch) } : item,
   );
 }
 
-/** Updates posts by slug in both allPosts and openTabs with new objects. */
+/** Updates posts by slug with new objects. */
 export function updatePosts(slugs: Iterable<string>, patch: Patch<Post>): void {
-  const [allPosts, openTabs] = patchLists([state.allPosts, state.openTabs], new Set(slugs), patch);
-  setState({ allPosts, openTabs });
+  setState({ allPosts: patchList(state.allPosts, new Set(slugs), patch) });
 }
 
-/** Updates projects by slug in both allProjects and openProjectTabs with new objects. */
+/** Updates projects by slug with new objects. */
 export function updateProjects(slugs: Iterable<string>, patch: Patch<Project>): void {
-  const [allProjects, openProjectTabs] = patchLists([state.allProjects, state.openProjectTabs], new Set(slugs), patch);
-  setState({ allProjects, openProjectTabs });
+  setState({ allProjects: patchList(state.allProjects, new Set(slugs), patch) });
 }
 
 /**
  * Puts a saved item where the item with `oldSlug` was. A save can finish after the user has moved to
  * another tab, so callers pass the slug from when the save started, not the current one.
- * A missing item is added only when `addIfMissing` is set (a brand-new item); one that was closed or
- * deleted during the save stays out.
+ * A missing item is added only when `addIfMissing` is set (a brand-new item); one that was deleted
+ * during the save stays out.
  */
 export function replaceSavedItem<T extends { slug: string }>(
   list: T[],

@@ -1,7 +1,7 @@
 import { LitElement, html, css } from "lit";
 import { customElement, state as litState } from "lit/decorators.js";
 import { state, setState } from "./state.js";
-import { deletePost, deleteProject, loadPostIntoEditor, loadProjectIntoEditor, clearEditor } from "./api.js";
+import { deletePost, deleteProject, openFallbackItem } from "./api.js";
 import { EditorStoreController } from "./editor-store.js";
 
 import "@maneki/ui-components/components/ui-modal.js";
@@ -56,33 +56,13 @@ export class EditorDeleteModal extends LitElement {
       if (isProject) {
         const project = state.allProjects.find((p) => p.slug === slug);
         if (project?.persisted) await deleteProject(slug);
-        const newAllProjects = state.allProjects.filter((p) => p.slug !== slug);
-        const newOpenProjectTabs = state.openProjectTabs.filter((t) => t.slug !== slug);
-        setState({ allProjects: newAllProjects, openProjectTabs: newOpenProjectTabs, pendingDeleteSlug: null });
-        if (state.currentSlug === slug && state.activeTabType === "project") {
-          if (newOpenProjectTabs.length > 0) {
-            loadProjectIntoEditor(newOpenProjectTabs[newOpenProjectTabs.length - 1]);
-          } else if (state.openTabs.length > 0) {
-            loadPostIntoEditor(state.openTabs[state.openTabs.length - 1]);
-          } else {
-            clearEditor();
-          }
-        }
+        setState({ allProjects: state.allProjects.filter((p) => p.slug !== slug), pendingDeleteSlug: null });
+        if (state.currentSlug === slug && state.activeTabType === "project") openFallbackItem("project");
       } else {
         const post = state.allPosts.find((p) => p.slug === slug);
         if (post?.persisted) await deletePost(slug);
-        const newAllPosts = state.allPosts.filter((p) => p.slug !== slug);
-        const newOpenTabs = state.openTabs.filter((t) => t.slug !== slug);
-        setState({ allPosts: newAllPosts, openTabs: newOpenTabs, pendingDeleteSlug: null });
-        if (state.currentSlug === slug && state.activeTabType === "post") {
-          if (newOpenTabs.length > 0) {
-            loadPostIntoEditor(newOpenTabs[newOpenTabs.length - 1]);
-          } else if (state.openProjectTabs.length > 0) {
-            loadProjectIntoEditor(state.openProjectTabs[state.openProjectTabs.length - 1]);
-          } else {
-            clearEditor();
-          }
-        }
+        setState({ allPosts: state.allPosts.filter((p) => p.slug !== slug), pendingDeleteSlug: null });
+        if (state.currentSlug === slug && state.activeTabType === "post") openFallbackItem("post");
       }
       const modal = this.renderRoot.querySelector("ui-modal") as (HTMLElement & { close(): void }) | null;
       modal?.close();

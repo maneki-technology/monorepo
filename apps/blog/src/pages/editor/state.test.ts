@@ -57,9 +57,7 @@ function listen(parts: Parameters<typeof subscribe>[0]) {
 beforeEach(async () => {
   setState({
     allPosts: [],
-    openTabs: [],
     allProjects: [],
-    openProjectTabs: [],
     activeTabType: null,
     loaded: false,
     currentSlug: null,
@@ -92,7 +90,7 @@ describe("subscribe", () => {
   });
 
   it("calls a callback once even when it listens to every changed part", async () => {
-    const cb = listen(["sidebar", "tabbar", "form"]);
+    const cb = listen(["sidebar", "form"]);
     setState({ currentSlug: "a", activeTabType: "post" });
     await flush();
     expect(cb).toHaveBeenCalledTimes(1);
@@ -100,15 +98,15 @@ describe("subscribe", () => {
 
   it("stops calling after unsubscribe", async () => {
     const cb = vi.fn();
-    const off = subscribe(["tabbar"], cb);
+    const off = subscribe(["sidebar"], cb);
     off();
-    setState({ openTabs: [post("a")] });
+    setState({ allPosts: [post("a")] });
     await flush();
     expect(cb).not.toHaveBeenCalled();
   });
 
   it("does nothing for an empty update", async () => {
-    const cb = listen(["sidebar", "tabbar", "form"]);
+    const cb = listen(["sidebar", "form"]);
     setState({});
     await flush();
     expect(cb).not.toHaveBeenCalled();
@@ -119,7 +117,7 @@ describe("updatePosts", () => {
   it("replaces matching posts with new objects and leaves the old ones alone", () => {
     const a = post("a");
     const b = post("b");
-    setState({ allPosts: [a, b], openTabs: [a] });
+    setState({ allPosts: [a, b] });
     const allBefore = state.allPosts;
 
     updatePosts(["a"], { status: "published" });
@@ -130,14 +128,6 @@ describe("updatePosts", () => {
     expect(state.allPosts[1]).toBe(b);
   });
 
-  it("keeps a post and its open tab as one object", () => {
-    const a = post("a");
-    setState({ allPosts: [a], openTabs: [a] });
-    updatePosts(["a"], { title: "New" });
-    expect(state.openTabs[0]).toBe(state.allPosts[0]);
-    expect(state.openTabs[0].title).toBe("New");
-  });
-
   it("computes a function patch from each post", () => {
     setState({ allPosts: [post("a", { title: "A" }), post("b", { title: "B" })] });
     updatePosts(["a", "b"], (p) => ({ excerpt: p.title.toLowerCase() }));
@@ -145,33 +135,36 @@ describe("updatePosts", () => {
   });
 
   it("can change the slug", () => {
-    setState({ allPosts: [post("old")], openTabs: [post("old")] });
+    setState({ allPosts: [post("old")] });
     updatePosts(["old"], { slug: "new" });
     expect(state.allPosts[0].slug).toBe("new");
-    expect(state.openTabs[0].slug).toBe("new");
   });
 
-  it("re-renders the sidebar and tab bar", async () => {
+  it("re-renders the sidebar", async () => {
     const sidebar = listen(["sidebar"]);
-    const tabbar = listen(["tabbar"]);
     setState({ allPosts: [post("a")] });
     await flush();
     sidebar.mockClear();
     updatePosts(["a"], { status: "published" });
     await flush();
     expect(sidebar).toHaveBeenCalledTimes(1);
-    expect(tabbar).toHaveBeenCalledTimes(1);
+  });
+
+  it("re-renders the sidebar when the unsaved marker changes", async () => {
+    const sidebar = listen(["sidebar"]);
+    setState({ dirtySlugs: new Set(["a"]) });
+    await flush();
+    expect(sidebar).toHaveBeenCalledTimes(1);
   });
 });
 
 describe("updateProjects", () => {
-  it("updates allProjects and openProjectTabs without mutating", () => {
+  it("updates allProjects without mutating", () => {
     const a = project("a");
-    setState({ allProjects: [a, project("b")], openProjectTabs: [a] });
+    setState({ allProjects: [a, project("b")] });
     updateProjects(["a"], { pinned: true });
     expect(a.pinned).toBe(false);
     expect(state.allProjects[0].pinned).toBe(true);
-    expect(state.openProjectTabs[0]).toBe(state.allProjects[0]);
     expect(state.allProjects[1].pinned).toBe(false);
   });
 });
@@ -195,7 +188,7 @@ describe("replaceSavedItem", () => {
     expect(replaceSavedItem([post("b")], null, post("new"), true).map((p) => p.slug)).toEqual(["b", "new"]);
   });
 
-  it("does not bring back an item that was closed during the save", () => {
+  it("does not bring back an item that was deleted during the save", () => {
     const list = [post("b")];
     expect(replaceSavedItem(list, "a", post("a"), false)).toBe(list);
   });
