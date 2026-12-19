@@ -102,7 +102,7 @@ test("edits are saved before another project opens, and the status shows what is
   await expect(saveNote).toHaveCount(0);
   // Saved but not published again
   await expect(alphaStatus).toHaveAttribute("data-status", "edited");
-  await expect(alphaStatus).toHaveText("Unpublished edits");
+  await expect(alphaStatus).toHaveText("Edited");
 });
 
 test("switching projects while a save is in flight keeps each project once", async ({ page }) => {

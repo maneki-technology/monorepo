@@ -227,7 +227,7 @@ editor/
 ├── types.ts              — Post, Project, snapshot types
 ├── editor-page.ts        — Main orchestrator
 ├── sidebar.ts            — Lit: post/project list (opens one item at a time), status badge, multi-select, batch ops
-├── status-badge.ts       — The one status badge (Draft, Live, Unpublished edits, Publishing, Unpublishing)
+├── status-badge.ts       — The one status badge (Draft, Live, Edited, Publishing, Unpublishing)
 ├── toolbar.ts            — Formatting toolbar
 ├── preview.ts            — Live markdown preview (Shiki)
 ├── project-preview.ts    — Project-specific preview
@@ -260,7 +260,7 @@ This avoids a full reactive framework while keeping selective re-rendering.
 
 The editor opens one post or project at a time from the sidebar; there are no tabs. Before another item opens, edits still waiting for the 2 s auto-save are saved, and the switch is cancelled if that save fails.
 
-Each item has one status from `itemStatus()`: Draft, Live, Unpublished edits (published, with saved edits not live yet), or Publishing / Unpublishing while a deploy runs. The sidebar and the toolbar show the same badge; the toolbar also says "Unsaved" or "Saving…" for the open item.
+Each item has one status from `itemStatus()`: Draft, Live, Edited (published, with saved edits not live yet), or Publishing / Unpublishing while a deploy runs. The sidebar and the toolbar show the same badge; the toolbar also says "Unsaved" or "Saving…" for the open item.
 
 ### AI Panels
 

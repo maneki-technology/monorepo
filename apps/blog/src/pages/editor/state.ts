@@ -132,11 +132,7 @@ export const STATUS_DISPLAY: Record<
 > = {
   draft: { label: "Draft", badge: "none", hint: "Not on the site yet" },
   live: { label: "Live", badge: "success", hint: "On the site and up to date" },
-  edited: {
-    label: "Unpublished edits",
-    badge: "warning",
-    hint: "On the site, but saved edits are not live until you publish",
-  },
+  edited: { label: "Edited", badge: "warning", hint: "On the site, but saved edits are not live until you publish" },
   publishing: { label: "Publishing", badge: "information", hint: "Deploying to the site" },
   unpublishing: { label: "Unpublishing", badge: "information", hint: "Removing from the site" },
 };
