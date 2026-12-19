@@ -1,9 +1,13 @@
 name: Strip photo metadata
+run-name: "Strip photo metadata: ${{ inputs.mode || 'scheduled delete-old' }}"
 
 # Run by hand from the Actions tab. "dry-run" only reports. "apply" uploads cleaned
 # copies under new names and points the database at them; its log is kept as an
 # artifact. "rollback" and "delete-old" read that log from the apply run's ID.
+# Weekly, delete-old runs on its own for the newest apply run once it is 6 days old.
 on:
+  schedule:
+    - cron: "0 20 * * 2" # Wednesday 03:00 Asia/Ho_Chi_Minh
   workflow_dispatch:
     inputs:
       mode:
@@ -32,28 +36,68 @@ jobs:
   strip:
     runs-on: ubuntu-latest
     env:
-      MODE: ${{ inputs.mode }}
+      MODE: ${{ inputs.mode || 'delete-old' }}
     steps:
+      - name: Pick the apply run
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          INPUT_RUN_ID: ${{ inputs.apply_run_id }}
+        run: |
+          if [ "$EVENT" != "schedule" ]; then
+            echo "run_id=$INPUT_RUN_ID" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          runs=$(gh api "repos/$REPO/actions/workflows/blog-strip-photo-metadata.yml/runs?status=success&per_page=100" \
+            --jq '.workflow_runs[] | [.id, .created_at] | @tsv')
+          artifacts() { gh api "repos/$REPO/actions/runs/$1/artifacts" --jq '.artifacts[] | select(.expired | not) | .name'; }
+          apply_id=""; apply_at=""; marks=""
+          while IFS=$'\t' read -r id at; do
+            [ -z "$id" ] && continue
+            names=$(artifacts "$id")
+            marks="$marks"$'\n'"$names"
+            if grep -qx strip-photo-metadata-log <<< "$names"; then apply_id=$id; apply_at=$at; break; fi
+          done <<< "$runs"
+          if [ -z "$apply_id" ]; then
+            echo "Scheduled delete-old: no apply run with a log, nothing to do." >> "$GITHUB_STEP_SUMMARY"
+            echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if grep -qx "strip-photo-metadata-deleted-$apply_id" <<< "$marks"; then
+            echo "Scheduled delete-old: apply run $apply_id was already cleaned up." >> "$GITHUB_STEP_SUMMARY"
+            echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ "$(date -d "$apply_at" +%s)" -gt "$(date -d '6 days ago' +%s)" ]; then
+            echo "Scheduled delete-old: apply run $apply_id is less than 6 days old, waiting." >> "$GITHUB_STEP_SUMMARY"
+            echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "Scheduled delete-old for apply run $apply_id." >> "$GITHUB_STEP_SUMMARY"
+          echo "run_id=$apply_id" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v4
+        if: steps.pick.outputs.skip != 'true'
 
       - uses: actions/setup-node@v4
+        if: steps.pick.outputs.skip != 'true'
         with:
           node-version: "22.16.0"
           cache: "npm"
 
       - run: npm ci
+        if: steps.pick.outputs.skip != 'true'
 
       - name: Get the apply run's log
-        if: inputs.mode == 'rollback' || inputs.mode == 'delete-old'
+        if: steps.pick.outputs.skip != 'true' && (env.MODE == 'rollback' || env.MODE == 'delete-old')
         uses: actions/download-artifact@v4
         with:
           name: strip-photo-metadata-log
-          run-id: ${{ inputs.apply_run_id }}
+          run-id: ${{ steps.pick.outputs.run_id }}
           github-token: ${{ github.token }}
           path: apps/blog/strip-log
 
       - name: Check R2 access
-        if: inputs.mode != 'rollback'
+        if: steps.pick.outputs.skip != 'true' && env.MODE != 'rollback'
         working-directory: apps/blog
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.R2_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
@@ -67,10 +111,11 @@ jobs:
           fi
 
       - name: Strip metadata
+        if: steps.pick.outputs.skip != 'true'
         working-directory: apps/blog
         env:
           TURSO_URL: ${{ secrets.TURSO_URL }}
-          TURSO_AUTH_TOKEN: ${{ inputs.mode == 'dry-run' && secrets.TURSO_READ_ONLY_AUTH_TOKEN || secrets.TURSO_AUTH_TOKEN }}
+          TURSO_AUTH_TOKEN: ${{ env.MODE == 'dry-run' && secrets.TURSO_READ_ONLY_AUTH_TOKEN || secrets.TURSO_AUTH_TOKEN }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.R2_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_ZONE_ID: ${{ vars.CLOUDFLARE_ZONE_ID }}
@@ -84,10 +129,24 @@ jobs:
           esac
 
       - name: Keep the log
-        if: always() && inputs.mode == 'apply'
+        if: always() && env.MODE == 'apply'
         uses: actions/upload-artifact@v4
         with:
           name: strip-photo-metadata-log
           path: apps/blog/strip-log/log.json
           retention-days: 90
           if-no-files-found: ignore
+
+      - name: Mark the cleanup
+        if: success() && env.MODE == 'delete-old' && steps.pick.outputs.skip != 'true'
+        env:
+          APPLY_RUN_ID: ${{ steps.pick.outputs.run_id }}
+        run: echo "$APPLY_RUN_ID" > cleaned-apply-run.txt
+
+      - name: Keep the mark
+        if: success() && env.MODE == 'delete-old' && steps.pick.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: strip-photo-metadata-deleted-${{ steps.pick.outputs.run_id }}
+          path: cleaned-apply-run.txt
+          retention-days: 90
