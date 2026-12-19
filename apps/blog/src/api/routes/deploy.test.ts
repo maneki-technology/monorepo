@@ -45,3 +45,26 @@ describe("POST /api/deploy", () => {
     expect(dbExecute.mock.calls[0][0].args[0]).toBe(deploymentId);
   });
 });
+
+describe("GET /api/deploy/status/:id", () => {
+  it("returns the deployment it is asked about", async () => {
+    dbExecute.mockResolvedValue({
+      rows: [{ id: "gh-a", status: "building", created_at: "2026-12-19 01:00:00" }],
+    });
+    const response = await app.request("/api/deploy/status/gh-a", {}, env);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      deploymentId: "gh-a",
+      status: "building",
+      createdAt: "2026-12-19 01:00:00",
+    });
+    expect(dbExecute.mock.calls[0][0]).toMatchObject({ args: ["gh-a"] });
+  });
+
+  it("returns 404 for an unknown deployment", async () => {
+    dbExecute.mockResolvedValue({ rows: [] });
+    const response = await app.request("/api/deploy/status/gh-missing", {}, env);
+    expect(response.status).toBe(404);
+  });
+});

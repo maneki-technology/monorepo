@@ -3,6 +3,7 @@
  * POST /deploy        → repository_dispatch with the new deployment id
  * GET  /deploy/status → latest deployment row (written by scripts/record-deploy.ts)
  *                       Every admin page asks on load, so it also clears released R2 trash.
+ * GET  /deploy/status/:id → one deployment, for the button that started it
  */
 
 import { Hono } from "hono";
@@ -59,6 +60,21 @@ export const deploy = new Hono<Env>()
       .execute("SELECT id, status, created_at FROM deployments ORDER BY created_at DESC LIMIT 1");
     const row = result.rows[0];
     if (!row) return c.json({ status: "none", message: "no deployments" });
+    return c.json({
+      deploymentId: row.id as string,
+      status: row.status as string,
+      createdAt: row.created_at as string,
+    });
+  })
+
+  // One deployment, so a button follows the deploy it started and not a later one
+  .get("/status/:id", async (c) => {
+    const result = await c.get("db").execute({
+      sql: "SELECT id, status, created_at FROM deployments WHERE id = ?",
+      args: [c.req.param("id")],
+    });
+    const row = result.rows[0];
+    if (!row) return c.json({ error: "not found" }, 404);
     return c.json({
       deploymentId: row.id as string,
       status: row.status as string,

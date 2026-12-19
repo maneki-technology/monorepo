@@ -66,11 +66,13 @@ jobs:
     needs: gate
     # A skipped gate (pull requests, admin dispatches) still lets the deploy run.
     if: ${{ !cancelled() && needs.gate.result != 'failure' && (github.event_name != 'workflow_run' || needs.gate.outputs.deploy == 'true') }}
-    # A newer deploy supersedes a running one: each run builds the full site from its
-    # commit, and Cloudflare only promotes a finished upload. PR previews group per branch.
+    # Production deploys queue: a running deploy finishes and records its own result, and a
+    # newer one replaces only a deploy still waiting (each builds the full site from its
+    # commit and the database; record-deploy.ts gives the replaced one its result).
+    # PR previews group per branch, and a new push cancels the running preview.
     concurrency:
       group: deploy-blog-${{ github.event_name == 'pull_request' && github.ref || 'prod' }}
-      cancel-in-progress: true
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read

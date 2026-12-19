@@ -2,19 +2,21 @@
  * Record a finished blog deploy. Runs in CI after the Cloudflare Pages deploy —
  * the only step that writes to Turso, so the build itself stays read-only.
  *
- * Sets the deployment's final status and, on success, stamps deployed_at on
- * every post/project page and draft preview in dist/, and releases the R2 files
+ * Sets the deployment's final status, and the status of deploys still waiting that
+ * this build covers (src/api/deployments.ts). On success it also stamps deployed_at
+ * on every post/project page and draft preview in dist/, and releases the R2 files
  * re-uploads replaced before this build started (src/api/r2-trash.ts).
  *
  * Run: DEPLOY_ID=gh-xxx BUILD_STARTED_AT="2026-01-01 00:00:00" tsx scripts/record-deploy.ts success|failure
  * DEPLOY_ID comes from the admin dispatch; pushes to main fall back to the run id.
- * BUILD_STARTED_AT is UTC; without it nothing is released.
+ * BUILD_STARTED_AT is UTC; without it nothing is released and no other deploy changes.
  */
 
 import { existsSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { getDb } from "../plugins/db.js";
+import { finishDeployStatements } from "../src/api/deployments.js";
 
 const status = process.argv[2];
 if (status !== "success" && status !== "failure") throw new Error("usage: record-deploy.ts success|failure");
@@ -48,10 +50,7 @@ const projectSlugs = slugsIn("project");
 
 await getDb().batch(
   [
-    {
-      sql: "INSERT INTO deployments (id, triggered_by, status) VALUES (?, 'github', ?) ON CONFLICT(id) DO UPDATE SET status = excluded.status",
-      args: [deployId, status],
-    },
+    ...finishDeployStatements(deployId, status, buildStartedAt),
     ...(status === "success" && postSlugs.length ? [stamp("posts", postSlugs)] : []),
     ...(status === "success" && previewTokens.length ? [stamp("posts", previewTokens, "preview_token")] : []),
     ...(status === "success" && projectSlugs.length ? [stamp("projects", projectSlugs)] : []),
