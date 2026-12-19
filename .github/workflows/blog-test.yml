@@ -45,9 +45,39 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
 
+  # Browser tests on fixed content (scripts/seed-fixture.ts), so results don't change
+  # with what the live site holds.
   blog-browser:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    env:
+      TURSO_URL: file:${{ github.workspace }}/blog-fixture.db
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: moonrepo/setup-toolchain@v0
+        with:
+          auto-install: true
+      - run: npm ci
+      - name: Seed fixture database
+        run: npx tsx scripts/seed-fixture.ts
+        working-directory: apps/blog
+      - run: moon run blog:build
+      - name: Add fixture photos to the build
+        run: cp -r e2e/.fixture-images dist/fixture-images
+        working-directory: apps/blog
+      - run: npx playwright install --with-deps chromium
+      - name: Blog browser tests
+        run: npx playwright test
+        working-directory: apps/blog
+
+  # The same tests on the live content after each merge. Specs skip what the content
+  # lacks, so this only warns and never holds back a deploy.
+  blog-browser-production:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    continue-on-error: true
     env:
       TURSO_URL: ${{ secrets.TURSO_URL }}
       TURSO_AUTH_TOKEN: ${{ secrets.TURSO_READ_ONLY_AUTH_TOKEN }}
