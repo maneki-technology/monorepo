@@ -16,7 +16,7 @@ function renderResumePage(): string {
   return `
     ${styleTag}
     <h1 class="heading-02 mb-2">${page.title || "Resume"}</h1>
-    <div class="post-content mt-4">
+    <div class="post-content resume">
       ${page.content}
     </div>`;
 }
