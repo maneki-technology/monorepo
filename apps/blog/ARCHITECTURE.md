@@ -246,7 +246,7 @@ editor/
 
 ### State Management
 
-Hand-rolled reactive store. `setState()` tracks which keys changed, maps them to dependency lists (sidebar deps, tabbar deps, form deps), and batches renders via `queueMicrotask`. Lit components connect through `EditorStoreController` which subscribes to render callbacks.
+Hand-rolled reactive store. `setState()` tracks which keys changed, maps them to dependency lists (sidebar deps, tabbar deps, form deps), and batches renders via `queueMicrotask`. State is never mutated in place: pass new arrays, objects and Sets to `setState()`, and use `updatePosts()` / `updateProjects()` to change items by slug in both the full list and the open tabs. Lit components connect through `EditorStoreController`, which subscribes on connect and unsubscribes on disconnect.
 
 ```
 setState({ currentSlug: "foo" })

@@ -1,6 +1,6 @@
 import { api } from "../../lib/api.js";
 import { slugify } from "../../lib/slug.js";
-import { state, setState } from "./state.js";
+import { state, setState, replaceSavedItem } from "./state.js";
 import type { Post, EditorUIState, Project } from "./types.js";
 import type { EditorPage } from "./editor-page.js";
 import { resetUndoStack } from "./undo.js";
@@ -287,10 +287,11 @@ export async function saveCurrent(_forceApi = false): Promise<"success" | "error
   if (state.saving) return "error";
   setState({ saving: true });
   try {
-    const currentPost = state.allPosts.find((p) => p.slug === state.currentSlug);
+    const savingSlug = state.currentSlug || null;
+    const currentPost = state.allPosts.find((p) => p.slug === savingSlug);
     const data = getCurrentPostData();
     const post: Post = {
-      slug: state.currentSlug || "",
+      slug: savingSlug || "",
       ...data,
       updatedAt: new Date().toISOString(),
       publishedAt: currentPost?.publishedAt ?? null,
@@ -303,21 +304,21 @@ export async function saveCurrent(_forceApi = false): Promise<"success" | "error
     const result = await savePost(post);
     if (result) {
       const { slug, saved } = result;
-      const idxAll = state.allPosts.findIndex((d) => d.slug === state.currentSlug);
-      const idxTab = state.openTabs.findIndex((d) => d.slug === state.currentSlug);
-      const newAllPosts = [...state.allPosts];
-      if (idxAll >= 0) newAllPosts[idxAll] = saved;
-      else newAllPosts.push(saved);
-      const newOpenTabs = [...state.openTabs];
-      if (idxTab >= 0) newOpenTabs[idxTab] = saved;
-      else newOpenTabs.push(saved);
-      setState({ allPosts: newAllPosts, openTabs: newOpenTabs, currentSlug: slug });
+      const isNew = !savingSlug;
+      const stillEditing = (state.currentSlug || null) === savingSlug && state.activeTabType !== "project";
+      setState({
+        allPosts: replaceSavedItem(state.allPosts, savingSlug, saved, isNew),
+        openTabs: replaceSavedItem(state.openTabs, savingSlug, saved, isNew),
+      });
       // Clear dirty state after successful save
       const dirty = new Set(state.dirtySlugs);
-      dirty.delete(state.currentSlug || "");
+      if (savingSlug) dirty.delete(savingSlug);
       dirty.delete(slug);
       setState({ dirtySlugs: dirty });
-      _editorPage?.loadPost(saved);
+      if (stillEditing) {
+        setState({ currentSlug: slug });
+        _editorPage?.loadPost(saved);
+      }
       saveUIState();
       return "success";
     }
@@ -385,10 +386,11 @@ export async function saveCurrentProject(_forceApi = false): Promise<"success" |
   if (state.saving) return "error";
   setState({ saving: true });
   try {
-    const currentProject = state.allProjects.find((p) => p.slug === state.currentSlug);
+    const savingSlug = state.currentSlug || null;
+    const currentProject = state.allProjects.find((p) => p.slug === savingSlug);
     const data = getCurrentProjectData();
     const project: Project = {
-      slug: state.currentSlug || "",
+      slug: savingSlug || "",
       ...data,
       updatedAt: new Date().toISOString(),
       publishedAt: currentProject?.publishedAt ?? null,
@@ -400,20 +402,20 @@ export async function saveCurrentProject(_forceApi = false): Promise<"success" |
     const result = await saveProject(project);
     if (result) {
       const { slug, saved } = result;
-      const idxAll = state.allProjects.findIndex((d) => d.slug === state.currentSlug);
-      const idxTab = state.openProjectTabs.findIndex((d) => d.slug === state.currentSlug);
-      const newAllProjects = [...state.allProjects];
-      if (idxAll >= 0) newAllProjects[idxAll] = saved;
-      else newAllProjects.push(saved);
-      const newOpenProjectTabs = [...state.openProjectTabs];
-      if (idxTab >= 0) newOpenProjectTabs[idxTab] = saved;
-      else newOpenProjectTabs.push(saved);
-      setState({ allProjects: newAllProjects, openProjectTabs: newOpenProjectTabs, currentSlug: slug });
+      const isNew = !savingSlug;
+      const stillEditing = (state.currentSlug || null) === savingSlug && state.activeTabType === "project";
+      setState({
+        allProjects: replaceSavedItem(state.allProjects, savingSlug, saved, isNew),
+        openProjectTabs: replaceSavedItem(state.openProjectTabs, savingSlug, saved, isNew),
+      });
       const dirty = new Set(state.dirtySlugs);
-      dirty.delete(state.currentSlug || "");
+      if (savingSlug) dirty.delete(savingSlug);
       dirty.delete(slug);
       setState({ dirtySlugs: dirty });
-      _editorPage?.loadProject(saved);
+      if (stillEditing) {
+        setState({ currentSlug: slug });
+        _editorPage?.loadProject(saved);
+      }
       saveUIState();
       return "success";
     }

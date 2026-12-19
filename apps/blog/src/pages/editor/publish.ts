@@ -1,5 +1,5 @@
 import { api } from "../../lib/api.js";
-import { state, setState } from "./state.js";
+import { state, setState, updatePosts, updateProjects } from "./state.js";
 import { getCurrentPostData, getCurrentProjectData, saveUIState } from "./api.js";
 
 // ─── Public API (called by editor-page event handlers) ───────────────────────
@@ -58,38 +58,21 @@ async function publishPost(): Promise<void> {
   });
   if (!res.ok) throw new Error(`publish failed: ${res.status}`);
   const { slug } = await res.json();
-  const post = state.allPosts.find((p) => p.slug === oldSlug);
-  if (post) {
-    post.slug = slug;
-    post.status = "published";
-    post.publishedAt = new Date().toISOString();
-    post.publishedSnapshot = JSON.stringify({
+  const publishedAt = new Date().toISOString();
+  updatePosts([oldSlug], (post) => ({
+    slug,
+    status: "published",
+    publishedAt,
+    publishedSnapshot: JSON.stringify({
       type: "post",
       title: post.title,
       body_md: post.content,
       excerpt: post.excerpt,
       tags: post.tags,
       date: post.date,
-    });
-  }
-  const tab = state.openTabs.find((t) => t.slug === oldSlug);
-  if (tab) {
-    tab.slug = slug;
-    tab.status = "published";
-    tab.publishedAt = new Date().toISOString();
-    tab.publishedSnapshot = JSON.stringify({
-      type: "post",
-      title: tab.title,
-      body_md: tab.content,
-      excerpt: tab.excerpt,
-      tags: tab.tags,
-      date: tab.date,
-    });
-  }
-  if (slug === oldSlug) {
-    setState({});
-    return;
-  }
+    }),
+  }));
+  if (slug === oldSlug) return;
   const dirty = new Set(state.dirtySlugs);
   if (dirty.delete(oldSlug)) dirty.add(slug);
   setState({ currentSlug: slug, dirtySlugs: dirty });
@@ -98,17 +81,7 @@ async function publishPost(): Promise<void> {
 
 async function unpublishPost(): Promise<void> {
   await api.api.posts[":slug"].unpublish.$put({ param: { slug: state.currentSlug! } });
-  const post = state.allPosts.find((p) => p.slug === state.currentSlug);
-  if (post) {
-    post.status = "draft";
-    post.publishedSnapshot = null;
-  }
-  const tab = state.openTabs.find((t) => t.slug === state.currentSlug);
-  if (tab) {
-    tab.status = "draft";
-    tab.publishedSnapshot = null;
-  }
-  setState({});
+  updatePosts([state.currentSlug!], { status: "draft", publishedSnapshot: null });
 }
 
 // ─── Project publish/unpublish ──────────────────────────────────────────────
@@ -136,36 +109,20 @@ async function publishProject(): Promise<void> {
   });
   if (!res.ok) throw new Error(`publish failed: ${res.status}`);
   const { slug } = await res.json();
-  const project = state.allProjects.find((p) => p.slug === oldSlug);
-  if (project) {
-    project.slug = slug;
-    project.status = "published";
-    project.publishedAt = new Date().toISOString();
-    project.publishedSnapshot = JSON.stringify({
+  const publishedAt = new Date().toISOString();
+  updateProjects([oldSlug], (project) => ({
+    slug,
+    status: "published",
+    publishedAt,
+    publishedSnapshot: JSON.stringify({
       type: "project",
       title: project.title,
       body_md: project.content,
       description: project.description,
       tech: project.tech,
-    });
-  }
-  const tab = state.openProjectTabs.find((t) => t.slug === oldSlug);
-  if (tab) {
-    tab.slug = slug;
-    tab.status = "published";
-    tab.publishedAt = new Date().toISOString();
-    tab.publishedSnapshot = JSON.stringify({
-      type: "project",
-      title: tab.title,
-      body_md: tab.content,
-      description: tab.description,
-      tech: tab.tech,
-    });
-  }
-  if (slug === oldSlug) {
-    setState({});
-    return;
-  }
+    }),
+  }));
+  if (slug === oldSlug) return;
   const dirty = new Set(state.dirtySlugs);
   if (dirty.delete(oldSlug)) dirty.add(slug);
   setState({ currentSlug: slug, dirtySlugs: dirty });
@@ -174,15 +131,5 @@ async function publishProject(): Promise<void> {
 
 async function unpublishProject(): Promise<void> {
   await api.api.projects[":slug"].unpublish.$put({ param: { slug: state.currentSlug! } });
-  const project = state.allProjects.find((p) => p.slug === state.currentSlug);
-  if (project) {
-    project.status = "draft";
-    project.publishedSnapshot = null;
-  }
-  const tab = state.openProjectTabs.find((t) => t.slug === state.currentSlug);
-  if (tab) {
-    tab.status = "draft";
-    tab.publishedSnapshot = null;
-  }
-  setState({});
+  updateProjects([state.currentSlug!], { status: "draft", publishedSnapshot: null });
 }

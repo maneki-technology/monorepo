@@ -52,47 +52,92 @@ const TABBAR_DEPS: (keyof EditorState)[] = [
 ];
 const FORM_DEPS: (keyof EditorState)[] = ["loaded", "activeTabType"];
 
+export type StorePart = keyof typeof pendingRenders;
 type RenderCallback = () => void;
-const sidebarCallbacks: RenderCallback[] = [];
-const tabbarCallbacks: RenderCallback[] = [];
-const formCallbacks: RenderCallback[] = [];
+const listeners: Record<StorePart, Set<RenderCallback>> = {
+  sidebar: new Set(),
+  tabbar: new Set(),
+  form: new Set(),
+};
 
-export function onSidebarRender(cb: RenderCallback): void {
-  sidebarCallbacks.push(cb);
-}
-export function onTabBarRender(cb: RenderCallback): void {
-  tabbarCallbacks.push(cb);
-}
-export function onFormRender(cb: RenderCallback): void {
-  formCallbacks.push(cb);
+/** Calls `cb` after a setState that touches any of `parts`. Returns a function that removes it. */
+export function subscribe(parts: readonly StorePart[], cb: RenderCallback): () => void {
+  for (const part of parts) listeners[part].add(cb);
+  return () => {
+    for (const part of parts) listeners[part].delete(cb);
+  };
 }
 
+function flush(): void {
+  renderScheduled = false;
+  const callbacks = new Set<RenderCallback>();
+  for (const part of Object.keys(pendingRenders) as StorePart[]) {
+    if (pendingRenders[part]) listeners[part].forEach((cb) => callbacks.add(cb));
+    pendingRenders[part] = false;
+  }
+  callbacks.forEach((cb) => cb());
+}
+
+/** Replaces top-level fields. Values must be new objects, arrays or Sets: never mutate state in place. */
 export function setState(partial: Partial<EditorState>): void {
   const keys = Object.keys(partial) as (keyof EditorState)[];
   Object.assign(state, partial);
 
-  // Empty setState({}) forces both renders (used for in-place mutations)
-  if (keys.length === 0) {
-    pendingRenders.sidebar = true;
-    pendingRenders.tabbar = true;
-  } else {
-    if (keys.some((k) => SIDEBAR_DEPS.includes(k))) pendingRenders.sidebar = true;
-    if (keys.some((k) => TABBAR_DEPS.includes(k))) pendingRenders.tabbar = true;
-    if (keys.some((k) => FORM_DEPS.includes(k))) pendingRenders.form = true;
-  }
+  if (keys.some((k) => SIDEBAR_DEPS.includes(k))) pendingRenders.sidebar = true;
+  if (keys.some((k) => TABBAR_DEPS.includes(k))) pendingRenders.tabbar = true;
+  if (keys.some((k) => FORM_DEPS.includes(k))) pendingRenders.form = true;
 
   if (!renderScheduled && (pendingRenders.sidebar || pendingRenders.tabbar || pendingRenders.form)) {
     renderScheduled = true;
-    queueMicrotask(() => {
-      renderScheduled = false;
-      if (pendingRenders.sidebar) sidebarCallbacks.forEach((cb) => cb());
-      if (pendingRenders.tabbar) tabbarCallbacks.forEach((cb) => cb());
-      if (pendingRenders.form) formCallbacks.forEach((cb) => cb());
-      pendingRenders.sidebar = false;
-      pendingRenders.tabbar = false;
-      pendingRenders.form = false;
-    });
+    queueMicrotask(flush);
   }
+}
+
+type Patch<T> = Partial<T> | ((item: T) => Partial<T>);
+
+function patchLists<T extends { slug: string }>(lists: T[][], slugs: ReadonlySet<string>, patch: Patch<T>): T[][] {
+  // The same object can sit in both lists (a post and its open tab); keep one copy for both.
+  const copies = new Map<T, T>();
+  return lists.map((list) =>
+    list.map((item) => {
+      if (!slugs.has(item.slug)) return item;
+      let copy = copies.get(item);
+      if (!copy) {
+        copy = { ...item, ...(typeof patch === "function" ? patch(item) : patch) };
+        copies.set(item, copy);
+      }
+      return copy;
+    }),
+  );
+}
+
+/** Updates posts by slug in both allPosts and openTabs with new objects. */
+export function updatePosts(slugs: Iterable<string>, patch: Patch<Post>): void {
+  const [allPosts, openTabs] = patchLists([state.allPosts, state.openTabs], new Set(slugs), patch);
+  setState({ allPosts, openTabs });
+}
+
+/** Updates projects by slug in both allProjects and openProjectTabs with new objects. */
+export function updateProjects(slugs: Iterable<string>, patch: Patch<Project>): void {
+  const [allProjects, openProjectTabs] = patchLists([state.allProjects, state.openProjectTabs], new Set(slugs), patch);
+  setState({ allProjects, openProjectTabs });
+}
+
+/**
+ * Puts a saved item where the item with `oldSlug` was. A save can finish after the user has moved to
+ * another tab, so callers pass the slug from when the save started, not the current one.
+ * A missing item is added only when `addIfMissing` is set (a brand-new item); one that was closed or
+ * deleted during the save stays out.
+ */
+export function replaceSavedItem<T extends { slug: string }>(
+  list: T[],
+  oldSlug: string | null,
+  saved: T,
+  addIfMissing: boolean,
+): T[] {
+  const idx = oldSlug ? list.findIndex((item) => item.slug === oldSlug) : -1;
+  if (idx >= 0) return list.map((item, i) => (i === idx ? saved : item));
+  return addIfMissing ? [...list, saved] : list;
 }
 
 export function hasUnpublishedChanges(item: Post | Project): boolean {
