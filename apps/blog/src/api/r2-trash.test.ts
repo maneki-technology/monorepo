@@ -1,6 +1,6 @@
 import { createClient, type Client } from "@libsql/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { SCHEMA } from "./db/schema.js";
+import { applyMigrations } from "./db/migrate.js";
 import { purgeReleased, trashStatements } from "./r2-trash.js";
 
 let db: Client;
@@ -8,7 +8,7 @@ const bucket = { delete: vi.fn(async (_keys: string[]) => undefined) };
 
 beforeEach(async () => {
   db = createClient({ url: ":memory:" });
-  await db.executeMultiple(SCHEMA);
+  await applyMigrations(db);
   bucket.delete.mockClear();
 });
 

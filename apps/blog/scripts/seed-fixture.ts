@@ -13,14 +13,14 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { getDb } from "../plugins/db.js";
-import { SCHEMA } from "../src/api/db/schema.js";
+import { applyMigrations } from "../src/api/db/migrate.js";
 import { DISPLAY_WIDTH, THUMB_LARGE_WIDTH, THUMB_MEDIUM_WIDTH, THUMB_SMALL_WIDTH } from "../src/lib/thumb-variants.js";
 
 const IMAGES_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../e2e/.fixture-images");
 const IMAGES_URL = "/fixture-images";
 
 const db = getDb();
-await db.executeMultiple(SCHEMA);
+await applyMigrations(db);
 const existing = await db.execute("SELECT COUNT(*) AS n FROM posts");
 if (Number(existing.rows[0].n) > 0) throw new Error("this database already has posts; seed an empty one");
 

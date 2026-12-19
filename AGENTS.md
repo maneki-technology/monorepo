@@ -223,7 +223,7 @@ npx vite build # Build
 
 moon run blog:dev # Vite dev server (builds deps first)
 moon run blog:dev-pages # Full CF Pages dev (builds all → wrangler)
-npm run migrate # Turso schema changes (Deploy Blog runs it on every production deploy)
+npm run migrate # Apply pending schema migrations (Deploy Blog runs it on every production deploy)
 npm run db:maintain # Row cleanup, by hand only (locally or "Blog DB maintenance" workflow): conversations idle > 30 days
 npm run seed-posts # Seed markdown posts into Turso (one-time)
 
@@ -231,9 +231,10 @@ npm run seed-posts # Seed markdown posts into Turso (one-time)
 
 ## Database migrations (blog)
 
-`apps/blog/scripts/migrate.ts` runs on every production deploy, before the build, while the previous code is still live. It also runs on each PR's own database copy (`blog-pr-<number>`, made from production by `scripts/preview-db.ts` when `TURSO_API_TOKEN` is set and deleted when the PR closes), so PR previews never write to production.
+`apps/blog/scripts/migrate.ts` applies the numbered migrations in `apps/blog/src/api/db/migrations/` (listed in order in `src/api/db/migrate.ts`). Each runs once, in one transaction with its row in `schema_migrations`. It runs on every production deploy, before the build, while the previous code is still live. It also runs on each PR's own database copy (`blog-pr-<number>`, made from production by `scripts/preview-db.ts` when `TURSO_API_TOKEN` is set and deleted when the PR closes), so PR previews never write to production. Tests and `scripts/seed-fixture.ts` build their databases with the same migrations.
 
-- Every step must be safe to run again and must keep working with the code already deployed: add tables, nullable columns or columns with a default, indexes, and backfills of `NULL`s.
+- To change the schema, add the next numbered file (`0001_<what>.ts`, exporting `statements`) and list it in `MIGRATIONS`. Never edit a migration that is merged: databases that already ran it won't run it again. CI fails on such an edit unless an added line in it says `// migration-compat: <why it is safe>`.
+- Every migration must keep working with the code already deployed: add tables, nullable columns or columns with a default, indexes, and backfills of `NULL`s.
 - To remove or rename something, first deploy code that no longer uses it, then drop it in a later PR. CI (`Blog Test` / `migration-compat`) fails on added `DROP TABLE`, `DROP COLUMN`, `RENAME` and `DELETE FROM` lines unless the line, or the one above it, says `// migration-compat: <why it is safe>`.
 - Data clean-ups go in `scripts/db-maintain.ts`, which only runs by hand.
 

@@ -1,6 +1,6 @@
 import { createClient, type Client } from "@libsql/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { SCHEMA } from "../db/schema.js";
+import { applyMigrations } from "../db/migrate.js";
 
 const holder = vi.hoisted(() => ({ db: null as unknown as Client }));
 vi.mock("../db/client.js", () => ({ createDb: () => holder.db }));
@@ -16,7 +16,7 @@ async function photoAlbums() {
 
 beforeEach(async () => {
   holder.db = createClient({ url: ":memory:" });
-  await holder.db.executeMultiple(SCHEMA);
+  await applyMigrations(holder.db);
   await holder.db.executeMultiple(`
     INSERT INTO albums (slug, title) VALUES ('trip', 'Trip');
     INSERT INTO photos (r2_key, url, album_id) VALUES ('photos/a.jpg', '/a', 1), ('photos/b.jpg', '/b', 1);

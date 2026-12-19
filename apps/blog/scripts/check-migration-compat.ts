@@ -1,6 +1,7 @@
 /**
- * Fails when a diff of scripts/migrate.ts adds a step that breaks the code already deployed.
- * Usage: git diff origin/main...HEAD -- apps/blog/scripts/migrate.ts | tsx scripts/check-migration-compat.ts
+ * Fails when a diff of the migrations folder breaks the code already deployed or edits a
+ * migration that may already have run.
+ * Usage: git diff origin/main...HEAD -- apps/blog/src/api/db/migrations | tsx scripts/check-migration-compat.ts
  */
 
 import { readFileSync } from "node:fs";
@@ -8,7 +9,7 @@ import { ALLOW_MARKER, findBreakingChanges } from "../src/lib/migration-compat.j
 
 const found = findBreakingChanges(readFileSync(0, "utf8"));
 for (const { line, reason } of found) {
-  console.log(`::error file=apps/blog/scripts/migrate.ts::Migration ${reason}: ${line}`);
+  console.log(`::error file=apps/blog/src/api/db/migrations::Migration ${reason}: ${line}`);
 }
 if (found.length) {
   console.log(
