@@ -226,7 +226,7 @@ editor/
 ├── editor-store.ts       — Lit ReactiveController bridge
 ├── types.ts              — Post, Project, snapshot types
 ├── editor-page.ts        — Main orchestrator
-├── sidebar.ts            — Lit: post/project list (opens one item at a time), unsaved dot, multi-select, batch ops
+├── sidebar.ts            — Lit: post/project list (opens one item at a time), unsaved dot, edited badge, multi-select, batch ops
 ├── toolbar.ts            — Formatting toolbar
 ├── preview.ts            — Live markdown preview (Shiki)
 ├── project-preview.ts    — Project-specific preview

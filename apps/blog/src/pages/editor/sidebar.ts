@@ -100,7 +100,7 @@ export class EditorSidebar extends LitElement {
     const isSelected = post.slug === s.currentSlug && s.activeTabType === "post";
     const isChecked = s.selectedSlugs.has(post.slug);
     const deploying = s.deployingSlugs.has(post.slug);
-    const title = (post.title || "Untitled") + (hasUnpublishedChanges(post) ? " *" : "");
+    const title = post.title || "Untitled";
 
     let badgeStatus = "warning";
     let badgeLabel: string = post.status;
@@ -139,6 +139,7 @@ export class EditorSidebar extends LitElement {
           >
             ${post.date}
             <ui-badge size="xs" status=${badgeStatus}>${badgeLabel}</ui-badge>
+            ${this.renderEditedBadge(post, deploying)}
             ${deploying ? html`<ui-icon name="progress_activity" size="xs" class="deploy-spinner"></ui-icon>` : nothing}
           </span>
         </span>
@@ -170,6 +171,12 @@ export class EditorSidebar extends LitElement {
     > `;
   }
 
+  /** Published item with saved edits that are not live yet. A badge, not a "*" on the title, which long titles cut off. */
+  private renderEditedBadge(item: Post | Project, deploying: boolean): unknown {
+    if (deploying || !hasUnpublishedChanges(item)) return nothing;
+    return html`<ui-badge size="xs" status="information" title="Saved edits not published yet">edited</ui-badge>`;
+  }
+
   // ─── Project item ────────────────────────────────────────────────────────────
 
   private renderProjectItem(project: Project): unknown {
@@ -178,7 +185,7 @@ export class EditorSidebar extends LitElement {
     const isChecked = s.selectedSlugs.has(project.slug);
     const deploying = s.deployingSlugs.has(project.slug);
     const prefix = project.pinned ? "📌 " : "";
-    const title = prefix + (project.title || "Untitled") + (hasUnpublishedChanges(project) ? " *" : "");
+    const title = prefix + (project.title || "Untitled");
 
     let badgeStatus = "warning";
     let badgeLabel: string = project.status;
@@ -216,6 +223,7 @@ export class EditorSidebar extends LitElement {
             style="font-size:11px;color:var(--fd-text-secondary, #52525b);display:flex;align-items:center;gap:6px;"
           >
             <ui-badge size="xs" status=${badgeStatus}>${badgeLabel}</ui-badge>
+            ${this.renderEditedBadge(project, deploying)}
           </span>
         </span>
         <ui-button

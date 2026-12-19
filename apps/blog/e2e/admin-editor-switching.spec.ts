@@ -20,7 +20,13 @@ function project(slug: string, title: string, sortOrder: number) {
   };
 }
 
-const projects = [project("alpha", "Alpha", 0), project("beta", "Beta", 1), project("gamma", "Gamma", 2)];
+// Alpha is published with a snapshot matching its content, so an edit makes it "edited"
+const alphaSnapshot = JSON.stringify({ title: "Alpha", body_md: "# Alpha\n", description: "", tech: "[]" });
+const projects = [
+  { ...project("alpha", "Alpha", 0), published_snapshot: alphaSnapshot },
+  project("beta", "Beta", 1),
+  project("gamma", "Gamma", 2),
+];
 
 /** Mocks the editor API. With `holdSaves`, project saves wait until `release()` is called. */
 async function mockEditorApi(page: Page, { holdSaves = false } = {}) {
@@ -74,11 +80,14 @@ test("the editor has no tab bar", async ({ page }) => {
   expect(await slugsIn(page, "ui-tab-item")).toEqual([]);
 });
 
-test("edits are saved before another project opens, with the unsaved dot shown meanwhile", async ({ page }) => {
+test("edits are saved before another project opens, with the unsaved dot, then the edited badge", async ({ page }) => {
   const { saves } = await mockEditorApi(page);
   await page.goto("/admin/editor.html");
   const textarea = page.locator("editor-page #admin-content");
   await expect(textarea).toHaveValue("# Alpha\n");
+
+  const editedBadge = sidebarItem(page, "alpha").locator("ui-badge", { hasText: "edited" });
+  await expect(editedBadge).toHaveCount(0);
 
   await textarea.fill("# Alpha\n\nedited");
   await expect(sidebarItem(page, "alpha").locator(".unsaved-dot")).toBeVisible();
@@ -89,6 +98,8 @@ test("edits are saved before another project opens, with the unsaved dot shown m
   expect(saves).toHaveLength(1);
   expect(saves[0]).toMatchObject({ slug: "alpha", body: { body_md: "# Alpha\n\nedited" } });
   await expect(sidebarItem(page, "alpha").locator(".unsaved-dot")).toHaveCount(0);
+  // Saved but not published again: the sidebar says so even when the title is cut off
+  await expect(editedBadge).toBeVisible();
 });
 
 test("switching projects while a save is in flight keeps each project once", async ({ page }) => {
