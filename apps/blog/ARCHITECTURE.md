@@ -226,8 +226,8 @@ editor/
 ├── editor-store.ts       — Lit ReactiveController bridge
 ├── types.ts              — Post, Project, snapshot types
 ├── editor-page.ts        — Main orchestrator
-├── sidebar.ts            — Lit: post/project list, multi-select, batch ops
-├── tabbar.ts             — Lit: open tabs, Map-based DOM patching
+├── sidebar.ts            — Lit: post/project list (opens one item at a time), status badge, multi-select, batch ops
+├── status-badge.ts       — The one status badge (Draft, Live, Edited, Publishing, Unpublishing)
 ├── toolbar.ts            — Formatting toolbar
 ├── preview.ts            — Live markdown preview (Shiki)
 ├── project-preview.ts    — Project-specific preview
@@ -246,17 +246,21 @@ editor/
 
 ### State Management
 
-Hand-rolled reactive store. `setState()` tracks which keys changed, maps them to dependency lists (sidebar deps, tabbar deps, form deps), and batches renders via `queueMicrotask`. State is never mutated in place: pass new arrays, objects and Sets to `setState()`, and use `updatePosts()` / `updateProjects()` to change items by slug in both the full list and the open tabs. Lit components connect through `EditorStoreController`, which subscribes on connect and unsubscribes on disconnect.
+Hand-rolled reactive store. `setState()` tracks which keys changed, maps them to dependency lists (sidebar deps, form deps), and batches renders via `queueMicrotask`. State is never mutated in place: pass new arrays, objects and Sets to `setState()`, and use `updatePosts()` / `updateProjects()` to change items by slug. Lit components connect through `EditorStoreController`, which subscribes on connect and unsubscribes on disconnect.
 
 ```
 setState({ currentSlug: "foo" })
-  → key "currentSlug" matches SIDEBAR_DEPS and TABBAR_DEPS
-  → pendingRenders.sidebar = true, pendingRenders.tabbar = true
+  → key "currentSlug" matches SIDEBAR_DEPS
+  → pendingRenders.sidebar = true
   → queueMicrotask fires registered callbacks
   → Lit components call requestUpdate()
 ```
 
 This avoids a full reactive framework while keeping selective re-rendering.
+
+The editor opens one post or project at a time from the sidebar; there are no tabs. Before another item opens, edits still waiting for the 2 s auto-save are saved, and the switch is cancelled if that save fails.
+
+Each item has one status from `itemStatus()`: Draft, Live, Edited (published, with saved edits not live yet), or Publishing / Unpublishing while a deploy runs. The sidebar and the toolbar show the same badge; the toolbar also says "Unsaved" or "Saving…" for the open item.
 
 ### AI Panels
 
@@ -290,7 +294,7 @@ Content changes require a full rebuild because all data is baked at build time. 
 
 2. **Two rendering paradigms.** Public pages use vanilla TS (zero framework overhead for readers). Admin pages use Lit (reactive rendering for complex CRUD UIs). The boundary is clean — they share design system components but not rendering approach.
 
-3. **Custom state management over framework.** The editor's `setState()` with dependency tracking is a simplified version of what Solid or Preact signals do. It works well for this specific component structure (sidebar/tabbar/form) without adding a framework dependency.
+3. **Custom state management over framework.** The editor's `setState()` with dependency tracking is a simplified version of what Solid or Preact signals do. It works well for this specific component structure (sidebar/form) without adding a framework dependency.
 
 4. **Separate HTML entry points for admin.** No SPA routing in admin — each page is a separate HTML file. Simpler deployment (CF Pages serves static files), simpler code splitting, independent loading.
 

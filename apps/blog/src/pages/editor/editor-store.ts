@@ -11,7 +11,7 @@ export class EditorStoreController implements ReactiveController {
   }
 
   hostConnected(): void {
-    this.unsubscribe = subscribe(["sidebar", "tabbar", "form"], () => this.host.requestUpdate());
+    this.unsubscribe = subscribe(["sidebar", "form"], () => this.host.requestUpdate());
   }
 
   hostDisconnected(): void {

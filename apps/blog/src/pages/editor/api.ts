@@ -243,8 +243,6 @@ export function saveUIState(): void {
     const root = _editorPage?.shadowRoot ?? null;
     const sidebar = root?.querySelector("#admin-sidebar") ?? null;
     const editorFields = {
-      openTabs: state.openTabs.map((t) => t.slug),
-      openProjectTabs: state.openProjectTabs.map((t) => t.slug),
       activeTab: state.currentSlug,
       activeTabType: state.activeTabType,
       sidebarCollapsed: sidebar?.getAttribute("state") === "collapsed",
@@ -306,10 +304,7 @@ export async function saveCurrent(_forceApi = false): Promise<"success" | "error
       const { slug, saved } = result;
       const isNew = !savingSlug;
       const stillEditing = (state.currentSlug || null) === savingSlug && state.activeTabType !== "project";
-      setState({
-        allPosts: replaceSavedItem(state.allPosts, savingSlug, saved, isNew),
-        openTabs: replaceSavedItem(state.openTabs, savingSlug, saved, isNew),
-      });
+      setState({ allPosts: replaceSavedItem(state.allPosts, savingSlug, saved, isNew) });
       // Clear dirty state after successful save
       const dirty = new Set(state.dirtySlugs);
       if (savingSlug) dirty.delete(savingSlug);
@@ -331,6 +326,16 @@ export async function saveCurrent(_forceApi = false): Promise<"success" | "error
 export function clearEditor(): void {
   setState({ currentSlug: null });
   _editorPage!.clearPost();
+}
+
+/** Opens something else after the open item is deleted: the first item of the preferred kind, then any. */
+export function openFallbackItem(prefer: "post" | "project"): void {
+  const firstPost = state.allPosts[0];
+  const firstProject = state.allProjects[0];
+  if (prefer === "project" && firstProject) loadProjectIntoEditor(firstProject);
+  else if (firstPost) loadPostIntoEditor(firstPost);
+  else if (firstProject) loadProjectIntoEditor(firstProject);
+  else clearEditor();
 }
 
 export function loadPostIntoEditor(post: Post): void {
@@ -404,10 +409,7 @@ export async function saveCurrentProject(_forceApi = false): Promise<"success" |
       const { slug, saved } = result;
       const isNew = !savingSlug;
       const stillEditing = (state.currentSlug || null) === savingSlug && state.activeTabType === "project";
-      setState({
-        allProjects: replaceSavedItem(state.allProjects, savingSlug, saved, isNew),
-        openProjectTabs: replaceSavedItem(state.openProjectTabs, savingSlug, saved, isNew),
-      });
+      setState({ allProjects: replaceSavedItem(state.allProjects, savingSlug, saved, isNew) });
       const dirty = new Set(state.dirtySlugs);
       if (savingSlug) dirty.delete(savingSlug);
       dirty.delete(slug);

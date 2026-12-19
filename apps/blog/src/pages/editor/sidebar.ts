@@ -2,9 +2,11 @@ import { LitElement, html, nothing } from "lit";
 import { customElement, state as litState } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
 import { api } from "../../lib/api.js";
-import { state, setState, hasUnpublishedChanges, updatePosts, updateProjects } from "./state.js";
+import { state, setState, updatePosts, updateProjects } from "./state.js";
 import type { Post, Project } from "./types.js";
 import { EditorStoreController } from "./editor-store.js";
+import { openFallbackItem } from "./api.js";
+import { renderStatusBadge } from "./status-badge.js";
 
 // Sidebar spinner styles — injected into the editor shadow root via setSidebarRoot()
 let _sidebarRoot: ParentNode | null = null;
@@ -99,15 +101,7 @@ export class EditorSidebar extends LitElement {
     const isSelected = post.slug === s.currentSlug && s.activeTabType === "post";
     const isChecked = s.selectedSlugs.has(post.slug);
     const deploying = s.deployingSlugs.has(post.slug);
-    const title = (post.title || "Untitled") + (hasUnpublishedChanges(post) ? " *" : "");
-
-    let badgeStatus = "warning";
-    let badgeLabel: string = post.status;
-    if (post.status === "published") badgeStatus = "success";
-    if (deploying && s.deployingAction) {
-      badgeStatus = "information";
-      badgeLabel = s.deployingAction;
-    }
+    const title = post.title || "Untitled";
 
     const checkboxStyle =
       (s.selectedSlugs.size > 0 ? "flex-shrink:0;" : "flex-shrink:0;opacity:0;transition:opacity 0.15s;") +
@@ -134,9 +128,7 @@ export class EditorSidebar extends LitElement {
             class="sidebar-meta"
             style="font-size:11px;color:var(--fd-text-secondary, #52525b);display:flex;align-items:center;gap:6px;"
           >
-            ${post.date}
-            <ui-badge size="xs" status=${badgeStatus}>${badgeLabel}</ui-badge>
-            ${deploying ? html`<ui-icon name="progress_activity" size="xs" class="deploy-spinner"></ui-icon>` : nothing}
+            ${post.date} ${renderStatusBadge(post)}
           </span>
         </span>
         <ui-button
@@ -163,15 +155,7 @@ export class EditorSidebar extends LitElement {
     const isChecked = s.selectedSlugs.has(project.slug);
     const deploying = s.deployingSlugs.has(project.slug);
     const prefix = project.pinned ? "📌 " : "";
-    const title = prefix + (project.title || "Untitled") + (hasUnpublishedChanges(project) ? " *" : "");
-
-    let badgeStatus = "warning";
-    let badgeLabel: string = project.status;
-    if (project.status === "published") badgeStatus = "success";
-    if (deploying && s.deployingAction) {
-      badgeStatus = "information";
-      badgeLabel = s.deployingAction;
-    }
+    const title = prefix + (project.title || "Untitled");
 
     const checkboxStyle =
       (s.selectedSlugs.size > 0 ? "flex-shrink:0;" : "flex-shrink:0;opacity:0;transition:opacity 0.15s;") +
@@ -198,7 +182,7 @@ export class EditorSidebar extends LitElement {
             class="sidebar-meta"
             style="font-size:11px;color:var(--fd-text-secondary, #52525b);display:flex;align-items:center;gap:6px;"
           >
-            <ui-badge size="xs" status=${badgeStatus}>${badgeLabel}</ui-badge>
+            ${renderStatusBadge(project)}
           </span>
         </span>
         <ui-button
@@ -336,24 +320,20 @@ export class EditorSidebar extends LitElement {
     try {
       if (isProject) {
         await api.api.projects.batch.delete.$post({ json: { slugs } });
+        const deletedOpen = state.activeTabType === "project" && state.selectedSlugs.has(state.currentSlug ?? "");
         setState({
           allProjects: state.allProjects.filter((p) => !state.selectedSlugs.has(p.slug)),
-          openProjectTabs: state.openProjectTabs.filter((t) => !state.selectedSlugs.has(t.slug)),
           selectedSlugs: new Set(),
-          currentSlug: state.selectedSlugs.has(state.currentSlug ?? "")
-            ? (state.openProjectTabs.filter((t) => !state.selectedSlugs.has(t.slug)).pop()?.slug ?? null)
-            : state.currentSlug,
         });
+        if (deletedOpen) openFallbackItem("project");
       } else {
         await api.api.posts.batch.delete.$post({ json: { slugs } });
+        const deletedOpen = state.activeTabType !== "project" && state.selectedSlugs.has(state.currentSlug ?? "");
         setState({
           allPosts: state.allPosts.filter((p) => !state.selectedSlugs.has(p.slug)),
-          openTabs: state.openTabs.filter((t) => !state.selectedSlugs.has(t.slug)),
           selectedSlugs: new Set(),
-          currentSlug: state.selectedSlugs.has(state.currentSlug ?? "")
-            ? (state.openTabs.filter((t) => !state.selectedSlugs.has(t.slug)).pop()?.slug ?? null)
-            : state.currentSlug,
         });
+        if (deletedOpen) openFallbackItem("post");
       }
     } catch {
       this._bulkDeleteStatus = "error";

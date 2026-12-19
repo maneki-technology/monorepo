@@ -53,8 +53,6 @@ export interface ProjectSnapshot {
 }
 
 export interface EditorUIState {
-  openTabs: string[];
-  openProjectTabs: string[];
   activeTab: string | null;
   activeTabType: "post" | "project" | null;
   sidebarCollapsed: boolean;

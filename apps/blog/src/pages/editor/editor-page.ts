@@ -4,7 +4,8 @@ import { createRef, ref, type Ref } from "lit/directives/ref.js";
 import { POST_CONTENT_SHADOW_CSS } from "../../lib/post-content-css.js";
 import { editorPageStyles } from "./editor-page-styles.js";
 import type { Post, Project } from "./types.js";
-import { state, setState, hasUnpublishedChanges, updatePosts, updateProjects } from "./state.js";
+import { state, setState, hasUnpublishedChanges, itemStatus, updatePosts, updateProjects } from "./state.js";
+import { renderStatusBadge } from "./status-badge.js";
 import { api } from "../../lib/api.js";
 import {
   fetchPosts,
@@ -35,7 +36,6 @@ import "./project-form.js";
 import type { PostFields } from "./post-form.js";
 import type { ProjectFields } from "./project-form.js";
 import { setSidebarRoot } from "./sidebar.js";
-import "./tabbar.js";
 import { EditorStoreController } from "./editor-store.js";
 import { fitTextareaToContent } from "../../lib/textarea-fit.js";
 
@@ -141,7 +141,7 @@ export class EditorPage extends LitElement {
           <editor-sidebar ${ref(this._sidebarRef)}></editor-sidebar>
         </ui-side-panel-menu>
         <div class="admin-main">
-          <editor-tabbar class="admin-tab-bar" style="display:${s.loaded ? "" : "none"}"></editor-tabbar>
+          <div class="admin-mobile-title" style="display:${s.loaded ? "" : "none"}">${this._currentTitle()}</div>
           <loading-bounce id="admin-loading" style="display:${s.loaded ? "none" : ""}"></loading-bounce>
           <div id="admin-editor-main" class="admin-editor" style="display:${s.loaded ? "" : "none"}">
             <editor-post-form
@@ -217,6 +217,7 @@ export class EditorPage extends LitElement {
                 ></ui-button>
               </ui-button-group>
               <span style="flex:1"></span>
+              ${this._renderDocStatus()}
               <ui-button-group action="secondary">
                 ${
                   s.activeTabType !== "project"
@@ -288,9 +289,10 @@ export class EditorPage extends LitElement {
                   id="admin-publish-btn"
                   size="s"
                   icon="icon-only"
-                  aria-label="Publish"
+                  aria-label=${this._publishLabel()}
+                  title=${this._publishLabel()}
                   status=${this._publishStatus}
-                  ?disabled=${s.deployingSlugs.size > 0}
+                  ?disabled=${s.deployingSlugs.size > 0 || this._nothingToPublish()}
                   @click=${this._onPublishAction}
                   ><ui-icon name="send" size="s" slot="icon-start"></ui-icon
                 ></ui-button>
@@ -300,6 +302,9 @@ export class EditorPage extends LitElement {
                   size="s"
                   icon="icon-only"
                   aria-label="Unpublish"
+                  title="Unpublish"
+                  style="display:${this._currentItem()?.status === "published" ? "" : "none"}"
+                  ?disabled=${s.deployingSlugs.size > 0}
                   @click=${this._onUnpublish}
                   ><ui-icon name="cancel" size="s" slot="icon-start"></ui-icon
                 ></ui-button>
@@ -416,6 +421,7 @@ export class EditorPage extends LitElement {
     window.addEventListener("beforeunload", (e) => {
       if (
         state.saving ||
+        state.dirtySlugs.size > 0 ||
         state.allPosts.some((p) => hasUnpublishedChanges(p)) ||
         state.allProjects.some((p) => hasUnpublishedChanges(p))
       ) {
@@ -446,51 +452,15 @@ export class EditorPage extends LitElement {
           sidebarEl.setAttribute("state", "collapsed");
         }
 
-        // Restore open post tabs
-        const savedTabs = Array.isArray(uiState.openTabs) ? uiState.openTabs : [];
-        const restoredTabs: Post[] = [];
-        for (const slug of savedTabs) {
-          const post = state.allPosts.find((p) => p.slug === slug);
-          if (post && !restoredTabs.find((t) => t.slug === slug)) restoredTabs.push(post);
-        }
-
-        // Restore open project tabs
-        const savedProjectTabs = Array.isArray(uiState.openProjectTabs) ? uiState.openProjectTabs : [];
-        const restoredProjectTabs: Project[] = [];
-        for (const slug of savedProjectTabs) {
-          const project = state.allProjects.find((p) => p.slug === slug);
-          if (project && !restoredProjectTabs.find((t) => t.slug === slug)) restoredProjectTabs.push(project);
-        }
-
-        setState({ openTabs: restoredTabs, openProjectTabs: restoredProjectTabs });
-
-        // Restore active tab
-        const savedType = uiState.activeTabType ?? "post";
-        if (savedType === "project" && uiState.activeTab) {
-          const activeProject = state.allProjects.find((p) => p.slug === uiState.activeTab);
-          if (activeProject) {
-            if (!restoredProjectTabs.find((t) => t.slug === activeProject.slug)) {
-              setState({ openProjectTabs: [...state.openProjectTabs, activeProject] });
-            }
-            loadProjectIntoEditor(activeProject);
-          } else if (restoredTabs.length > 0) {
-            loadPostIntoEditor(restoredTabs[0]);
-          }
-        } else if (uiState.activeTab) {
-          const activePost = state.allPosts.find((p) => p.slug === uiState.activeTab);
-          if (activePost) {
-            if (!restoredTabs.find((t) => t.slug === activePost.slug)) {
-              setState({ openTabs: [...state.openTabs, activePost] });
-            }
-            loadPostIntoEditor(activePost);
-          } else if (restoredTabs.length > 0) {
-            loadPostIntoEditor(restoredTabs[0]);
-          }
-        } else if (restoredTabs.length > 0) {
-          loadPostIntoEditor(restoredTabs[0]);
-        }
+        // Reopen the item that was open last time, or the first post
+        const lastProject =
+          uiState.activeTabType === "project" ? state.allProjects.find((p) => p.slug === uiState.activeTab) : undefined;
+        const lastPost =
+          uiState.activeTabType !== "project" ? state.allPosts.find((p) => p.slug === uiState.activeTab) : undefined;
+        if (lastProject) loadProjectIntoEditor(lastProject);
+        else if (lastPost) loadPostIntoEditor(lastPost);
+        else if (state.allPosts.length > 0) loadPostIntoEditor(state.allPosts[0]);
       } else if (state.allPosts.length > 0) {
-        setState({ openTabs: [state.allPosts[0]] });
         loadPostIntoEditor(state.allPosts[0]);
       }
 
@@ -674,28 +644,24 @@ export class EditorPage extends LitElement {
   }
 
   // ─── Sidebar event handlers (replaces imperative addEventListener) ────────
-  private _onSidebarSelect(e: Event): void {
+  private async _onSidebarSelect(e: Event): Promise<void> {
     const value = (e as CustomEvent).detail?.value as string;
     if (!value) return;
+    const isProject = value.startsWith("project:");
+    const slug = isProject ? value.slice(8) : value;
+    if (slug === state.currentSlug && (state.activeTabType === "project") === isProject) return;
+    // Save pending edits first; if that fails, stay so nothing typed is lost
+    if (!(await this._flushAutoSave())) return;
 
-    if (value.startsWith("project:")) {
-      const slug = value.slice(8);
+    if (isProject) {
       const project = state.allProjects.find((p) => p.slug === slug);
       if (!project) return;
-      if (!state.openProjectTabs.find((t) => t.slug === project.slug)) {
-        setState({ openProjectTabs: [...state.openProjectTabs, project] });
-      }
       loadProjectIntoEditor(project);
-      saveUIState();
-      return;
+    } else {
+      const post = state.allPosts.find((p) => p.slug === slug);
+      if (!post) return;
+      loadPostIntoEditor(post);
     }
-
-    const post = state.allPosts.find((p) => p.slug === value);
-    if (!post) return;
-    if (!state.openTabs.find((t) => t.slug === post.slug)) {
-      setState({ openTabs: [...state.openTabs, post] });
-    }
-    loadPostIntoEditor(post);
     saveUIState();
   }
 
@@ -871,18 +837,65 @@ export class EditorPage extends LitElement {
   private _autoSaveTimer: ReturnType<typeof setTimeout> | null = null;
 
   private _scheduleAutoSave(): void {
-    // Only the first keystroke after a save changes dirtySlugs, so typing does not re-render the tab bar
+    // Only the first keystroke after a save changes dirtySlugs, so typing does not re-render the sidebar
     if (state.currentSlug && !state.dirtySlugs.has(state.currentSlug)) {
       setState({ dirtySlugs: new Set(state.dirtySlugs).add(state.currentSlug) });
     }
     if (this._autoSaveTimer) clearTimeout(this._autoSaveTimer);
     this._autoSaveTimer = setTimeout(() => {
-      if (state.activeTabType === "project") {
-        if (state.currentSlug) this._doSave(false);
-      } else {
-        if (state.currentSlug || this.postContent.trim()) this._doSave(false);
-      }
+      this._autoSaveTimer = null;
+      if (this._hasSomethingToSave()) this._doSave(false);
     }, 2000);
+  }
+
+  private _hasSomethingToSave(): boolean {
+    if (state.activeTabType === "project") return !!state.currentSlug;
+    return !!state.currentSlug || !!this.postContent.trim();
+  }
+
+  /** Saves edits still waiting for auto-save before another item opens. Returns false if that save failed. */
+  private async _flushAutoSave(): Promise<boolean> {
+    if (!this._autoSaveTimer) return true;
+    clearTimeout(this._autoSaveTimer);
+    this._autoSaveTimer = null;
+    if (!this._hasSomethingToSave()) return true;
+    await this._waitForSave();
+    return (await this._doSave(false)) === "success";
+  }
+
+  private _currentItem(): Post | Project | undefined {
+    const s = this.store.state;
+    if (!s.currentSlug) return undefined;
+    const list: (Post | Project)[] = s.activeTabType === "project" ? s.allProjects : s.allPosts;
+    return list.find((item) => item.slug === s.currentSlug);
+  }
+
+  /** Live and nothing new in the form or in saved edits: publishing again would change nothing. */
+  private _nothingToPublish(): boolean {
+    const item = this._currentItem();
+    return !!item && itemStatus(item) === "live" && !this.store.state.dirtySlugs.has(item.slug);
+  }
+
+  private _publishLabel(): string {
+    const item = this._currentItem();
+    if (!item || item.status !== "published") return "Publish";
+    return this._nothingToPublish() ? "Already live" : "Publish edits";
+  }
+
+  /** The open item's status, plus a save note while edits are not saved yet. */
+  private _renderDocStatus(): unknown {
+    const item = this._currentItem();
+    if (!item) return nothing;
+    const dirty = this.store.state.dirtySlugs.has(item.slug);
+    const saveNote = this._saveStatus === "loading" ? "Saving…" : dirty ? "Unsaved" : "";
+    const note = saveNote ? html`<span class="admin-save-note">${saveNote}</span>` : nothing;
+    return html`<span class="admin-doc-status">${renderStatusBadge(item)}${note}</span>`;
+  }
+
+  private _currentTitle(): string {
+    const s = this.store.state;
+    const title = s.activeTabType === "project" ? this.projectTitle : this.postTitle;
+    return s.currentSlug ? title || "Untitled" : "";
   }
 
   // ─── Public API (called by api.ts) ───────────────────────────────────────
@@ -994,7 +1007,8 @@ export class EditorPage extends LitElement {
 
   // ─── Event handlers ──────────────────────────────────────────────────────────
 
-  private _onNewPost(): void {
+  private async _onNewPost(): Promise<void> {
+    if (!(await this._flushAutoSave())) return;
     const post: Post = {
       slug: `draft-${Date.now().toString(36)}`,
       title: "",
@@ -1010,12 +1024,13 @@ export class EditorPage extends LitElement {
       deployedAt: null,
       previewToken: null,
     };
-    setState({ allPosts: [post, ...state.allPosts], openTabs: [...state.openTabs, post] });
+    setState({ allPosts: [post, ...state.allPosts] });
     loadPostIntoEditor(post);
     this._scheduleAutoSave();
   }
 
-  private _onNewProject(): void {
+  private async _onNewProject(): Promise<void> {
+    if (!(await this._flushAutoSave())) return;
     const project: Project = {
       slug: `project-${Date.now().toString(36)}`,
       title: "",
@@ -1034,26 +1049,29 @@ export class EditorPage extends LitElement {
       publishedSnapshot: null,
       deployedAt: null,
     };
-    setState({ allProjects: [project, ...state.allProjects], openProjectTabs: [...state.openProjectTabs, project] });
+    setState({ allProjects: [project, ...state.allProjects] });
     loadProjectIntoEditor(project);
     this._scheduleAutoSave();
   }
 
   private async _onSave(): Promise<void> {
-    if (state.saving) {
-      await new Promise<void>((resolve) => {
-        const check = setInterval(() => {
-          if (!state.saving) {
-            clearInterval(check);
-            resolve();
-          }
-        }, 100);
-      });
-    }
+    await this._waitForSave();
     this._doSave(true);
   }
 
-  private async _doSave(forceApi: boolean): Promise<void> {
+  private _waitForSave(): Promise<void> {
+    if (!state.saving) return Promise.resolve();
+    return new Promise<void>((resolve) => {
+      const check = setInterval(() => {
+        if (!state.saving) {
+          clearInterval(check);
+          resolve();
+        }
+      }, 100);
+    });
+  }
+
+  private async _doSave(forceApi: boolean): Promise<"success" | "error"> {
     this._saveStatus = "loading";
     const result = state.activeTabType === "project" ? await saveCurrentProject(forceApi) : await saveCurrent(forceApi);
     this._saveStatus = result;
@@ -1063,6 +1081,7 @@ export class EditorPage extends LitElement {
       },
       result === "success" ? 1500 : 2000,
     );
+    return result;
   }
 
   // ─── Project image helpers ───────────────────────────────────────────────────
