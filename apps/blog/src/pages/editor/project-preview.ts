@@ -7,7 +7,7 @@ import { LitElement, html, css, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { createRef, ref, type Ref } from "lit/directives/ref.js";
 import { repeat } from "lit/directives/repeat.js";
-import { state as editorState, setState } from "./state.js";
+import { state as editorState, setState, updateProjects } from "./state.js";
 import { api } from "../../lib/api.js";
 import type { Project } from "./types.js";
 import type { Layout, LayoutItem, GridConfig, ResizeConfig } from "@maneki/grid-layout";
@@ -195,23 +195,20 @@ export class EditorProjectPreview extends LitElement {
     const sorted = [...layout].sort((a, b) => a.y - b.y || a.x - b.x);
     const slugs = sorted.map((item: LayoutItem) => item.i);
 
+    const orderMap = new Map(slugs.map((s, i) => [s, i]));
+    updateProjects(slugs, (p) => ({ sortOrder: orderMap.get(p.slug) ?? p.sortOrder }));
+    // Projects missing from the grid (deleted ones) keep their place after the others
+    const rank = (slug: string): number => orderMap.get(slug) ?? Infinity;
+    const byRank = (a: Project, b: Project): number => rank(a.slug) - rank(b.slug) || 0;
+    setState({ allProjects: [...editorState.allProjects].sort(byRank) });
+
     // Reorder internal array in-place — do NOT reassign _projects to avoid Lit re-render
     // Grid-layout already shows the correct positions
-    const orderMap = new Map(slugs.map((s, i) => [s, i]));
-    this._projects.sort((a, b) => (orderMap.get(a.slug) ?? 0) - (orderMap.get(b.slug) ?? 0));
-    this._projects.forEach((p, i) => {
-      p.sortOrder = i;
-    });
+    this._projects.sort(byRank);
+    this._syncFromStore();
 
     // Sync cached layout so future re-renders don't reset
     this._layout = layout.map((item) => ({ ...item }));
-
-    // Update global state
-    const updated = [...this._projects];
-    for (const p of editorState.allProjects) {
-      if (!updated.find((u) => u.slug === p.slug)) updated.push(p);
-    }
-    setState({ allProjects: updated });
 
     try {
       await api.api.projects.reorder.$put({ json: { slugs } });
@@ -220,9 +217,19 @@ export class EditorProjectPreview extends LitElement {
     }
   }
 
+  /** Swaps in the store's current objects without reassigning _projects, so Lit does not re-render the grid. */
+  private _syncFromStore(): void {
+    const bySlug = new Map(editorState.allProjects.map((p) => [p.slug, p]));
+    this._projects.forEach((p, i) => {
+      this._projects[i] = bySlug.get(p.slug) ?? p;
+    });
+  }
+
   private async _togglePin(project: Project, e: Event): Promise<void> {
-    const newPinned = !project.pinned;
-    project.pinned = newPinned;
+    const current = editorState.allProjects.find((p) => p.slug === project.slug) ?? project;
+    const newPinned = !current.pinned;
+    updateProjects([project.slug], { pinned: newPinned });
+    this._syncFromStore();
     // Update opacity directly — don't trigger Lit re-render
     const btn = e.currentTarget as HTMLElement;
     btn.style.opacity = newPinned ? "1" : "0.3";
@@ -234,7 +241,6 @@ export class EditorProjectPreview extends LitElement {
     } catch {
       /* ignore */
     }
-    setState({});
   }
 
   private _onKeydown(e: KeyboardEvent): void {

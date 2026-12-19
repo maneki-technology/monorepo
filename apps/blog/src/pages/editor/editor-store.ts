@@ -1,8 +1,9 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
-import { state, onSidebarRender, onTabBarRender, onFormRender, type EditorState } from "./state.js";
+import { state, subscribe, type EditorState } from "./state.js";
 
 export class EditorStoreController implements ReactiveController {
   host: ReactiveControllerHost;
+  private unsubscribe: (() => void) | null = null;
 
   constructor(host: ReactiveControllerHost) {
     this.host = host;
@@ -10,9 +11,12 @@ export class EditorStoreController implements ReactiveController {
   }
 
   hostConnected(): void {
-    onSidebarRender(() => this.host.requestUpdate());
-    onTabBarRender(() => this.host.requestUpdate());
-    onFormRender(() => this.host.requestUpdate());
+    this.unsubscribe = subscribe(["sidebar", "tabbar", "form"], () => this.host.requestUpdate());
+  }
+
+  hostDisconnected(): void {
+    this.unsubscribe?.();
+    this.unsubscribe = null;
   }
 
   get state(): EditorState {

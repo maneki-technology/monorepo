@@ -2,7 +2,7 @@ import { LitElement, html, nothing } from "lit";
 import { customElement, state as litState } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
 import { api } from "../../lib/api.js";
-import { state, setState, hasUnpublishedChanges } from "./state.js";
+import { state, setState, hasUnpublishedChanges, updatePosts, updateProjects } from "./state.js";
 import type { Post, Project } from "./types.js";
 import { EditorStoreController } from "./editor-store.js";
 
@@ -369,20 +369,10 @@ export class EditorSidebar extends LitElement {
     try {
       if (isProject) {
         await api.api.projects.batch.publish.$post({ json: { slugs } });
-        for (const p of state.allProjects) {
-          if (state.selectedSlugs.has(p.slug)) {
-            p.status = "published";
-            p.publishedAt = new Date().toISOString();
-          }
-        }
+        updateProjects(slugs, { status: "published", publishedAt: new Date().toISOString() });
       } else {
         await api.api.posts.batch.publish.$post({ json: { slugs } });
-        for (const p of state.allPosts) {
-          if (state.selectedSlugs.has(p.slug)) {
-            p.status = "published";
-            p.publishedAt = new Date().toISOString();
-          }
-        }
+        updatePosts(slugs, { status: "published", publishedAt: new Date().toISOString() });
       }
       setState({ selectedSlugs: new Set(), deployingSlugs: new Set(slugs), deployingAction: "publishing" });
       this.pollDeployStatus();
@@ -400,14 +390,10 @@ export class EditorSidebar extends LitElement {
     try {
       if (isProject) {
         await api.api.projects.batch.unpublish.$post({ json: { slugs } });
-        for (const p of state.allProjects) {
-          if (state.selectedSlugs.has(p.slug)) p.status = "draft";
-        }
+        updateProjects(slugs, { status: "draft" });
       } else {
         await api.api.posts.batch.unpublish.$post({ json: { slugs } });
-        for (const p of state.allPosts) {
-          if (state.selectedSlugs.has(p.slug)) p.status = "draft";
-        }
+        updatePosts(slugs, { status: "draft" });
       }
       setState({ selectedSlugs: new Set(), deployingSlugs: new Set(slugs), deployingAction: "unpublishing" });
       this.pollDeployStatus();

@@ -4,7 +4,7 @@ import { createRef, ref, type Ref } from "lit/directives/ref.js";
 import { POST_CONTENT_SHADOW_CSS } from "../../lib/post-content-css.js";
 import { editorPageStyles } from "./editor-page-styles.js";
 import type { Post, Project } from "./types.js";
-import { state, setState, hasUnpublishedChanges } from "./state.js";
+import { state, setState, hasUnpublishedChanges, updatePosts, updateProjects } from "./state.js";
 import { api } from "../../lib/api.js";
 import {
   fetchPosts,
@@ -846,15 +846,10 @@ export class EditorPage extends LitElement {
 
   private async _refreshDeployedAt(): Promise<void> {
     const [posts, projects] = await Promise.all([fetchPosts(), fetchProjects()]);
-    for (const post of posts) {
-      const existing = state.allPosts.find((p) => p.slug === post.slug);
-      if (existing) existing.deployedAt = post.deployedAt;
-    }
-    for (const project of projects) {
-      const existing = state.allProjects.find((p) => p.slug === project.slug);
-      if (existing) existing.deployedAt = project.deployedAt;
-    }
-    setState({});
+    const postDeploys = new Map(posts.map((p) => [p.slug, p.deployedAt]));
+    const projectDeploys = new Map(projects.map((p) => [p.slug, p.deployedAt]));
+    updatePosts(postDeploys.keys(), (p) => ({ deployedAt: postDeploys.get(p.slug) ?? null }));
+    updateProjects(projectDeploys.keys(), (p) => ({ deployedAt: projectDeploys.get(p.slug) ?? null }));
   }
 
   private async _checkForNewDeploy(): Promise<void> {
@@ -876,10 +871,9 @@ export class EditorPage extends LitElement {
   private _autoSaveTimer: ReturnType<typeof setTimeout> | null = null;
 
   private _scheduleAutoSave(): void {
-    // Mark current tab as dirty (mutate in-place to avoid triggering re-render on every keystroke)
+    // Only the first keystroke after a save changes dirtySlugs, so typing does not re-render the tab bar
     if (state.currentSlug && !state.dirtySlugs.has(state.currentSlug)) {
-      state.dirtySlugs.add(state.currentSlug);
-      setState({ dirtySlugs: state.dirtySlugs });
+      setState({ dirtySlugs: new Set(state.dirtySlugs).add(state.currentSlug) });
     }
     if (this._autoSaveTimer) clearTimeout(this._autoSaveTimer);
     this._autoSaveTimer = setTimeout(() => {
