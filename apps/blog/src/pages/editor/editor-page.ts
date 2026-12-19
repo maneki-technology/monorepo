@@ -4,7 +4,8 @@ import { createRef, ref, type Ref } from "lit/directives/ref.js";
 import { POST_CONTENT_SHADOW_CSS } from "../../lib/post-content-css.js";
 import { editorPageStyles } from "./editor-page-styles.js";
 import type { Post, Project } from "./types.js";
-import { state, setState, hasUnpublishedChanges, updatePosts, updateProjects } from "./state.js";
+import { state, setState, hasUnpublishedChanges, itemStatus, updatePosts, updateProjects } from "./state.js";
+import { renderStatusBadge } from "./status-badge.js";
 import { api } from "../../lib/api.js";
 import {
   fetchPosts,
@@ -216,6 +217,7 @@ export class EditorPage extends LitElement {
                 ></ui-button>
               </ui-button-group>
               <span style="flex:1"></span>
+              ${this._renderDocStatus()}
               <ui-button-group action="secondary">
                 ${
                   s.activeTabType !== "project"
@@ -287,9 +289,10 @@ export class EditorPage extends LitElement {
                   id="admin-publish-btn"
                   size="s"
                   icon="icon-only"
-                  aria-label="Publish"
+                  aria-label=${this._publishLabel()}
+                  title=${this._publishLabel()}
                   status=${this._publishStatus}
-                  ?disabled=${s.deployingSlugs.size > 0}
+                  ?disabled=${s.deployingSlugs.size > 0 || this._nothingToPublish()}
                   @click=${this._onPublishAction}
                   ><ui-icon name="send" size="s" slot="icon-start"></ui-icon
                 ></ui-button>
@@ -299,6 +302,9 @@ export class EditorPage extends LitElement {
                   size="s"
                   icon="icon-only"
                   aria-label="Unpublish"
+                  title="Unpublish"
+                  style="display:${this._currentItem()?.status === "published" ? "" : "none"}"
+                  ?disabled=${s.deployingSlugs.size > 0}
                   @click=${this._onUnpublish}
                   ><ui-icon name="cancel" size="s" slot="icon-start"></ui-icon
                 ></ui-button>
@@ -855,6 +861,35 @@ export class EditorPage extends LitElement {
     if (!this._hasSomethingToSave()) return true;
     await this._waitForSave();
     return (await this._doSave(false)) === "success";
+  }
+
+  private _currentItem(): Post | Project | undefined {
+    const s = this.store.state;
+    if (!s.currentSlug) return undefined;
+    const list: (Post | Project)[] = s.activeTabType === "project" ? s.allProjects : s.allPosts;
+    return list.find((item) => item.slug === s.currentSlug);
+  }
+
+  /** Live and nothing new in the form or in saved edits: publishing again would change nothing. */
+  private _nothingToPublish(): boolean {
+    const item = this._currentItem();
+    return !!item && itemStatus(item) === "live" && !this.store.state.dirtySlugs.has(item.slug);
+  }
+
+  private _publishLabel(): string {
+    const item = this._currentItem();
+    if (!item || item.status !== "published") return "Publish";
+    return this._nothingToPublish() ? "Already live" : "Publish edits";
+  }
+
+  /** The open item's status, plus a save note while edits are not saved yet. */
+  private _renderDocStatus(): unknown {
+    const item = this._currentItem();
+    if (!item) return nothing;
+    const dirty = this.store.state.dirtySlugs.has(item.slug);
+    const saveNote = this._saveStatus === "loading" ? "Saving…" : dirty ? "Unsaved" : "";
+    const note = saveNote ? html`<span class="admin-save-note">${saveNote}</span>` : nothing;
+    return html`<span class="admin-doc-status">${renderStatusBadge(item)}${note}</span>`;
   }
 
   private _currentTitle(): string {

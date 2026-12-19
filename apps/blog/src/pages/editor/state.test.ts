@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactiveController, ReactiveControllerHost } from "lit";
-import { replaceSavedItem, setState, state, subscribe, updatePosts, updateProjects } from "./state";
+import { itemStatus, replaceSavedItem, setState, state, subscribe, updatePosts, updateProjects } from "./state";
 import { EditorStoreController } from "./editor-store";
 import type { Post, Project } from "./types";
 
@@ -166,6 +166,35 @@ describe("updateProjects", () => {
     expect(a.pinned).toBe(false);
     expect(state.allProjects[0].pinned).toBe(true);
     expect(state.allProjects[1].pinned).toBe(false);
+  });
+});
+
+describe("itemStatus", () => {
+  const snapshot = JSON.stringify({
+    type: "post",
+    title: "a",
+    body_md: "",
+    excerpt: "",
+    tags: "[]",
+    date: "2026-12-19",
+  });
+
+  it("is draft until published", () => {
+    expect(itemStatus(post("a"))).toBe("draft");
+  });
+
+  it("is live when the saved content matches what was published", () => {
+    expect(itemStatus(post("a", { status: "published", publishedSnapshot: snapshot }))).toBe("live");
+  });
+
+  it("is edited when saved content differs from what was published", () => {
+    expect(itemStatus(post("a", { status: "published", publishedSnapshot: snapshot, content: "new" }))).toBe("edited");
+  });
+
+  it("shows a running deploy over everything else", () => {
+    setState({ deployingSlugs: new Set(["a"]), deployingAction: "unpublishing" });
+    expect(itemStatus(post("a", { status: "published", publishedSnapshot: snapshot }))).toBe("unpublishing");
+    setState({ deployingSlugs: new Set(), deployingAction: null });
   });
 });
 

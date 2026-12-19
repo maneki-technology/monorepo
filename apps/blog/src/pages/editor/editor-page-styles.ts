@@ -16,6 +16,17 @@ export const editorPageStyles = css`
     position: relative;
     overflow: hidden;
   }
+  .admin-doc-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    margin-right: 8px;
+  }
+  .admin-save-note {
+    font-size: 12px;
+    color: var(--fd-text-secondary, #52525b);
+  }
   /* Phones only: names the open item next to the menu button, since the sidebar is a drawer there */
   .admin-mobile-title {
     display: none;

@@ -20,7 +20,7 @@ function project(slug: string, title: string, sortOrder: number) {
   };
 }
 
-// Alpha is published with a snapshot matching its content, so an edit makes it "edited"
+// Alpha is published with a snapshot matching its content, so it starts "live" and an edit makes it "edited"
 const alphaSnapshot = JSON.stringify({ title: "Alpha", body_md: "# Alpha\n", description: "", tech: "[]" });
 const projects = [
   { ...project("alpha", "Alpha", 0), published_snapshot: alphaSnapshot },
@@ -80,26 +80,29 @@ test("the editor has no tab bar", async ({ page }) => {
   expect(await slugsIn(page, "ui-tab-item")).toEqual([]);
 });
 
-test("edits are saved before another project opens, with the unsaved dot, then the edited badge", async ({ page }) => {
+test("edits are saved before another project opens, and the status shows what is live", async ({ page }) => {
   const { saves } = await mockEditorApi(page);
   await page.goto("/admin/editor.html");
   const textarea = page.locator("editor-page #admin-content");
   await expect(textarea).toHaveValue("# Alpha\n");
 
-  const editedBadge = sidebarItem(page, "alpha").locator("ui-badge", { hasText: "edited" });
-  await expect(editedBadge).toHaveCount(0);
+  const alphaStatus = sidebarItem(page, "alpha").locator("ui-badge[data-status]");
+  const saveNote = page.locator("editor-page .admin-save-note");
+  await expect(alphaStatus).toHaveAttribute("data-status", "live");
+  await expect(page.locator("editor-page #admin-publish-btn")).toHaveAttribute("aria-label", "Already live");
 
   await textarea.fill("# Alpha\n\nedited");
-  await expect(sidebarItem(page, "alpha").locator(".unsaved-dot")).toBeVisible();
+  await expect(saveNote).toHaveText("Unsaved");
 
   // Switch before the 2 s auto-save would run
   await sidebarItem(page, "beta").click();
   await expect(textarea).toHaveValue("# Beta\n");
   expect(saves).toHaveLength(1);
   expect(saves[0]).toMatchObject({ slug: "alpha", body: { body_md: "# Alpha\n\nedited" } });
-  await expect(sidebarItem(page, "alpha").locator(".unsaved-dot")).toHaveCount(0);
-  // Saved but not published again: the sidebar says so even when the title is cut off
-  await expect(editedBadge).toBeVisible();
+  await expect(saveNote).toHaveCount(0);
+  // Saved but not published again
+  await expect(alphaStatus).toHaveAttribute("data-status", "edited");
+  await expect(alphaStatus).toHaveText("Unpublished edits");
 });
 
 test("switching projects while a save is in flight keeps each project once", async ({ page }) => {

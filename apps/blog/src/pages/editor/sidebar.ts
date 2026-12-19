@@ -2,10 +2,11 @@ import { LitElement, html, nothing } from "lit";
 import { customElement, state as litState } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
 import { api } from "../../lib/api.js";
-import { state, setState, hasUnpublishedChanges, updatePosts, updateProjects } from "./state.js";
+import { state, setState, updatePosts, updateProjects } from "./state.js";
 import type { Post, Project } from "./types.js";
 import { EditorStoreController } from "./editor-store.js";
 import { openFallbackItem } from "./api.js";
+import { renderStatusBadge } from "./status-badge.js";
 
 // Sidebar spinner styles — injected into the editor shadow root via setSidebarRoot()
 let _sidebarRoot: ParentNode | null = null;
@@ -102,14 +103,6 @@ export class EditorSidebar extends LitElement {
     const deploying = s.deployingSlugs.has(post.slug);
     const title = post.title || "Untitled";
 
-    let badgeStatus = "warning";
-    let badgeLabel: string = post.status;
-    if (post.status === "published") badgeStatus = "success";
-    if (deploying && s.deployingAction) {
-      badgeStatus = "information";
-      badgeLabel = s.deployingAction;
-    }
-
     const checkboxStyle =
       (s.selectedSlugs.size > 0 ? "flex-shrink:0;" : "flex-shrink:0;opacity:0;transition:opacity 0.15s;") +
       "align-self:flex-start;margin-top:2px;";
@@ -130,17 +123,12 @@ export class EditorSidebar extends LitElement {
           @change=${(e: Event) => this.handleCheckboxChange(e, post.slug)}
         ></ui-checkbox-item>
         <span style="display:flex;flex-direction:column;gap:2px;overflow:hidden;">
-          <span class="sidebar-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"
-            >${this.renderUnsavedDot(post.slug)}${title}</span
-          >
+          <span class="sidebar-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${title}</span>
           <span
             class="sidebar-meta"
             style="font-size:11px;color:var(--fd-text-secondary, #52525b);display:flex;align-items:center;gap:6px;"
           >
-            ${post.date}
-            <ui-badge size="xs" status=${badgeStatus}>${badgeLabel}</ui-badge>
-            ${this.renderEditedBadge(post, deploying)}
-            ${deploying ? html`<ui-icon name="progress_activity" size="xs" class="deploy-spinner"></ui-icon>` : nothing}
+            ${post.date} ${renderStatusBadge(post)}
           </span>
         </span>
         <ui-button
@@ -159,24 +147,6 @@ export class EditorSidebar extends LitElement {
     `;
   }
 
-  /** Amber dot for edits not saved yet (auto-save runs 2 s after the last keystroke). */
-  private renderUnsavedDot(slug: string): unknown {
-    if (!this.store.state.dirtySlugs.has(slug)) return nothing;
-    return html`<span
-      class="unsaved-dot"
-      role="img"
-      aria-label="Unsaved changes"
-      style="color:var(--fd-status-surface-warning-bold, #f59e0b)"
-      >●</span
-    > `;
-  }
-
-  /** Published item with saved edits that are not live yet. A badge, not a "*" on the title, which long titles cut off. */
-  private renderEditedBadge(item: Post | Project, deploying: boolean): unknown {
-    if (deploying || !hasUnpublishedChanges(item)) return nothing;
-    return html`<ui-badge size="xs" status="information" title="Saved edits not published yet">edited</ui-badge>`;
-  }
-
   // ─── Project item ────────────────────────────────────────────────────────────
 
   private renderProjectItem(project: Project): unknown {
@@ -186,14 +156,6 @@ export class EditorSidebar extends LitElement {
     const deploying = s.deployingSlugs.has(project.slug);
     const prefix = project.pinned ? "📌 " : "";
     const title = prefix + (project.title || "Untitled");
-
-    let badgeStatus = "warning";
-    let badgeLabel: string = project.status;
-    if (project.status === "published") badgeStatus = "success";
-    if (deploying && s.deployingAction) {
-      badgeStatus = "information";
-      badgeLabel = s.deployingAction;
-    }
 
     const checkboxStyle =
       (s.selectedSlugs.size > 0 ? "flex-shrink:0;" : "flex-shrink:0;opacity:0;transition:opacity 0.15s;") +
@@ -215,15 +177,12 @@ export class EditorSidebar extends LitElement {
           @change=${(e: Event) => this.handleCheckboxChange(e, project.slug)}
         ></ui-checkbox-item>
         <span style="display:flex;flex-direction:column;gap:2px;overflow:hidden;">
-          <span class="sidebar-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"
-            >${this.renderUnsavedDot(project.slug)}${title}</span
-          >
+          <span class="sidebar-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${title}</span>
           <span
             class="sidebar-meta"
             style="font-size:11px;color:var(--fd-text-secondary, #52525b);display:flex;align-items:center;gap:6px;"
           >
-            <ui-badge size="xs" status=${badgeStatus}>${badgeLabel}</ui-badge>
-            ${this.renderEditedBadge(project, deploying)}
+            ${renderStatusBadge(project)}
           </span>
         </span>
         <ui-button

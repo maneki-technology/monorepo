@@ -117,6 +117,30 @@ export function replaceSavedItem<T extends { slug: string }>(
   return addIfMissing ? [...list, saved] : list;
 }
 
+export type ItemStatus = "draft" | "live" | "edited" | "publishing" | "unpublishing";
+
+/** One status per post or project, used by the sidebar and the toolbar alike. */
+export function itemStatus(item: Post | Project): ItemStatus {
+  if (state.deployingAction && state.deployingSlugs.has(item.slug)) return state.deployingAction;
+  if (item.status !== "published") return "draft";
+  return hasUnpublishedChanges(item) ? "edited" : "live";
+}
+
+export const STATUS_DISPLAY: Record<
+  ItemStatus,
+  { label: string; badge: "none" | "success" | "warning" | "information"; hint: string }
+> = {
+  draft: { label: "Draft", badge: "none", hint: "Not on the site yet" },
+  live: { label: "Live", badge: "success", hint: "On the site and up to date" },
+  edited: {
+    label: "Unpublished edits",
+    badge: "warning",
+    hint: "On the site, but saved edits are not live until you publish",
+  },
+  publishing: { label: "Publishing", badge: "information", hint: "Deploying to the site" },
+  unpublishing: { label: "Unpublishing", badge: "information", hint: "Removing from the site" },
+};
+
 export function hasUnpublishedChanges(item: Post | Project): boolean {
   if (item.status !== "published") return false;
   if (!item.publishedSnapshot) return false;
