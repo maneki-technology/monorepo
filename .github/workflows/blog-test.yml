@@ -40,7 +40,7 @@ jobs:
           cache: "npm"
       - run: npm ci
       - name: Migrations stay backward compatible
-        run: git diff "origin/$BASE_REF...HEAD" -- scripts/migrate.ts | npx tsx scripts/check-migration-compat.ts
+        run: git diff "origin/$BASE_REF...HEAD" -- src/api/db/migrations | npx tsx scripts/check-migration-compat.ts
         working-directory: apps/blog
         env:
           BASE_REF: ${{ github.base_ref }}

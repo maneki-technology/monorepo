@@ -3,7 +3,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { SCHEMA } from "../db/schema.js";
+import { applyMigrations } from "../db/migrate.js";
 
 const holder = vi.hoisted(() => ({ db: null as unknown as Client }));
 vi.mock("../db/client.js", () => ({ createDb: () => holder.db }));
@@ -28,7 +28,7 @@ function call(method: string, path: string, body?: unknown) {
 async function connectionPerQuery(): Promise<Client> {
   const url = `file:${join(mkdtempSync(join(tmpdir(), "blog-db-")), "db.sqlite")}`;
   const setup = createClient({ url });
-  await setup.executeMultiple(SCHEMA);
+  await applyMigrations(setup);
   setup.close();
   async function run<T>(fn: (conn: Client) => Promise<T>): Promise<T> {
     const conn = createClient({ url });
@@ -67,7 +67,7 @@ const newPhoto = { r2_key: "photos/a.jpg", url: "/api/images/photos/a.jpg", titl
 
 beforeEach(async () => {
   holder.db = createClient({ url: ":memory:" });
-  await holder.db.executeMultiple(SCHEMA);
+  await applyMigrations(holder.db);
 });
 
 describe("POST /api/photos", () => {

@@ -149,7 +149,7 @@ CF Access sits in front of admin pages and API routes. The auth middleware:
 
 ## Database Schema
 
-10 tables in Turso (libSQL):
+10 tables in Turso (libSQL), defined by the numbered migrations in `src/api/db/migrations/`. `scripts/migrate.ts` applies the pending ones, and `schema_migrations` records which have run:
 
 | Table                      | Purpose            | Key patterns                                                                          |
 | -------------------------- | ------------------ | ------------------------------------------------------------------------------------- |
