@@ -125,7 +125,6 @@ export const projects = new Hono<Env>()
     "/",
     contentRoutes({
       kind: "project",
-      table: "projects",
       updateSchema: updateProjectSchema,
       columns: {
         title: "title",

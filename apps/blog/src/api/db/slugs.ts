@@ -7,7 +7,7 @@ import type { Client, InStatement } from "@libsql/client";
 
 export type SlugKind = "post" | "project";
 
-const TABLES: Record<SlugKind, string> = { post: "posts", project: "projects" };
+export const TABLES = { post: "posts", project: "projects" } as const satisfies Record<SlugKind, string>;
 
 /** `base` if no other row of this kind holds it, else the first free `base-2`, `base-3`, … */
 export async function freeSlug(db: Client, kind: SlugKind, base: string, ownSlug?: string): Promise<string> {

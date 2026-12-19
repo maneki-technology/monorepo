@@ -89,7 +89,6 @@ export const posts = new Hono<Env>()
     "/",
     contentRoutes({
       kind: "post",
-      table: "posts",
       updateSchema: updatePostSchema,
       columns: {
         title: "title",

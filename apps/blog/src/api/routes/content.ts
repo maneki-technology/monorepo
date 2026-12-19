@@ -1,6 +1,6 @@
 /**
  * Routes that posts and projects share: get, update, delete, publish, unpublish and the batch actions.
- * Each type passes what differs (table, columns, temporary slug, snapshot); its own file keeps list,
+ * Each type passes what differs (kind, columns, temporary slug, snapshot); its own file keeps list,
  * create and anything only it has.
  */
 
@@ -10,7 +10,7 @@ import { z } from "zod";
 import type { Client, Row } from "@libsql/client";
 import type { Env } from "../index.js";
 import { buildSetClauses, type FieldSpec } from "../db/helpers.js";
-import { deletedSlug, freeSlug, moveConversations, type SlugKind } from "../db/slugs.js";
+import { deletedSlug, freeSlug, moveConversations, TABLES, type SlugKind } from "../db/slugs.js";
 
 export const slugSchema = z
   .string()
@@ -26,8 +26,8 @@ interface BaseUpdate {
 }
 
 export interface ContentType<K extends SlugKind, S extends z.ZodType<BaseUpdate>, Item> {
+  /** Also picks the table and the response key (`post` / `project`) */
   kind: K;
-  table: "posts" | "projects";
   /** Body of PUT /:slug and PUT /:slug/publish */
   updateSchema: S;
   /** Body field to column, for both update and publish (publish ignores `status`) */
@@ -45,7 +45,8 @@ export interface ContentType<K extends SlugKind, S extends z.ZodType<BaseUpdate>
 export function contentRoutes<K extends SlugKind, S extends z.ZodType<BaseUpdate>, Item>(
   type: ContentType<K, S, Item>,
 ) {
-  const { kind, table, columns } = type;
+  const { kind, columns } = type;
+  const table = TABLES[kind];
   const publishColumns = Object.fromEntries(Object.entries(columns).filter(([key]) => key !== "status"));
   const snapshotSql = (where: string) =>
     `UPDATE ${table} SET published_snapshot = json_object(${type.snapshotColumns}) WHERE ${where}`;
