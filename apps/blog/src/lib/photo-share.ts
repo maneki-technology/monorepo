@@ -1,5 +1,6 @@
 /** Per-photo addresses and the link-preview data that goes with them. */
 
+import { SITE_URL } from "../config.js";
 import type { PageImage } from "./page-meta.js";
 
 export const PHOTO_PAGE = "photography";
@@ -28,6 +29,7 @@ export function photoIdFromRoute(routeId: string): number | null {
 /**
  * Title, description and picture for a photo's link preview. With no description,
  * falls back to where it was taken, so the preview never repeats the site default.
+ * The picture URL is absolute, as link previews require.
  */
 export function photoPageMeta(
   photo: SharedPhoto,
@@ -40,7 +42,7 @@ export function photoPageMeta(
     title,
     description,
     image: {
-      url: photo.url,
+      url: new URL(photo.url, SITE_URL).href,
       width: photo.width > 0 ? photo.width : undefined,
       height: photo.height > 0 ? photo.height : undefined,
       alt: title,

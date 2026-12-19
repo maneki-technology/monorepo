@@ -10,7 +10,7 @@ test("a phone paints the first photo from the HTML, then hands over to the grid 
   test.skip(!html.includes("photo-grid-first"), "no photos in this build");
 
   // The second photo is below the fold on one column, so it is only preloaded on wider screens.
-  const preloads = [...html.matchAll(/<link rel="preload" href="https:[^>]*as="image"[^>]*>/g)].map((m) => m[0]);
+  const preloads = [...html.matchAll(/<link rel="preload" href=[^>]*as="image"[^>]*>/g)].map((m) => m[0]);
   expect(preloads.length).toBeGreaterThan(0);
   expect(preloads[0]).not.toContain("media=");
   if (preloads[1]) expect(preloads[1]).toContain('media="(min-width: 640px)"');
