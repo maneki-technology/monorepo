@@ -147,5 +147,6 @@ export const statements = [
     messages TEXT NOT NULL DEFAULT '[]',
     updated_at TEXT NOT NULL DEFAULT (datetime('now')),
     PRIMARY KEY (slug, type)
-  )`,  "CREATE UNIQUE INDEX IF NOT EXISTS idx_posts_preview_token ON posts(preview_token)",
+  )`,
+  "CREATE UNIQUE INDEX IF NOT EXISTS idx_posts_preview_token ON posts(preview_token)",
 ];
