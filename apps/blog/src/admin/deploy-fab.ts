@@ -4,12 +4,13 @@
  * Lit component with deploy trigger + status polling.
  */
 
-import { LitElement, html, css } from "lit";
+import { LitElement, html, unsafeCSS } from "lit";
 import { customElement, query, state } from "lit/decorators.js";
 import "@maneki/ui-components/components/ui-button.js";
 import "@maneki/ui-components/components/ui-icon.js";
 import "@maneki/ui-components/components/ui-tooltip.js";
 import { api } from "../lib/api.js";
+import cssText from "./deploy-fab.css?inline";
 
 @customElement("deploy-fab")
 export class DeployFab extends LitElement {
@@ -144,84 +145,7 @@ export class DeployFab extends LitElement {
     }
   }
 
-  static styles = css`
-    :host {
-      position: fixed;
-      bottom: 24px;
-      right: 24px;
-      z-index: 1000;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      transition: right 0.2s ease;
-    }
-
-    .fab-btn {
-      --ui-btn-radius: 50%;
-      --ui-btn-border-color: transparent;
-      --ui-ring-offset: 0px;
-      --ui-ring-width: 0px;
-      border-radius: 50%;
-      overflow: hidden;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
-      transition:
-        transform 0.2s ease,
-        box-shadow 0.2s ease;
-    }
-
-    .fab-btn:hover {
-      transform: scale(1.05);
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
-    }
-
-    .fab-btn:active {
-      transform: scale(0.95);
-    }
-
-    .spinning ui-icon {
-      animation: spin 1s linear infinite;
-    }
-
-    @keyframes spin {
-      from {
-        transform: rotate(0deg);
-      }
-      to {
-        transform: rotate(360deg);
-      }
-    }
-
-    .label {
-      background: var(--fd-surface-primary, #fff);
-      color: var(--fd-text-primary, #18181b);
-      font-size: 13px;
-      font-weight: 500;
-      padding: 6px 12px;
-      border-radius: 8px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-      white-space: nowrap;
-      opacity: 0;
-      transform: translateX(8px);
-      transition:
-        opacity 0.2s ease,
-        transform 0.2s ease;
-      pointer-events: none;
-    }
-
-    .label[data-visible] {
-      opacity: 1;
-      transform: translateX(0);
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .fab-btn,
-      .spinning ui-icon,
-      .label {
-        transition: none;
-        animation: none;
-      }
-    }
-  `;
+  static styles = unsafeCSS(cssText);
 
   // On touch, the tap opens the tooltip before click; close it once the label shows the same text.
   protected updated(): void {

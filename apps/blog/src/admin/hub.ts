@@ -1,10 +1,11 @@
-import { LitElement, html, css } from "lit";
+import { LitElement, html, unsafeCSS } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import "../components/theme-toggle.js";
 import "../components/loading-bounce.js";
 import "@maneki/ui-components/components/ui-card.js";
 import "@maneki/ui-components/components/ui-icon.js";
 import { loadTheme, saveThemeToBackend } from "./theme.js";
+import cssText from "./hub.css?inline";
 
 @customElement("admin-hub")
 export class AdminHub extends LitElement {
@@ -18,71 +19,7 @@ export class AdminHub extends LitElement {
     });
   }
 
-  static styles = css`
-    :host {
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-      font-family: Geist, sans-serif;
-    }
-
-    .header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 24px;
-      border-bottom: 1px solid var(--fd-border-minimal, #e4e4e7);
-    }
-
-    .title {
-      font-size: 16px;
-      font-weight: 600;
-    }
-
-    .content {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-    }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-      gap: 12px;
-      max-width: 800px;
-      width: 100%;
-    }
-
-    ui-card {
-      cursor: pointer;
-      transition: transform 0.15s ease;
-    }
-
-    ui-card:hover {
-      transform: translateY(-1px);
-    }
-
-    .card-body {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .card-body h2 {
-      font-size: 14px;
-      font-weight: 600;
-      margin: 0;
-    }
-
-    .card-body p {
-      font-size: 12px;
-      color: var(--fd-text-secondary, #71717a);
-      line-height: 1.4;
-      margin: 0;
-    }
-  `;
+  static styles = unsafeCSS(cssText);
 
   render() {
     return html`

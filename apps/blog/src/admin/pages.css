@@ -1,0 +1,306 @@
+:host {
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+  font-family: Geist, sans-serif;
+}
+
+/* ── Form (same as editor .admin-form) ── */
+
+.admin-form {
+  padding: 12px;
+  border-bottom: 1px solid var(--fd-border-minimal, #e4e4e7);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.admin-form-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* ── Toolbar (same as editor .admin-toolbar) ── */
+
+.admin-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--fd-border-minimal, #e4e4e7);
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.spacer {
+  flex: 1;
+}
+
+/* ── Main area ── */
+
+.admin-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* ── Split pane (same as editor .admin-split) ── */
+
+.admin-split {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.admin-split ui-scrollbar {
+  flex: 1;
+}
+
+/* Touch screens: one page scroll instead of nested scroll panes */
+@media (pointer: coarse) {
+  :host,
+  .admin-main {
+    height: auto;
+    overflow: visible;
+  }
+
+  :host {
+    min-height: 100dvh;
+  }
+
+  ui-side-panel-menu {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    align-self: flex-start;
+  }
+
+  .admin-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--fd-surface-secondary, #fff);
+  }
+
+  .admin-split {
+    flex: none;
+  }
+
+  #page-content {
+    min-height: 50dvh;
+  }
+}
+
+.admin-textarea-wrap {
+  border-right: 1px solid var(--fd-border-minimal, #e4e4e7);
+  background: var(--fd-surface-primary, #fff);
+}
+
+#page-content {
+  width: 100%;
+  min-height: 100%;
+  resize: none;
+  border: none;
+  padding: 16px;
+  font-family: "Geist Mono", monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  background: var(--fd-surface-primary, #fff);
+  color: var(--fd-text-primary);
+  outline: none;
+  tab-size: 2;
+  overflow: hidden;
+  box-sizing: border-box;
+  field-sizing: content;
+}
+
+.styles-textarea {
+  width: 100%;
+  min-height: 160px;
+  resize: vertical;
+  font-family: "Geist Mono", monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 8px;
+  border: 1px solid var(--fd-border-minimal, #e4e4e7);
+  border-radius: 6px;
+  background: var(--fd-surface-primary, #fff);
+  color: var(--fd-text-primary, #27272a);
+  outline: none;
+  margin-top: 8px;
+  box-sizing: border-box;
+}
+
+.styles-textarea:focus {
+  border-color: var(--fd-border-focus, #186ade);
+}
+
+.admin-textarea-spacer {
+  height: 25vh;
+  background: var(--fd-surface-primary, #fff);
+}
+
+/* ── Preview (matches public page styles from index.html) ── */
+
+.admin-preview {
+  padding: 16px 24px;
+  background: var(--fd-surface-primary, #fff);
+}
+
+.heading-02 {
+  font-size: var(--fd-type-heading-02-font-size, 32px);
+  line-height: var(--fd-type-heading-02-line-height, 40px);
+  font-weight: var(--fd-type-heading-02-font-weight, 500);
+  margin: 0;
+}
+
+.mt-4 {
+  margin-top: var(--fd-space-4, 32px);
+}
+
+/* Utility classes (same as public page index.html) */
+.heading-02 {
+  font-size: var(--fd-type-heading-02-font-size, 32px);
+  line-height: var(--fd-type-heading-02-line-height, 40px);
+  font-weight: var(--fd-type-heading-02-font-weight, 500);
+  margin: 0;
+}
+
+.heading-03 {
+  font-size: var(--fd-type-heading-03-font-size);
+  line-height: var(--fd-type-heading-03-line-height);
+  font-weight: var(--fd-type-heading-03-font-weight);
+}
+
+.heading-04 {
+  font-size: var(--fd-type-heading-04-font-size);
+  line-height: var(--fd-type-heading-04-line-height);
+  font-weight: var(--fd-type-heading-04-font-weight);
+}
+
+.heading-05 {
+  font-size: var(--fd-type-heading-05-font-size);
+  line-height: var(--fd-type-heading-05-line-height);
+  font-weight: var(--fd-type-heading-05-font-weight);
+}
+
+.body-01 {
+  font-size: var(--fd-type-body-01-font-size);
+  line-height: var(--fd-type-body-01-line-height);
+  font-weight: var(--fd-type-body-01-font-weight);
+}
+
+.body-02 {
+  font-size: var(--fd-type-body-02-font-size);
+  line-height: var(--fd-type-body-02-line-height);
+  font-weight: var(--fd-type-body-02-font-weight);
+}
+
+.body-03 {
+  font-size: var(--fd-type-body-03-font-size);
+  line-height: var(--fd-type-body-03-line-height);
+  font-weight: var(--fd-type-body-03-font-weight);
+}
+
+.text-secondary {
+  color: var(--fd-text-secondary, #52525b);
+}
+
+.mt-1 {
+  margin-top: var(--fd-space-1);
+}
+
+.mt-2 {
+  margin-top: var(--fd-space-2);
+}
+
+.mt-3 {
+  margin-top: var(--fd-space-3);
+}
+
+.mt-4 {
+  margin-top: var(--fd-space-4);
+}
+
+.mb-1 {
+  margin-bottom: var(--fd-space-1);
+}
+
+.mb-2 {
+  margin-bottom: var(--fd-space-2);
+}
+
+.mb-3 {
+  margin-bottom: var(--fd-space-3);
+}
+
+.mb-4 {
+  margin-bottom: var(--fd-space-4);
+}
+
+.gap-1 {
+  gap: var(--fd-space-1);
+}
+
+.gap-2 {
+  gap: var(--fd-space-2);
+}
+
+.gap-3 {
+  gap: var(--fd-space-3);
+}
+
+.gap-4 {
+  gap: var(--fd-space-4);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.reveal {
+  opacity: 1;
+}
+
+/* ── Sidebar footer ── */
+
+.sidebar-footer {
+  padding: 12px;
+  border-top: 1px solid var(--fd-border-minimal, #e4e4e7);
+}
+
+/* ── Empty state ── */
+
+.empty-state {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fd-text-secondary);
+  font-size: 14px;
+}
+
+/* ── Create modal ── */
+
+.create-form {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.create-form .admin-form-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
