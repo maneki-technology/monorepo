@@ -518,3 +518,9 @@ export class UiDropdownSplit extends HTMLElement {
 }
 
 defineCustomElement("ui-dropdown-split", UiDropdownSplit);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-dropdown-split": UiDropdownSplit;
+  }
+}
