@@ -41,19 +41,24 @@ test("accent colours are defined for light and dark themes", async ({ page }) =>
   expect(dark).not.toBe(light);
 });
 
-test("post headings, spacing and inline code use the article styles", async ({ page }) => {
-  await page.goto("/post/2026-12-01-first-post");
+/** The first article h2 has the heading-03 size and weight and the space-6 top margin. */
+async function expectArticleHeading(page: Page) {
   const h2 = page.locator(".post-content h2").first();
   await expect(h2).toBeVisible();
-
   const style = await h2.evaluate((el) => {
     const s = getComputedStyle(el);
     return { fontSize: s.fontSize, fontWeight: s.fontWeight, marginTop: s.marginTop };
   });
+  // The browser's default h2 is also 24px, so weight and margin are what tell the article styles apart
   expect(style.fontSize).toBe(await resolved(page, "font-size", "var(--fd-type-heading-03-font-size)"));
   expect(style.fontWeight).toBe(await resolved(page, "font-weight", "var(--fd-type-heading-03-font-weight)"));
   expect(style.marginTop).toBe(await resolved(page, "margin-top", "var(--fd-space-6)"));
   expect(parseFloat(style.marginTop)).toBeGreaterThan(0);
+}
+
+test("post headings, spacing and inline code use the article styles", async ({ page }) => {
+  await page.goto("/post/2026-12-01-first-post");
+  await expectArticleHeading(page);
 
   const code = page.locator(".post-content pre code").first();
   await expect(code).toBeVisible();
@@ -64,11 +69,7 @@ test("project pages use the article styles", async ({ page }) => {
   await page.goto("/portfolio");
   const href = await page.locator('#content a[href^="/project/"]').first().getAttribute("href");
   await page.goto(href!);
-  const h2 = page.locator(".post-content h2").first();
-  await expect(h2).toBeVisible();
-  expect(await h2.evaluate((el) => getComputedStyle(el).fontSize)).toBe(
-    await resolved(page, "font-size", "var(--fd-type-heading-03-font-size)"),
-  );
+  await expectArticleHeading(page);
 });
 
 test("project cards without a cover show accent initials on the pattern", async ({ page }) => {
