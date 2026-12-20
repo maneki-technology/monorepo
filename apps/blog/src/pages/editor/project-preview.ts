@@ -3,7 +3,7 @@
  * Uses @maneki/grid-layout for drag-to-reorder project cards.
  */
 
-import { LitElement, html, css, nothing } from "lit";
+import { LitElement, html, nothing, unsafeCSS } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { createRef, ref, type Ref } from "lit/directives/ref.js";
 import { repeat } from "lit/directives/repeat.js";
@@ -18,6 +18,7 @@ import "@maneki/ui-components/components/ui-badge.js";
 import "@maneki/ui-components/components/ui-image.js";
 import "@maneki/ui-components/components/ui-button.js";
 import "@maneki/ui-components/components/ui-scrollbar.js";
+import cssText from "./project-preview.css?inline";
 
 const COLS = 3;
 
@@ -51,123 +52,7 @@ export class EditorProjectPreview extends LitElement {
 
   private _cachedResizeConfig: ResizeConfig = { enabled: false, handles: [] };
 
-  static styles = css`
-    :host {
-      display: contents;
-    }
-
-    .overlay {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      z-index: 200;
-      display: flex;
-      flex-direction: column;
-      background: var(--fd-surface-primary, #fff);
-    }
-
-    .header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 24px;
-      border-bottom: 1px solid var(--fd-border-minimal, #e4e4e7);
-    }
-
-    .heading-05 {
-      font-size: 16px;
-      line-height: 24px;
-      font-weight: 500;
-    }
-
-    .grid-wrap {
-      max-width: 900px;
-      margin: 0 auto;
-      padding: 48px 24px;
-      width: 100%;
-      box-sizing: border-box;
-    }
-
-    grid-layout {
-      display: block;
-      width: 100%;
-      --grid-item-transition-duration: 0.15s;
-      --grid-placeholder-bg: var(--fd-surface-secondary, #f4f4f5);
-      --grid-placeholder-border: 2px dashed var(--fd-border-moderate, #a1a1aa);
-      --grid-placeholder-radius: var(--fd-radius-sm, 4px);
-    }
-
-    .card-wrap {
-      position: relative;
-      height: 100%;
-      cursor: grab;
-      padding: 2px;
-      box-sizing: border-box;
-    }
-
-    .card-wrap:active {
-      cursor: grabbing;
-    }
-
-    .card-wrap ui-card {
-      pointer-events: none;
-      height: 100%;
-    }
-
-    .card-body {
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .card-title {
-      font-size: 16px;
-      font-weight: 500;
-      line-height: 24px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      min-width: 0;
-    }
-
-    .pin-toggle {
-      pointer-events: auto;
-      position: absolute;
-      top: 22px;
-      right: 22px;
-      z-index: 2;
-      cursor: pointer;
-      font-size: 14px;
-      transition: opacity 0.15s;
-      background: none;
-      border: none;
-      padding: 2px;
-    }
-
-    .description {
-      font-size: 14px;
-      line-height: 20px;
-      color: var(--fd-text-secondary, #52525b);
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-      margin: 0;
-    }
-
-    .tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-    }
-
-    .status {
-      margin-top: auto;
-    }
-  `;
+  static styles = unsafeCSS(cssText);
 
   show(): void {
     this._projects = editorState.allProjects.filter((p) => p.status !== "deleted");

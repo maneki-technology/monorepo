@@ -1,0 +1,63 @@
+:host {
+  display: contents;
+}
+
+#admin-gallery {
+  --ui-sp-width: 320px;
+  --ui-sp-bg: var(--fd-surface-primary);
+
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+  z-index: 10;
+}
+
+@media (pointer: coarse) {
+  #admin-gallery {
+    position: fixed;
+    height: 100dvh;
+  }
+}
+
+/* Keep the upload button clear of the theme toggle FAB on phones */
+@media (width <= 767px) {
+  .gallery-header {
+    padding-right: 40px;
+  }
+}
+
+.admin-gallery-grid {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--fd-space-1);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--fd-space-1);
+  align-content: start;
+}
+
+.gallery-item-name {
+  font-family: var(--fd-type-body-03-font-family);
+  font-size: var(--fd-type-body-03-font-size);
+  color: var(--fd-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gallery-item-size {
+  font-family: var(--fd-type-body-03-font-family);
+  font-size: 10px;
+  color: var(--fd-text-secondary);
+}
+
+.gallery-loading,
+.gallery-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: var(--fd-space-3);
+  font-family: var(--fd-type-body-02-font-family);
+  font-size: var(--fd-type-body-02-font-size);
+  color: var(--fd-text-secondary);
+}

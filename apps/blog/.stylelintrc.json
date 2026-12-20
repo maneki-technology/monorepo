@@ -1,0 +1,9 @@
+{
+  "extends": "stylelint-config-standard",
+  "rules": {
+    "selector-type-no-unknown": [true, { "ignore": ["custom-elements"] }],
+    "no-descending-specificity": null,
+    "custom-property-pattern": null,
+    "no-duplicate-selectors": null
+  }
+}

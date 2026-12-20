@@ -3,7 +3,7 @@
  * Uses <ui-side-panel> component for the slide-in panel.
  */
 
-import { LitElement, html, css, nothing } from "lit";
+import { LitElement, html, nothing, unsafeCSS } from "lit";
 import { customElement, state as litState, property } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
 import { optimizeImage } from "./upload.js";
@@ -12,6 +12,7 @@ import "@maneki/ui-components/components/ui-side-panel.js";
 import "@maneki/ui-components/components/ui-card.js";
 import "@maneki/ui-components/components/ui-button.js";
 import "@maneki/ui-components/components/ui-icon.js";
+import cssText from "./gallery.css?inline";
 
 interface GalleryImage {
   name: string;
@@ -37,63 +38,7 @@ export class EditorGallery extends LitElement {
 
   private _defaultOnSelect: ((url: string, name: string) => void) | null = null;
 
-  static styles = css`
-    :host {
-      display: contents;
-    }
-    #admin-gallery {
-      position: absolute;
-      top: 0;
-      right: 0;
-      height: 100%;
-      z-index: 10;
-      --ui-sp-width: 320px;
-      --ui-sp-bg: var(--fd-surface-primary);
-    }
-    @media (pointer: coarse) {
-      #admin-gallery {
-        position: fixed;
-        height: 100dvh;
-      }
-    }
-    /* Keep the upload button clear of the theme toggle FAB on phones */
-    @media (max-width: 767px) {
-      .gallery-header {
-        padding-right: 40px;
-      }
-    }
-    .admin-gallery-grid {
-      flex: 1;
-      overflow-y: auto;
-      padding: var(--fd-space-1);
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: var(--fd-space-1);
-      align-content: start;
-    }
-    .gallery-item-name {
-      font-family: var(--fd-type-body-03-font-family);
-      font-size: var(--fd-type-body-03-font-size);
-      color: var(--fd-text-primary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .gallery-item-size {
-      font-family: var(--fd-type-body-03-font-family);
-      font-size: 10px;
-      color: var(--fd-text-secondary);
-    }
-    .gallery-loading,
-    .gallery-empty {
-      grid-column: 1 / -1;
-      text-align: center;
-      padding: var(--fd-space-3);
-      font-family: var(--fd-type-body-02-font-family);
-      font-size: var(--fd-type-body-02-font-size);
-      color: var(--fd-text-secondary);
-    }
-  `;
+  static styles = unsafeCSS(cssText);
 
   protected firstUpdated(): void {
     this._defaultOnSelect = this.onSelect;
