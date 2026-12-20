@@ -40,6 +40,10 @@ export const formStyles = css`
     flex-wrap: wrap;
     gap: 4px;
   }
+  /* Room to type next to the tags; when they fill the row the text box moves to its own line */
+  ui-input:has(.tag-list) {
+    --ui-input-text-min-width: 8em;
+  }
   @media (pointer: coarse) {
     .admin-form ui-input,
     .admin-form ui-textarea,
