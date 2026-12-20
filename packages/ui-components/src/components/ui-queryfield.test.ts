@@ -1,11 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import "./ui-queryfield.js";
 import "./ui-queryfield-tag.js";
-import type { QueryfieldSize } from "./ui-queryfield.js";
 import { FIELD_STYLES } from "./ui-queryfield.styles.js";
 
 describe("ui-queryfield", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-queryfield"];
 
   beforeEach(() => {
     document.body.innerHTML = "";
@@ -157,51 +156,51 @@ describe("ui-queryfield", () => {
 
   it("size getter returns current attribute", () => {
     el.setAttribute("size", "l");
-    expect((el as unknown as { size: QueryfieldSize }).size).toBe("l");
+    expect(el.size).toBe("l");
   });
 
   it("size setter updates attribute", () => {
-    (el as unknown as { size: QueryfieldSize }).size = "s";
+    el.size = "s";
     expect(el.getAttribute("size")).toBe("s");
   });
 
   it("placeholder getter returns current attribute", () => {
     el.setAttribute("placeholder", "Find...");
-    expect((el as unknown as { placeholder: string }).placeholder).toBe("Find...");
+    expect(el.placeholder).toBe("Find...");
   });
 
   it("placeholder setter updates attribute", () => {
-    (el as unknown as { placeholder: string }).placeholder = "Query...";
+    el.placeholder = "Query...";
     expect(el.getAttribute("placeholder")).toBe("Query...");
   });
 
   it("placeholder getter defaults to Search...", () => {
-    expect((el as unknown as { placeholder: string }).placeholder).toBe("Search...");
+    expect(el.placeholder).toBe("Search...");
   });
 
   it("disabled getter returns false by default", () => {
-    expect((el as unknown as { disabled: boolean }).disabled).toBe(false);
+    expect(el.disabled).toBe(false);
   });
 
   it("disabled setter sets attribute", () => {
-    (el as unknown as { disabled: boolean }).disabled = true;
+    el.disabled = true;
     expect(el.hasAttribute("disabled")).toBe(true);
   });
 
   it("disabled setter removes attribute when false", () => {
-    (el as unknown as { disabled: boolean }).disabled = true;
-    (el as unknown as { disabled: boolean }).disabled = false;
+    el.disabled = true;
+    el.disabled = false;
     expect(el.hasAttribute("disabled")).toBe(false);
   });
 
   it("value getter returns input value", () => {
     const input = el.shadowRoot!.querySelector("input.input") as HTMLInputElement;
     input.value = "test";
-    expect((el as unknown as { value: string }).value).toBe("test");
+    expect(el.value).toBe("test");
   });
 
   it("value setter updates input value", () => {
-    (el as unknown as { value: string }).value = "hello";
+    el.value = "hello";
     const input = el.shadowRoot!.querySelector("input.input") as HTMLInputElement;
     expect(input.value).toBe("hello");
   });

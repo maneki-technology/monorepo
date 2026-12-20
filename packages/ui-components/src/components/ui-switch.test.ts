@@ -4,7 +4,7 @@ import "./ui-label.js";
 import { UiSwitch, type SwitchSize, type SwitchLabelPosition } from "./ui-switch.js";
 
 describe("ui-switch", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-switch"];
 
   beforeEach(() => {
     el = document.createElement("ui-switch");

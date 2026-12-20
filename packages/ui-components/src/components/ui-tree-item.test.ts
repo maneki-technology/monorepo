@@ -6,7 +6,7 @@ import { TREE_ITEM_STYLES } from "./ui-tree-item.styles.js";
 import { ICON_CHEVRON_RIGHT, ICON_EXPAND_MORE } from "@maneki/foundation";
 
 describe("ui-tree-item", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-tree-item"];
 
   beforeEach(() => {
     document.body.innerHTML = "";

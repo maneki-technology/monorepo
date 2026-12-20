@@ -3,7 +3,7 @@ import "./ui-label.js";
 import { STYLES } from "./ui-label.js";
 
 describe("ui-label", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-label"];
 
   beforeEach(() => {
     document.body.innerHTML = "";
@@ -24,40 +24,40 @@ describe("ui-label", () => {
   // ── Default attributes ───────────────────────────────────────────────────
 
   it("defaults size to 'm'", () => {
-    expect((el as unknown as { size: string }).size).toBe("m");
+    expect(el.size).toBe("m");
   });
 
   it("defaults emphasis to 'bold'", () => {
-    expect((el as unknown as { emphasis: string }).emphasis).toBe("bold");
+    expect(el.emphasis).toBe("bold");
   });
 
   it("defaults disabled to false", () => {
-    expect((el as unknown as { disabled: boolean }).disabled).toBe(false);
+    expect(el.disabled).toBe(false);
   });
 
   it("defaults required to false", () => {
-    expect((el as unknown as { required: boolean }).required).toBe(false);
+    expect(el.required).toBe(false);
   });
 
   // ── Size attribute ───────────────────────────────────────────────────────
 
   it("reflects size='s' attribute", () => {
     el.setAttribute("size", "s");
-    expect((el as unknown as { size: string }).size).toBe("s");
+    expect(el.size).toBe("s");
   });
 
   it("reflects size='m' attribute", () => {
     el.setAttribute("size", "m");
-    expect((el as unknown as { size: string }).size).toBe("m");
+    expect(el.size).toBe("m");
   });
 
   it("reflects size='l' attribute", () => {
     el.setAttribute("size", "l");
-    expect((el as unknown as { size: string }).size).toBe("l");
+    expect(el.size).toBe("l");
   });
 
   it("sets size via property", () => {
-    (el as unknown as { size: string }).size = "l";
+    el.size = "l";
     expect(el.getAttribute("size")).toBe("l");
   });
 
@@ -65,16 +65,16 @@ describe("ui-label", () => {
 
   it("reflects emphasis='bold' attribute", () => {
     el.setAttribute("emphasis", "bold");
-    expect((el as unknown as { emphasis: string }).emphasis).toBe("bold");
+    expect(el.emphasis).toBe("bold");
   });
 
   it("reflects emphasis='subtle' attribute", () => {
     el.setAttribute("emphasis", "subtle");
-    expect((el as unknown as { emphasis: string }).emphasis).toBe("subtle");
+    expect(el.emphasis).toBe("subtle");
   });
 
   it("sets emphasis via property", () => {
-    (el as unknown as { emphasis: string }).emphasis = "subtle";
+    el.emphasis = "subtle";
     expect(el.getAttribute("emphasis")).toBe("subtle");
   });
 
@@ -82,17 +82,17 @@ describe("ui-label", () => {
 
   it("reflects disabled attribute", () => {
     el.setAttribute("disabled", "");
-    expect((el as unknown as { disabled: boolean }).disabled).toBe(true);
+    expect(el.disabled).toBe(true);
   });
 
   it("sets disabled via property", () => {
-    (el as unknown as { disabled: boolean }).disabled = true;
+    el.disabled = true;
     expect(el.hasAttribute("disabled")).toBe(true);
   });
 
   it("removes disabled via property", () => {
     el.setAttribute("disabled", "");
-    (el as unknown as { disabled: boolean }).disabled = false;
+    el.disabled = false;
     expect(el.hasAttribute("disabled")).toBe(false);
   });
 
@@ -100,17 +100,17 @@ describe("ui-label", () => {
 
   it("reflects required attribute", () => {
     el.setAttribute("required", "");
-    expect((el as unknown as { required: boolean }).required).toBe(true);
+    expect(el.required).toBe(true);
   });
 
   it("sets required via property", () => {
-    (el as unknown as { required: boolean }).required = true;
+    el.required = true;
     expect(el.hasAttribute("required")).toBe(true);
   });
 
   it("removes required via property", () => {
     el.setAttribute("required", "");
-    (el as unknown as { required: boolean }).required = false;
+    el.required = false;
     expect(el.hasAttribute("required")).toBe(false);
   });
 

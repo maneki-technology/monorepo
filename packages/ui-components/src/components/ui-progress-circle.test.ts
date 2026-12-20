@@ -1,10 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import "./ui-progress-circle.js";
-import type { ProgressCircleSize, ProgressCircleLabelPosition } from "./ui-progress-circle.js";
 import { STATUS_FILL, STATUS_TRACK } from "./ui-progress-bar.styles.js";
 
 describe("ui-progress-circle", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-progress-circle"];
 
   beforeEach(() => {
     el = document.createElement("ui-progress-circle");
@@ -140,51 +139,51 @@ describe("ui-progress-circle", () => {
 
   it("size getter returns current attribute", () => {
     el.setAttribute("size", "s");
-    expect((el as unknown as { size: ProgressCircleSize }).size).toBe("s");
+    expect(el.size).toBe("s");
   });
 
   it("size setter updates attribute", () => {
-    (el as unknown as { size: ProgressCircleSize }).size = "s";
+    el.size = "s";
     expect(el.getAttribute("size")).toBe("s");
   });
 
   it("labelPosition getter returns current attribute", () => {
     el.setAttribute("label-position", "right");
-    expect((el as unknown as { labelPosition: ProgressCircleLabelPosition }).labelPosition).toBe("right");
+    expect(el.labelPosition).toBe("right");
   });
 
   it("labelPosition setter updates attribute", () => {
-    (el as unknown as { labelPosition: ProgressCircleLabelPosition }).labelPosition = "none";
+    el.labelPosition = "none";
     expect(el.getAttribute("label-position")).toBe("none");
   });
 
   it("status getter returns current attribute", () => {
     el.setAttribute("status", "error");
-    expect((el as unknown as { status: string }).status).toBe("error");
+    expect(el.status).toBe("error");
   });
 
   it("status setter updates attribute", () => {
-    (el as unknown as { status: string }).status = "success";
+    el.status = "success";
     expect(el.getAttribute("status")).toBe("success");
   });
 
   it("value getter returns numeric value", () => {
     el.setAttribute("value", "60");
-    expect((el as unknown as { value: number }).value).toBe(60);
+    expect(el.value).toBe(60);
   });
 
   it("value setter updates attribute", () => {
-    (el as unknown as { value: number }).value = 88;
+    el.value = 88;
     expect(el.getAttribute("value")).toBe("88");
   });
 
   it("labelText getter returns current attribute", () => {
     el.setAttribute("label-text", "Memory");
-    expect((el as unknown as { labelText: string }).labelText).toBe("Memory");
+    expect(el.labelText).toBe("Memory");
   });
 
   it("labelText setter updates attribute", () => {
-    (el as unknown as { labelText: string }).labelText = "Disk";
+    el.labelText = "Disk";
     expect(el.getAttribute("label-text")).toBe("Disk");
   });
 
@@ -192,27 +191,27 @@ describe("ui-progress-circle", () => {
 
   it("clamps value below 0 to 0 via getter", () => {
     el.setAttribute("value", "-20");
-    expect((el as unknown as { value: number }).value).toBe(0);
+    expect(el.value).toBe(0);
   });
 
   it("clamps value above 100 to 100 via getter", () => {
     el.setAttribute("value", "999");
-    expect((el as unknown as { value: number }).value).toBe(100);
+    expect(el.value).toBe(100);
   });
 
   it("clamps value below 0 to 0 via setter", () => {
-    (el as unknown as { value: number }).value = -5;
+    el.value = -5;
     expect(el.getAttribute("value")).toBe("0");
   });
 
   it("clamps value above 100 to 100 via setter", () => {
-    (el as unknown as { value: number }).value = 200;
+    el.value = 200;
     expect(el.getAttribute("value")).toBe("100");
   });
 
   it("treats non-numeric value as 0", () => {
     el.setAttribute("value", "xyz");
-    expect((el as unknown as { value: number }).value).toBe(0);
+    expect(el.value).toBe(0);
   });
 
   // ── SVG dimensions ────────────────────────────────────────────────────────

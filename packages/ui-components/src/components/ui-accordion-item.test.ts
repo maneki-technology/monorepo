@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import "./ui-accordion-item.js";
 
 describe("ui-accordion-item", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-accordion-item"];
 
   beforeEach(() => {
     document.body.innerHTML = "";
@@ -19,51 +19,51 @@ describe("ui-accordion-item", () => {
   // ── Default attributes ───────────────────────────────────────────────────
 
   it("defaults size to 'm'", () => {
-    expect((el as unknown as { size: string }).size).toBe("m");
+    expect(el.size).toBe("m");
   });
 
   it("defaults emphasis to 'subtle'", () => {
-    expect((el as unknown as { emphasis: string }).emphasis).toBe("subtle");
+    expect(el.emphasis).toBe("subtle");
   });
 
   it("defaults expanded to false", () => {
-    expect((el as unknown as { expanded: boolean }).expanded).toBe(false);
+    expect(el.expanded).toBe(false);
   });
 
   it("defaults status to 'none'", () => {
-    expect((el as unknown as { status: string }).status).toBe("none");
+    expect(el.status).toBe("none");
   });
 
   it("defaults disabled to false", () => {
-    expect((el as unknown as { disabled: boolean }).disabled).toBe(false);
+    expect(el.disabled).toBe(false);
   });
 
   // ── Size attribute ──────────────────────────────────────────────────────
 
   it("reflects size='s' to attribute", () => {
-    (el as unknown as { size: string }).size = "s";
+    el.size = "s";
     expect(el.getAttribute("size")).toBe("s");
   });
 
   it("reflects size='m' to attribute", () => {
-    (el as unknown as { size: string }).size = "m";
+    el.size = "m";
     expect(el.getAttribute("size")).toBe("m");
   });
 
   it("reflects size='l' to attribute", () => {
-    (el as unknown as { size: string }).size = "l";
+    el.size = "l";
     expect(el.getAttribute("size")).toBe("l");
   });
 
   // ── Emphasis attribute ──────────────────────────────────────────────────
 
   it("reflects emphasis='bold' to attribute", () => {
-    (el as unknown as { emphasis: string }).emphasis = "bold";
+    el.emphasis = "bold";
     expect(el.getAttribute("emphasis")).toBe("bold");
   });
 
   it("reflects emphasis='subtle' to attribute", () => {
-    (el as unknown as { emphasis: string }).emphasis = "subtle";
+    el.emphasis = "subtle";
     expect(el.getAttribute("emphasis")).toBe("subtle");
   });
 
@@ -72,23 +72,23 @@ describe("ui-accordion-item", () => {
   it("toggles expanded when header is clicked", () => {
     const shadow = el.shadowRoot!;
     const header = shadow.querySelector(".header") as HTMLElement;
-    expect((el as unknown as { expanded: boolean }).expanded).toBe(false);
+    expect(el.expanded).toBe(false);
     header.click();
-    expect((el as unknown as { expanded: boolean }).expanded).toBe(true);
+    expect(el.expanded).toBe(true);
     header.click();
-    expect((el as unknown as { expanded: boolean }).expanded).toBe(false);
+    expect(el.expanded).toBe(false);
   });
 
   // ── Expanded property ───────────────────────────────────────────────────
 
   it("sets expanded attribute when property is true", () => {
-    (el as unknown as { expanded: boolean }).expanded = true;
+    el.expanded = true;
     expect(el.hasAttribute("expanded")).toBe(true);
   });
 
   it("removes expanded attribute when property is false", () => {
-    (el as unknown as { expanded: boolean }).expanded = true;
-    (el as unknown as { expanded: boolean }).expanded = false;
+    el.expanded = true;
+    el.expanded = false;
     expect(el.hasAttribute("expanded")).toBe(false);
   });
 
@@ -97,31 +97,31 @@ describe("ui-accordion-item", () => {
   it("does not toggle expanded when disabled and header is clicked", () => {
     const shadow = el.shadowRoot!;
     const header = shadow.querySelector(".header") as HTMLElement;
-    (el as unknown as { disabled: boolean }).disabled = true;
-    expect((el as unknown as { expanded: boolean }).expanded).toBe(false);
+    el.disabled = true;
+    expect(el.expanded).toBe(false);
     header.click();
-    expect((el as unknown as { expanded: boolean }).expanded).toBe(false);
+    expect(el.expanded).toBe(false);
   });
 
   // ── Status attribute ────────────────────────────────────────────────────
 
   it("reflects status='error' to attribute", () => {
-    (el as unknown as { status: string }).status = "error";
+    el.status = "error";
     expect(el.getAttribute("status")).toBe("error");
   });
 
   it("reflects status='warning' to attribute", () => {
-    (el as unknown as { status: string }).status = "warning";
+    el.status = "warning";
     expect(el.getAttribute("status")).toBe("warning");
   });
 
   it("reflects status='success' to attribute", () => {
-    (el as unknown as { status: string }).status = "success";
+    el.status = "success";
     expect(el.getAttribute("status")).toBe("success");
   });
 
   it("reflects status='none' to attribute", () => {
-    (el as unknown as { status: string }).status = "none";
+    el.status = "none";
     expect(el.getAttribute("status")).toBe("none");
   });
 
@@ -163,16 +163,16 @@ describe("ui-accordion-item", () => {
   // ── Leading icon attribute ──────────────────────────────────────────────
 
   it("exposes leadingIcon property as false by default", () => {
-    expect((el as unknown as { leadingIcon: boolean }).leadingIcon).toBe(false);
+    expect(el.leadingIcon).toBe(false);
   });
 
   it("sets leadingIcon property to true when attribute is present", () => {
     el.setAttribute("leading-icon", "");
-    expect((el as unknown as { leadingIcon: boolean }).leadingIcon).toBe(true);
+    expect(el.leadingIcon).toBe(true);
   });
 
   it("reflects leadingIcon property to attribute", () => {
-    (el as unknown as { leadingIcon: boolean }).leadingIcon = true;
+    el.leadingIcon = true;
     expect(el.hasAttribute("leading-icon")).toBe(true);
   });
 
@@ -192,7 +192,7 @@ describe("ui-accordion-item", () => {
   it("does not dispatch toggle event when disabled", () => {
     const shadow = el.shadowRoot!;
     const header = shadow.querySelector(".header") as HTMLElement;
-    (el as unknown as { disabled: boolean }).disabled = true;
+    el.disabled = true;
     let eventFired = false;
     el.addEventListener("toggle", () => {
       eventFired = true;
@@ -206,9 +206,9 @@ describe("ui-accordion-item", () => {
   it("toggles expanded when Enter key is pressed on header", () => {
     const shadow = el.shadowRoot!;
     const header = shadow.querySelector(".header") as HTMLElement;
-    expect((el as unknown as { expanded: boolean }).expanded).toBe(false);
+    expect(el.expanded).toBe(false);
     header.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-    expect((el as unknown as { expanded: boolean }).expanded).toBe(true);
+    expect(el.expanded).toBe(true);
   });
 
   // ── Keyboard: Space ─────────────────────────────────────────────────────
@@ -216,9 +216,9 @@ describe("ui-accordion-item", () => {
   it("toggles expanded when Space key is pressed on header", () => {
     const shadow = el.shadowRoot!;
     const header = shadow.querySelector(".header") as HTMLElement;
-    expect((el as unknown as { expanded: boolean }).expanded).toBe(false);
+    expect(el.expanded).toBe(false);
     header.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
-    expect((el as unknown as { expanded: boolean }).expanded).toBe(true);
+    expect(el.expanded).toBe(true);
   });
 
   // ── ARIA: aria-expanded ─────────────────────────────────────────────────
@@ -232,7 +232,7 @@ describe("ui-accordion-item", () => {
   it("syncs aria-expanded to 'true' when expanded", () => {
     const shadow = el.shadowRoot!;
     const header = shadow.querySelector(".header");
-    (el as unknown as { expanded: boolean }).expanded = true;
+    el.expanded = true;
     expect(header?.getAttribute("aria-expanded")).toBe("true");
   });
 

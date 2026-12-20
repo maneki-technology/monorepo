@@ -4,7 +4,7 @@ import "../components/ui-radio-item.js";
 import { UiRadioGroup } from "../components/ui-radio-group.js";
 
 describe("UiRadioGroup", () => {
-  let group: HTMLElement;
+  let group: HTMLElementTagNameMap["ui-radio-group"];
 
   beforeEach(() => {
     group = document.createElement("ui-radio-group");

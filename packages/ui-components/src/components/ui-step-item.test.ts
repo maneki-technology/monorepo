@@ -5,7 +5,7 @@ import type { StepSize, StepStatus, StepOrientation } from "./ui-step-item.style
 import { STEP_ITEM_STYLES } from "./ui-step-item.styles.js";
 
 describe("ui-step-item", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-step-item"];
 
   beforeEach(() => {
     document.body.innerHTML = "";

@@ -4,7 +4,7 @@ import type { TooltipSize, TooltipPlacement } from "./ui-tooltip.js";
 import { UiTooltip } from "./ui-tooltip.js";
 
 describe("ui-tooltip", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-tooltip"];
 
   beforeEach(() => {
     document.body.innerHTML = "";

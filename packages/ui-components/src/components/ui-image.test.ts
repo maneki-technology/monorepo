@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import "./ui-image.js";
 
 describe("ui-image", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-image"];
 
   beforeEach(() => {
     document.body.innerHTML = "";
@@ -19,19 +19,19 @@ describe("ui-image", () => {
   // ── Default attributes ───────────────────────────────────────────────────
 
   it("defaults src to empty string", () => {
-    expect((el as unknown as { src: string }).src).toBe("");
+    expect(el.src).toBe("");
   });
 
   it("defaults alt to empty string", () => {
-    expect((el as unknown as { alt: string }).alt).toBe("");
+    expect(el.alt).toBe("");
   });
 
   it("defaults ratio to empty string", () => {
-    expect((el as unknown as { ratio: string }).ratio).toBe("");
+    expect(el.ratio).toBe("");
   });
 
   it("defaults fit to 'cover'", () => {
-    expect((el as unknown as { fit: string }).fit).toBe("cover");
+    expect(el.fit).toBe("cover");
   });
 
   // ── Shadow DOM structure ─────────────────────────────────────────────────
@@ -70,13 +70,13 @@ describe("ui-image", () => {
   });
 
   it("reflects src property to attribute", () => {
-    (el as unknown as { src: string }).src = "https://example.com/photo.jpg";
+    el.src = "https://example.com/photo.jpg";
     expect(el.getAttribute("src")).toBe("https://example.com/photo.jpg");
   });
 
   it("removes src attribute when set to empty", () => {
     el.setAttribute("src", "https://example.com/photo.jpg");
-    (el as unknown as { src: string }).src = "";
+    el.src = "";
     expect(el.hasAttribute("src")).toBe(false);
   });
 
@@ -89,7 +89,7 @@ describe("ui-image", () => {
   });
 
   it("reflects alt property to attribute", () => {
-    (el as unknown as { alt: string }).alt = "Photo";
+    el.alt = "Photo";
     expect(el.getAttribute("alt")).toBe("Photo");
   });
 
@@ -146,20 +146,20 @@ describe("ui-image", () => {
   });
 
   it("reflects ratio property to attribute", () => {
-    (el as unknown as { ratio: string }).ratio = "3:2";
+    el.ratio = "3:2";
     expect(el.getAttribute("ratio")).toBe("3:2");
   });
 
   it("removes ratio attribute when set to empty", () => {
     el.setAttribute("ratio", "16:9");
-    (el as unknown as { ratio: string }).ratio = "";
+    el.ratio = "";
     expect(el.hasAttribute("ratio")).toBe(false);
   });
 
   // ── fit attribute ────────────────────────────────────────────────────────
 
   it("reflects fit property to attribute", () => {
-    (el as unknown as { fit: string }).fit = "contain";
+    el.fit = "contain";
     expect(el.getAttribute("fit")).toBe("contain");
   });
 

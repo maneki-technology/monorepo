@@ -6,7 +6,7 @@ import { UiSidePanelMenuItem } from "./ui-side-panel-menu-item.js";
 import { UiSidePanel } from "./ui-side-panel.js";
 
 describe("ui-side-panel-menu", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-side-panel-menu"];
 
   beforeEach(() => {
     document.body.innerHTML = "";

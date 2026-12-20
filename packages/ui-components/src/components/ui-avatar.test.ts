@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import "./ui-avatar.js";
 
 describe("ui-avatar", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-avatar"];
 
   beforeEach(() => {
     document.body.innerHTML = "";
@@ -19,193 +19,193 @@ describe("ui-avatar", () => {
   // ── Default attributes ───────────────────────────────────────────────────
 
   it("defaults size to 'm'", () => {
-    expect((el as unknown as { size: string }).size).toBe("m");
+    expect(el.size).toBe("m");
   });
 
   it("defaults type to 'text'", () => {
-    expect((el as unknown as { type: string }).type).toBe("text");
+    expect(el.type).toBe("text");
   });
 
   it("defaults emphasis to 'bold'", () => {
-    expect((el as unknown as { emphasis: string }).emphasis).toBe("bold");
+    expect(el.emphasis).toBe("bold");
   });
 
   it("defaults shape to 'circle'", () => {
-    expect((el as unknown as { shape: string }).shape).toBe("circle");
+    expect(el.shape).toBe("circle");
   });
 
   it("defaults status to 'none'", () => {
-    expect((el as unknown as { status: string }).status).toBe("none");
+    expect(el.status).toBe("none");
   });
 
   it("defaults color to 'none'", () => {
-    expect((el as unknown as { color: string }).color).toBe("none");
+    expect(el.color).toBe("none");
   });
 
   // ── Size attribute ──────────────────────────────────────────────────────
 
   it("reflects size='xs' to attribute", () => {
-    (el as unknown as { size: string }).size = "xs";
+    el.size = "xs";
     expect(el.getAttribute("size")).toBe("xs");
   });
 
   it("reflects size='s' to attribute", () => {
-    (el as unknown as { size: string }).size = "s";
+    el.size = "s";
     expect(el.getAttribute("size")).toBe("s");
   });
 
   it("reflects size='m' to attribute", () => {
-    (el as unknown as { size: string }).size = "m";
+    el.size = "m";
     expect(el.getAttribute("size")).toBe("m");
   });
 
   it("reflects size='l' to attribute", () => {
-    (el as unknown as { size: string }).size = "l";
+    el.size = "l";
     expect(el.getAttribute("size")).toBe("l");
   });
 
   it("reflects size='xl' to attribute", () => {
-    (el as unknown as { size: string }).size = "xl";
+    el.size = "xl";
     expect(el.getAttribute("size")).toBe("xl");
   });
 
   // ── Type attribute ──────────────────────────────────────────────────────
 
   it("reflects type='text' to attribute", () => {
-    (el as unknown as { type: string }).type = "text";
+    el.type = "text";
     expect(el.getAttribute("type")).toBe("text");
   });
 
   it("reflects type='icon' to attribute", () => {
-    (el as unknown as { type: string }).type = "icon";
+    el.type = "icon";
     expect(el.getAttribute("type")).toBe("icon");
   });
 
   it("reflects type='image' to attribute", () => {
-    (el as unknown as { type: string }).type = "image";
+    el.type = "image";
     expect(el.getAttribute("type")).toBe("image");
   });
 
   // ── Emphasis attribute ──────────────────────────────────────────────────
 
   it("reflects emphasis='bold' to attribute", () => {
-    (el as unknown as { emphasis: string }).emphasis = "bold";
+    el.emphasis = "bold";
     expect(el.getAttribute("emphasis")).toBe("bold");
   });
 
   it("reflects emphasis='subtle' to attribute", () => {
-    (el as unknown as { emphasis: string }).emphasis = "subtle";
+    el.emphasis = "subtle";
     expect(el.getAttribute("emphasis")).toBe("subtle");
   });
 
   // ── Shape attribute ─────────────────────────────────────────────────────
 
   it("reflects shape='circle' to attribute", () => {
-    (el as unknown as { shape: string }).shape = "circle";
+    el.shape = "circle";
     expect(el.getAttribute("shape")).toBe("circle");
   });
 
   it("reflects shape='square' to attribute", () => {
-    (el as unknown as { shape: string }).shape = "square";
+    el.shape = "square";
     expect(el.getAttribute("shape")).toBe("square");
   });
 
   // ── Status attribute ────────────────────────────────────────────────────
 
   it("reflects status='none' to attribute", () => {
-    (el as unknown as { status: string }).status = "none";
+    el.status = "none";
     expect(el.getAttribute("status")).toBe("none");
   });
 
   it("reflects status='error' to attribute", () => {
-    (el as unknown as { status: string }).status = "error";
+    el.status = "error";
     expect(el.getAttribute("status")).toBe("error");
   });
 
   it("reflects status='warning' to attribute", () => {
-    (el as unknown as { status: string }).status = "warning";
+    el.status = "warning";
     expect(el.getAttribute("status")).toBe("warning");
   });
 
   it("reflects status='success' to attribute", () => {
-    (el as unknown as { status: string }).status = "success";
+    el.status = "success";
     expect(el.getAttribute("status")).toBe("success");
   });
 
   it("reflects status='information' to attribute", () => {
-    (el as unknown as { status: string }).status = "information";
+    el.status = "information";
     expect(el.getAttribute("status")).toBe("information");
   });
 
   // ── Color attribute ─────────────────────────────────────────────────────
 
   it("reflects color='none' to attribute", () => {
-    (el as unknown as { color: string }).color = "none";
+    el.color = "none";
     expect(el.getAttribute("color")).toBe("none");
   });
 
   it("reflects color='gray' to attribute", () => {
-    (el as unknown as { color: string }).color = "gray";
+    el.color = "gray";
     expect(el.getAttribute("color")).toBe("gray");
   });
 
   it("reflects color='red' to attribute", () => {
-    (el as unknown as { color: string }).color = "red";
+    el.color = "red";
     expect(el.getAttribute("color")).toBe("red");
   });
 
   it("reflects color='orange' to attribute", () => {
-    (el as unknown as { color: string }).color = "orange";
+    el.color = "orange";
     expect(el.getAttribute("color")).toBe("orange");
   });
 
   it("reflects color='yellow' to attribute", () => {
-    (el as unknown as { color: string }).color = "yellow";
+    el.color = "yellow";
     expect(el.getAttribute("color")).toBe("yellow");
   });
 
   it("reflects color='green' to attribute", () => {
-    (el as unknown as { color: string }).color = "green";
+    el.color = "green";
     expect(el.getAttribute("color")).toBe("green");
   });
 
   it("reflects color='blue' to attribute", () => {
-    (el as unknown as { color: string }).color = "blue";
+    el.color = "blue";
     expect(el.getAttribute("color")).toBe("blue");
   });
 
   it("reflects color='lime' to attribute", () => {
-    (el as unknown as { color: string }).color = "lime";
+    el.color = "lime";
     expect(el.getAttribute("color")).toBe("lime");
   });
 
   it("reflects color='teal' to attribute", () => {
-    (el as unknown as { color: string }).color = "teal";
+    el.color = "teal";
     expect(el.getAttribute("color")).toBe("teal");
   });
 
   it("reflects color='turquoise' to attribute", () => {
-    (el as unknown as { color: string }).color = "turquoise";
+    el.color = "turquoise";
     expect(el.getAttribute("color")).toBe("turquoise");
   });
 
   it("reflects color='aqua' to attribute", () => {
-    (el as unknown as { color: string }).color = "aqua";
+    el.color = "aqua";
     expect(el.getAttribute("color")).toBe("aqua");
   });
 
   it("reflects color='ultramarine' to attribute", () => {
-    (el as unknown as { color: string }).color = "ultramarine";
+    el.color = "ultramarine";
     expect(el.getAttribute("color")).toBe("ultramarine");
   });
 
   it("reflects color='purple' to attribute", () => {
-    (el as unknown as { color: string }).color = "purple";
+    el.color = "purple";
     expect(el.getAttribute("color")).toBe("purple");
   });
 
   it("reflects color='pink' to attribute", () => {
-    (el as unknown as { color: string }).color = "pink";
+    el.color = "pink";
     expect(el.getAttribute("color")).toBe("pink");
   });
 

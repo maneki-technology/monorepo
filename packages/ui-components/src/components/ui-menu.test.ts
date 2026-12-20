@@ -6,7 +6,7 @@ import "./ui-dropdown-heading.js";
 import "./ui-dropdown-separator.js";
 
 describe("UiMenu", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-menu"];
 
   beforeEach(() => {
     el = document.createElement("ui-menu");

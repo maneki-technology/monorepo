@@ -6,7 +6,7 @@ import { STYLES } from "./ui-side-panel.styles.js";
 import { ICON_CHEVRON_LEFT, ICON_CHEVRON_RIGHT } from "@maneki/foundation";
 
 describe("ui-side-panel", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-side-panel"];
 
   beforeEach(() => {
     document.body.innerHTML = "";

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import "./ui-button.js";
 
 describe("ui-button", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-button"];
 
   beforeEach(() => {
     document.body.innerHTML = "";
@@ -44,9 +44,9 @@ describe("ui-button", () => {
   });
 
   it("exposes disabled property", () => {
-    (el as unknown as { disabled: boolean }).disabled = true;
+    el.disabled = true;
     expect(el.hasAttribute("disabled")).toBe(true);
-    (el as unknown as { disabled: boolean }).disabled = false;
+    el.disabled = false;
     expect(el.hasAttribute("disabled")).toBe(false);
   });
 
@@ -115,66 +115,66 @@ describe("ui-button", () => {
   // ── Action property ─────────────────────────────────────────────────────
 
   it("exposes action property with default 'primary'", () => {
-    expect((el as unknown as { action: string }).action).toBe("primary");
+    expect(el.action).toBe("primary");
   });
 
   it("reflects action property to attribute", () => {
-    (el as unknown as { action: string }).action = "destructive";
+    el.action = "destructive";
     expect(el.getAttribute("action")).toBe("destructive");
   });
 
   // ── Emphasis property ───────────────────────────────────────────────────
 
   it("exposes emphasis property with default 'bold'", () => {
-    expect((el as unknown as { emphasis: string }).emphasis).toBe("bold");
+    expect(el.emphasis).toBe("bold");
   });
 
   it("reflects emphasis property to attribute", () => {
-    (el as unknown as { emphasis: string }).emphasis = "subtle";
+    el.emphasis = "subtle";
     expect(el.getAttribute("emphasis")).toBe("subtle");
   });
 
   // ── Size property ───────────────────────────────────────────────────────
 
   it("exposes size property with default 'm'", () => {
-    expect((el as unknown as { size: string }).size).toBe("m");
+    expect(el.size).toBe("m");
   });
 
   it("reflects size property to attribute", () => {
-    (el as unknown as { size: string }).size = "l";
+    el.size = "l";
     expect(el.getAttribute("size")).toBe("l");
   });
 
   // ── Shape property ──────────────────────────────────────────────────────
 
   it("exposes shape property with default 'basic'", () => {
-    expect((el as unknown as { shape: string }).shape).toBe("basic");
+    expect(el.shape).toBe("basic");
   });
 
   it("reflects shape property to attribute", () => {
-    (el as unknown as { shape: string }).shape = "rounded";
+    el.shape = "rounded";
     expect(el.getAttribute("shape")).toBe("rounded");
   });
 
   // ── Icon property ───────────────────────────────────────────────────────
 
   it("exposes icon property with default 'text-only'", () => {
-    expect((el as unknown as { icon: string }).icon).toBe("text-only");
+    expect(el.icon).toBe("text-only");
   });
 
   it("reflects icon property to attribute", () => {
-    (el as unknown as { icon: string }).icon = "leading-icon";
+    el.icon = "leading-icon";
     expect(el.getAttribute("icon")).toBe("leading-icon");
   });
 
   // ── Status property ─────────────────────────────────────────────────────
 
   it("exposes status property with default 'none'", () => {
-    expect((el as unknown as { status: string }).status).toBe("none");
+    expect(el.status).toBe("none");
   });
 
   it("reflects status property to attribute", () => {
-    (el as unknown as { status: string }).status = "loading";
+    el.status = "loading";
     expect(el.getAttribute("status")).toBe("loading");
   });
 

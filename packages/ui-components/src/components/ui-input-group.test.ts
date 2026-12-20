@@ -3,7 +3,7 @@ import "./ui-input-group.js";
 import "./ui-input.js";
 
 describe("ui-input-group", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-input-group"];
 
   beforeEach(() => {
     document.body.innerHTML = "";
@@ -24,23 +24,23 @@ describe("ui-input-group", () => {
   // ── Default attributes ───────────────────────────────────────────────────
 
   it("defaults size to 'm'", () => {
-    expect((el as unknown as { size: string }).size).toBe("m");
+    expect(el.size).toBe("m");
   });
 
   // ── Size attribute ───────────────────────────────────────────────────────
 
   it("reflects size='s' to attribute", () => {
-    (el as unknown as { size: string }).size = "s";
+    el.size = "s";
     expect(el.getAttribute("size")).toBe("s");
   });
 
   it("reflects size='m' to attribute", () => {
-    (el as unknown as { size: string }).size = "m";
+    el.size = "m";
     expect(el.getAttribute("size")).toBe("m");
   });
 
   it("reflects size='l' to attribute", () => {
-    (el as unknown as { size: string }).size = "l";
+    el.size = "l";
     expect(el.getAttribute("size")).toBe("l");
   });
 

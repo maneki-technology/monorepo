@@ -3,7 +3,7 @@ import "./ui-breadcrumb-item.js";
 import "./ui-breadcrumb-group.js";
 
 describe("ui-breadcrumb-group", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-breadcrumb-group"];
 
   beforeEach(() => {
     document.body.innerHTML = "";
@@ -20,23 +20,23 @@ describe("ui-breadcrumb-group", () => {
   // ── Default attributes ───────────────────────────────────────────────────
 
   it("defaults size to 'm'", () => {
-    expect((el as unknown as { size: string }).size).toBe("m");
+    expect(el.size).toBe("m");
   });
 
   // ── Size attribute ──────────────────────────────────────────────────────
 
   it("reflects size='s' to attribute", () => {
-    (el as unknown as { size: string }).size = "s";
+    el.size = "s";
     expect(el.getAttribute("size")).toBe("s");
   });
 
   it("reflects size='m' to attribute", () => {
-    (el as unknown as { size: string }).size = "m";
+    el.size = "m";
     expect(el.getAttribute("size")).toBe("m");
   });
 
   it("reflects size='l' to attribute", () => {
-    (el as unknown as { size: string }).size = "l";
+    el.size = "l";
     expect(el.getAttribute("size")).toBe("l");
   });
 
@@ -68,7 +68,7 @@ describe("ui-breadcrumb-group", () => {
     el.appendChild(item1);
     el.appendChild(item2);
 
-    (el as unknown as { size: string }).size = "l";
+    el.size = "l";
 
     // Trigger slotchange manually since happy-dom may not fire it
     const slot = el.shadowRoot!.querySelector("slot")!;

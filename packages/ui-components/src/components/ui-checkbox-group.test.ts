@@ -4,7 +4,7 @@ import "../components/ui-checkbox-item.js";
 import { UiCheckboxGroup } from "../components/ui-checkbox-group.js";
 
 describe("UiCheckboxGroup", () => {
-  let group: HTMLElement;
+  let group: HTMLElementTagNameMap["ui-checkbox-group"];
 
   beforeEach(() => {
     group = document.createElement("ui-checkbox-group");

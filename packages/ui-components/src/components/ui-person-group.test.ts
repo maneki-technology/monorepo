@@ -1,10 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import "./ui-person-item.js";
 import "./ui-person-group.js";
-import type { PersonItemSize } from "./ui-person-item.js";
 
 describe("ui-person-group", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-person-group"];
 
   beforeEach(() => {
     el = document.createElement("ui-person-group");
@@ -60,11 +59,11 @@ describe("ui-person-group", () => {
   // ── Property accessors ────────────────────────────────────────────────────
 
   it("size getter returns default s", () => {
-    expect((el as unknown as { size: PersonItemSize }).size).toBe("s");
+    expect(el.size).toBe("s");
   });
 
   it("size setter updates attribute", () => {
-    (el as unknown as { size: PersonItemSize }).size = "l";
+    el.size = "l";
     expect(el.getAttribute("size")).toBe("l");
   });
 
