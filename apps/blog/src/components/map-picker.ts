@@ -4,7 +4,7 @@
  * Fires `location-picked` event with { location, latitude, longitude }.
  */
 
-import { LitElement, html, css, nothing } from "lit";
+import { LitElement, html, nothing, unsafeCSS } from "lit";
 import { customElement, state, property } from "lit/decorators.js";
 import type L from "leaflet";
 import "@maneki/ui-components/components/ui-search.js";
@@ -15,6 +15,7 @@ import "@maneki/ui-components/components/ui-modal.js";
 import "@maneki/ui-components/components/ui-input.js";
 import "@maneki/ui-components/components/ui-icon.js";
 import "@maneki/ui-components/components/ui-button.js";
+import mapPickerCss from "./map-picker.css?inline";
 
 interface LocationResult {
   location: string;
@@ -41,73 +42,7 @@ export class MapPicker extends LitElement {
   private _leaflet: typeof L | null = null;
   private _mapContainer: HTMLDivElement | null = null;
 
-  static styles = css`
-    :host {
-      display: block;
-    }
-
-    .trigger {
-      cursor: pointer;
-    }
-
-    .trigger ui-input {
-      pointer-events: none;
-    }
-
-    .search-bar {
-      padding: 8px 0;
-    }
-
-    .search-results {
-      max-height: 120px;
-      overflow-y: auto;
-    }
-
-    .search-result {
-      padding: 6px 8px;
-      font-size: 12px;
-      cursor: pointer;
-      border-radius: 4px;
-      color: var(--fd-text-secondary, #71717a);
-    }
-
-    .search-result:hover {
-      background: var(--fd-surface-secondary, #f4f4f5);
-      color: var(--fd-text-primary, #27272a);
-    }
-
-    .map-container {
-      height: 300px;
-      border-radius: 8px;
-      overflow: hidden;
-      border: 1px solid var(--fd-border-minimal, #e4e4e7);
-    }
-
-    .coords {
-      font-size: 12px;
-      color: var(--fd-text-secondary, #71717a);
-    }
-
-    .footer-left {
-      display: flex;
-      align-items: center;
-      flex: 1;
-    }
-
-    .footer-right {
-      display: flex;
-      gap: 8px;
-    }
-
-    .loading-map {
-      height: 300px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--fd-text-secondary, #71717a);
-      font-size: 13px;
-    }
-  `;
+  static styles = unsafeCSS(mapPickerCss);
 
   render() {
     return html`
