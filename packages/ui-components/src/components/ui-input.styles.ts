@@ -113,14 +113,14 @@ export const STYLES = /* css */ `
   /* ── Slots (leading / trailing) ────────────────────────────────────────── */
 
   .leading-slot {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 4px;
     /* Shrinks to the field so wrapping content (tags) wraps inside it instead of running past the edge */
     flex-shrink: 1;
     min-width: 0;
     max-width: 100%;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
     color: ${TEXT_SECONDARY};
   }
 
