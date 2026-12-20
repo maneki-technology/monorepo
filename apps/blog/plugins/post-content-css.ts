@@ -20,6 +20,7 @@ export function injectPostContentCss(html: string): string {
 export function postContentCssPlugin(): Plugin {
   return {
     name: "post-content-css",
-    transformIndexHtml: injectPostContentCss,
+    // "pre": in a build, Vite minifies inline <style> before later hooks run, which strips the placeholder comments
+    transformIndexHtml: { order: "pre", handler: injectPostContentCss },
   };
 }

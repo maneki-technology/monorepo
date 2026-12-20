@@ -129,6 +129,10 @@ async function prerender(): Promise<void> {
     const analyticsScripts = analyticsSnippet();
 
     let shell = readFileSync(resolve(root, "dist/index.html"), "utf-8");
+    // Accent and article CSS are injected by plugins/post-content-css.ts; without them every page loses its styling
+    if (!shell.includes("--blog-accent:") || !shell.includes(".post-content h2{")) {
+      throw new Error("dist/index.html is missing the injected accent or article CSS (plugins/post-content-css.ts)");
+    }
     shell = shell.replace("</head>", `${fontPreload}\n${fontFaceStyle}\n</head>`);
     // Same link main.ts adds when there are photos, here so the header has its final size before JS runs
     const { photos } = (await vite.ssrLoadModule("virtual:photos")) as { photos: unknown[] };
