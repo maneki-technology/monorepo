@@ -250,10 +250,7 @@
 
 .admin-preview-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
   z-index: 200;
   flex-direction: column;
   background: var(--fd-surface-primary, #fff);
@@ -353,13 +350,13 @@
 }
 
 #admin-gallery {
+  --ui-sp-width: 320px;
+  --ui-sp-bg: var(--fd-surface-primary);
   position: absolute;
   top: 0;
   right: 0;
   height: 100%;
   z-index: 10;
-  --ui-sp-width: 320px;
-  --ui-sp-bg: var(--fd-surface-primary);
 }
 
 .admin-gallery-header {
