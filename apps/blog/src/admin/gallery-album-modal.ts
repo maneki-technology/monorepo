@@ -1,4 +1,4 @@
-import { LitElement, html, css, nothing } from "lit";
+import { LitElement, html, nothing, unsafeCSS } from "lit";
 import { customElement, state, property } from "lit/decorators.js";
 import "../components/map-picker.js";
 import { api } from "../lib/api.js";
@@ -12,6 +12,7 @@ import "@maneki/ui-components/components/ui-select.js";
 import "@maneki/ui-components/components/ui-dropdown-item.js";
 import "@maneki/ui-components/components/ui-modal.js";
 import "@maneki/ui-components/components/ui-alert.js";
+import cssText from "./gallery-album-modal.css?inline";
 
 @customElement("gallery-album-modal")
 export class GalleryAlbumModal extends LitElement {
@@ -22,17 +23,7 @@ export class GalleryAlbumModal extends LitElement {
   @state() private _savingAction: "none" | "saving" | "deleting" = "none";
   @state() private _saveError = "";
 
-  static styles = css`
-    .modal-form {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .modal-actions-right {
-      display: flex;
-      gap: 8px;
-    }
-  `;
+  static styles = unsafeCSS(cssText);
 
   willUpdate(changed: Map<string, unknown>) {
     if (changed.has("album") && this.album) {

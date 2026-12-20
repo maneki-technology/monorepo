@@ -1,4 +1,4 @@
-import { LitElement, html, css, nothing } from "lit";
+import { LitElement, html, nothing, unsafeCSS } from "lit";
 import { customElement, state, property } from "lit/decorators.js";
 import "../components/map-picker.js";
 import { api } from "../lib/api.js";
@@ -19,6 +19,7 @@ import "@maneki/ui-components/components/ui-checkbox-item.js";
 import "@maneki/ui-components/components/ui-tag.js";
 import "@maneki/ui-components/components/ui-alert.js";
 import "@maneki/ui-components/components/ui-image.js";
+import cssText from "./gallery-photo-modal.css?inline";
 
 function exifRows(exif: Record<string, unknown>): [string, string][] {
   const rows: [string, string][] = [
@@ -54,150 +55,7 @@ export class GalleryPhotoModal extends LitElement {
   @state() private _creatingTag = false;
   @state() private _newTagName = "";
 
-  static styles = css`
-    .photo-detail {
-      display: flex;
-      gap: 24px;
-    }
-    .photo-detail-preview {
-      flex: 1;
-      min-width: 0;
-    }
-    .photo-detail-preview ui-image {
-      width: 100%;
-      border-radius: 8px;
-      display: block;
-    }
-    .photo-detail-info {
-      width: 280px;
-      flex-shrink: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      overflow-y: auto;
-    }
-    .photo-detail-info.edit-fields {
-      width: 340px;
-    }
-    .modal-form {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .field-row {
-      display: flex;
-      gap: 12px;
-    }
-    .field-row > * {
-      flex: 1;
-      min-width: 0;
-    }
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .modal-actions-right {
-      display: flex;
-      gap: 8px;
-    }
-    .tag-section {
-      margin-top: 12px;
-    }
-    .tag-section ui-label {
-      display: block;
-      margin-bottom: 6px;
-    }
-    .tag-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      align-items: center;
-    }
-    .new-tag-inline {
-      display: inline-flex;
-    }
-    .new-tag-inline ui-input {
-      width: 120px;
-    }
-    .detail-label {
-      font-size: 11px;
-      font-weight: 500;
-      color: var(--fd-text-secondary, #71717a);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      margin-bottom: 2px;
-    }
-    .detail-value {
-      font-size: 14px;
-    }
-    .detail-row {
-      display: flex;
-      gap: 16px;
-    }
-    .detail-row .detail-section {
-      flex: 1;
-    }
-    .detail-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-    }
-    .detail-exif {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      font-size: 13px;
-    }
-    .exif-row {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 3px 0;
-      border-bottom: 1px solid var(--fd-border-minimal, #e4e4e7);
-    }
-    .exif-key {
-      color: var(--fd-text-secondary, #71717a);
-    }
-    .exif-val {
-      font-weight: 500;
-      text-align: right;
-    }
-
-    @media (max-width: 640px) {
-      .photo-detail {
-        flex-direction: column;
-        gap: 16px;
-      }
-      .photo-detail-preview {
-        flex: none;
-      }
-      .photo-detail-info,
-      .photo-detail-info.edit-fields {
-        width: auto;
-        overflow-y: visible;
-      }
-    }
-
-    /* Whole photo stays on screen: cap its height, keep its aspect ratio */
-    @media (max-width: 640px), (max-height: 640px) {
-      .photo-detail-preview ui-image {
-        width: min(100%, calc(max(120px, min(50dvh, 100dvh - 240px)) * var(--photo-ar, 1.5)));
-        margin-inline: auto;
-      }
-    }
-
-    /* Tablet and desktop: photo and details side by side, no taller than the screen */
-    @media (min-width: 641px) and (min-height: 641px) {
-      .photo-detail {
-        max-height: calc(100dvh - 240px);
-      }
-      .photo-detail-preview ui-image {
-        width: min(100%, calc((100dvh - 240px) * var(--photo-ar, 1.5)));
-        margin-inline: auto;
-      }
-    }
-  `;
+  static styles = unsafeCSS(cssText);
 
   willUpdate(changed: Map<string, unknown>) {
     if (changed.has("photo") && this.photo) {
