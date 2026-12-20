@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { injectPostContentCss } from "./post-content-css.js";
+import { injectPostContentCss, postContentCssPlugin } from "./post-content-css.js";
 import { BLOG_ACCENT_CSS, POST_CONTENT_CSS, POST_CONTENT_SHADOW_CSS } from "../src/lib/post-content-css.js";
 
 describe("post-content CSS", () => {
@@ -13,6 +13,10 @@ describe("post-content CSS", () => {
     expect(out).toContain(POST_CONTENT_CSS);
     // Accent colours come before the article rules that use them.
     expect(out.indexOf(BLOG_ACCENT_CSS)).toBeLessThan(out.indexOf(POST_CONTENT_CSS));
+  });
+
+  it("runs before Vite minifies the inline styles", () => {
+    expect(postContentCssPlugin().transformIndexHtml).toMatchObject({ order: "pre" });
   });
 
   it("leaves pages without placeholders alone", () => {
