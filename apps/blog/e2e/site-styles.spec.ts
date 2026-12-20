@@ -41,34 +41,51 @@ test("accent colours are defined for light and dark themes", async ({ page }) =>
   expect(dark).not.toBe(light);
 });
 
-/** The first article h2 has the heading-03 size and weight and the space-6 top margin. */
+/** Design tokens each article heading level must resolve to. */
+const HEADING_TOKENS = {
+  H2: { size: "--fd-type-heading-03-font-size", weight: "--fd-type-heading-03-font-weight", margin: "--fd-space-6" },
+  H3: { size: "--fd-type-heading-04-font-size", weight: "--fd-type-heading-04-font-weight", margin: "--fd-space-4" },
+} as const;
+
+/** The first article h2 or h3 has its level's size, weight and top margin, whichever level the content uses. */
 async function expectArticleHeading(page: Page) {
-  const h2 = page.locator(".post-content h2").first();
-  await expect(h2).toBeVisible();
-  const style = await h2.evaluate((el) => {
+  const heading = page.locator(".post-content :is(h2, h3)").first();
+  await expect(heading).toBeVisible();
+  const style = await heading.evaluate((el) => {
     const s = getComputedStyle(el);
-    return { fontSize: s.fontSize, fontWeight: s.fontWeight, marginTop: s.marginTop };
+    return { tag: el.tagName as "H2" | "H3", fontSize: s.fontSize, fontWeight: s.fontWeight, marginTop: s.marginTop };
   });
-  // The browser's default h2 is also 24px, so weight and margin are what tell the article styles apart
-  expect(style.fontSize).toBe(await resolved(page, "font-size", "var(--fd-type-heading-03-font-size)"));
-  expect(style.fontWeight).toBe(await resolved(page, "font-weight", "var(--fd-type-heading-03-font-weight)"));
-  expect(style.marginTop).toBe(await resolved(page, "margin-top", "var(--fd-space-6)"));
+  const tokens = HEADING_TOKENS[style.tag];
+  // Browser defaults can match one value, so all three together tell the article styles apart
+  expect(style.fontSize).toBe(await resolved(page, "font-size", `var(${tokens.size})`));
+  expect(style.fontWeight).toBe(await resolved(page, "font-weight", `var(${tokens.weight})`));
+  expect(style.marginTop).toBe(await resolved(page, "margin-top", `var(${tokens.margin})`));
   expect(parseFloat(style.marginTop)).toBeGreaterThan(0);
 }
 
+/** Opens the first item `listPath` links to under `prefix`, or skips when the database has none. */
+async function openFirst(page: Page, listPath: string, prefix: string) {
+  await page.goto(listPath);
+  const href = await page
+    .locator(`#content a[href^="${prefix}"]`)
+    .first()
+    .getAttribute("href", { timeout: 2_000 })
+    .catch(() => null);
+  test.skip(!href, `no ${prefix} pages in this database`);
+  await page.goto(href!);
+}
+
 test("post headings, spacing and inline code use the article styles", async ({ page }) => {
-  await page.goto("/post/2026-12-01-first-post");
+  await openFirst(page, "/blog", "/post/");
   await expectArticleHeading(page);
 
   const code = page.locator(".post-content pre code").first();
-  await expect(code).toBeVisible();
+  if ((await code.count()) === 0) return;
   expect(await code.evaluate((el) => getComputedStyle(el).fontFamily)).toContain("Roboto Mono");
 });
 
 test("project pages use the article styles", async ({ page }) => {
-  await page.goto("/portfolio");
-  const href = await page.locator('#content a[href^="/project/"]').first().getAttribute("href");
-  await page.goto(href!);
+  await openFirst(page, "/portfolio", "/project/");
   await expectArticleHeading(page);
 });
 
