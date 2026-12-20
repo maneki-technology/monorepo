@@ -38,6 +38,7 @@ grid-layout {
   --grid-placeholder-bg: var(--fd-surface-secondary, #f4f4f5);
   --grid-placeholder-border: 2px dashed var(--fd-border-moderate, #a1a1aa);
   --grid-placeholder-radius: var(--fd-radius-sm, 4px);
+
   display: block;
   width: 100%;
 }

@@ -5,6 +5,7 @@
 .panel-host {
   --ui-sp-width: 100%;
   --ui-sp-bg: var(--fd-surface-primary);
+
   position: absolute;
   top: 0;
   right: 0;

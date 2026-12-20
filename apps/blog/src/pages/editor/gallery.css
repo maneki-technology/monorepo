@@ -5,6 +5,7 @@
 #admin-gallery {
   --ui-sp-width: 320px;
   --ui-sp-bg: var(--fd-surface-primary);
+
   position: absolute;
   top: 0;
   right: 0;
