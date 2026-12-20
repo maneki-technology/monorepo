@@ -413,3 +413,9 @@ export class UiClock extends HTMLElement {
 }
 
 defineCustomElement("ui-clock", UiClock);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-clock": UiClock;
+  }
+}

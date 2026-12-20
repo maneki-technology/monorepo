@@ -152,3 +152,9 @@ export class UiStepGroup extends HTMLElement {
 }
 
 defineCustomElement("ui-step-group", UiStepGroup);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-step-group": UiStepGroup;
+  }
+}

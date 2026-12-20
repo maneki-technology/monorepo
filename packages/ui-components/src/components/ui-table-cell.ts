@@ -123,3 +123,9 @@ export class UiTableCell extends HTMLElement {
 }
 
 defineCustomElement("ui-table-cell", UiTableCell);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-table-cell": UiTableCell;
+  }
+}

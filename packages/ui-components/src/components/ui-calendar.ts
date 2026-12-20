@@ -760,3 +760,9 @@ export class UiCalendar extends HTMLElement {
 }
 
 defineCustomElement("ui-calendar", UiCalendar);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-calendar": UiCalendar;
+  }
+}

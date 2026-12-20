@@ -566,3 +566,9 @@ export class UiCarousel extends HTMLElement {
 }
 
 defineCustomElement("ui-carousel", UiCarousel);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-carousel": UiCarousel;
+  }
+}

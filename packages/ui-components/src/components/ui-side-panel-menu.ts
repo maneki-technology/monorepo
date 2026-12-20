@@ -630,3 +630,9 @@ export class UiSidePanelMenu extends LitElement {
 }
 
 defineCustomElement("ui-side-panel-menu", UiSidePanelMenu);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-side-panel-menu": UiSidePanelMenu;
+  }
+}

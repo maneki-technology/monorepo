@@ -514,3 +514,9 @@ export class UiTooltip extends HTMLElement {
 }
 
 defineCustomElement("ui-tooltip", UiTooltip);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-tooltip": UiTooltip;
+  }
+}

@@ -113,3 +113,9 @@ export class UiPersonGroup extends HTMLElement {
 }
 
 defineCustomElement("ui-person-group", UiPersonGroup);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-person-group": UiPersonGroup;
+  }
+}

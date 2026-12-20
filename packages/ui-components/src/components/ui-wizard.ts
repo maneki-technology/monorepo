@@ -463,3 +463,9 @@ export class UiWizard extends HTMLElement {
 }
 
 defineCustomElement("ui-wizard", UiWizard);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-wizard": UiWizard;
+  }
+}

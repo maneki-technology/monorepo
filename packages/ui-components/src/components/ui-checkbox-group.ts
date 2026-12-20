@@ -145,3 +145,9 @@ export class UiCheckboxGroup extends HTMLElement {
 }
 
 defineCustomElement("ui-checkbox-group", UiCheckboxGroup);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-checkbox-group": UiCheckboxGroup;
+  }
+}

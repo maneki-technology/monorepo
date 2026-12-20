@@ -125,3 +125,9 @@ export class UiBreadcrumbGroup extends HTMLElement {
 }
 
 defineCustomElement("ui-breadcrumb-group", UiBreadcrumbGroup);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-breadcrumb-group": UiBreadcrumbGroup;
+  }
+}

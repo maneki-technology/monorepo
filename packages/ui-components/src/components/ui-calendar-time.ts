@@ -311,3 +311,9 @@ export class UiCalendarTime extends HTMLElement {
 }
 
 defineCustomElement("ui-calendar-time", UiCalendarTime);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-calendar-time": UiCalendarTime;
+  }
+}

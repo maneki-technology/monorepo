@@ -408,3 +408,9 @@ export class UiSearch extends HTMLElement {
 }
 
 defineCustomElement("ui-search", UiSearch);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-search": UiSearch;
+  }
+}

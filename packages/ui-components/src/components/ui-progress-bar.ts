@@ -169,3 +169,9 @@ export class UiProgressBar extends HTMLElement {
 }
 
 defineCustomElement("ui-progress-bar", UiProgressBar);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-progress-bar": UiProgressBar;
+  }
+}

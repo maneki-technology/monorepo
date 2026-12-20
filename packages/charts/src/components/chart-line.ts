@@ -568,3 +568,9 @@ customElements.define("chart-line", ChartLineElement);
 
 export { ChartLineElement };
 export type { LineChartOptions };
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "chart-line": ChartLineElement;
+  }
+}

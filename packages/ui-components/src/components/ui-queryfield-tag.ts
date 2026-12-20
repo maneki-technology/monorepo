@@ -198,3 +198,9 @@ export class UiQueryfieldTag extends HTMLElement {
 }
 
 defineCustomElement("ui-queryfield-tag", UiQueryfieldTag);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-queryfield-tag": UiQueryfieldTag;
+  }
+}

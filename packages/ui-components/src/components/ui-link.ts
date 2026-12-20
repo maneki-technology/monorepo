@@ -385,3 +385,9 @@ class UiLink extends HTMLElement {
 defineCustomElement("ui-link", UiLink);
 
 export { UiLink };
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-link": UiLink;
+  }
+}

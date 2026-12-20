@@ -407,3 +407,9 @@ class ChartMultitypeElement extends HTMLElement {
 
 customElements.define("chart-multitype", ChartMultitypeElement);
 export { ChartMultitypeElement };
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "chart-multitype": ChartMultitypeElement;
+  }
+}

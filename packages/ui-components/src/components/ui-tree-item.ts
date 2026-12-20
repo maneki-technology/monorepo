@@ -227,3 +227,9 @@ export class UiTreeItem extends HTMLElement {
 }
 
 defineCustomElement("ui-tree-item", UiTreeItem);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-tree-item": UiTreeItem;
+  }
+}

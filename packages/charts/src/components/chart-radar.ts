@@ -374,3 +374,9 @@ class ChartRadarElement extends HTMLElement {
 
 customElements.define("chart-radar", ChartRadarElement);
 export { ChartRadarElement };
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "chart-radar": ChartRadarElement;
+  }
+}

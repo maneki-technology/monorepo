@@ -111,3 +111,9 @@ export class FlexLayoutElement extends HTMLElement {
 }
 
 customElements.define("flex-layout", FlexLayoutElement);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "flex-layout": FlexLayoutElement;
+  }
+}

@@ -210,3 +210,9 @@ export class UiPersonItem extends HTMLElement {
 }
 
 defineCustomElement("ui-person-item", UiPersonItem);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-person-item": UiPersonItem;
+  }
+}

@@ -225,3 +225,9 @@ export class UiListItem extends HTMLElement {
 }
 
 defineCustomElement("ui-list-item", UiListItem);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-list-item": UiListItem;
+  }
+}

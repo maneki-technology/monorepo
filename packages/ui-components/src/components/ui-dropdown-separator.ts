@@ -46,3 +46,9 @@ export class UiDropdownSeparator extends HTMLElement {
 }
 
 defineCustomElement("ui-dropdown-separator", UiDropdownSeparator);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-dropdown-separator": UiDropdownSeparator;
+  }
+}

@@ -366,3 +366,9 @@ export class UiTextarea extends HTMLElement {
 }
 
 defineCustomElement("ui-textarea", UiTextarea);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-textarea": UiTextarea;
+  }
+}

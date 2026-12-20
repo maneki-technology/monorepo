@@ -384,3 +384,9 @@ export class UiSwitch extends HTMLElement {
 }
 
 defineCustomElement("ui-switch", UiSwitch);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-switch": UiSwitch;
+  }
+}

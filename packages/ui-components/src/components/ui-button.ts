@@ -715,3 +715,9 @@ export class UiButton extends HTMLElement {
 }
 
 defineCustomElement("ui-button", UiButton);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-button": UiButton;
+  }
+}

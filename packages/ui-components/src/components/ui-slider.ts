@@ -359,3 +359,9 @@ export class UiSlider extends HTMLElement {
 }
 
 defineCustomElement("ui-slider", UiSlider);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-slider": UiSlider;
+  }
+}

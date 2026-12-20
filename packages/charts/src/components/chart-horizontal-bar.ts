@@ -339,3 +339,9 @@ class ChartHorizontalBarElement extends HTMLElement {
 
 customElements.define("chart-horizontal-bar", ChartHorizontalBarElement);
 export { ChartHorizontalBarElement };
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "chart-horizontal-bar": ChartHorizontalBarElement;
+  }
+}

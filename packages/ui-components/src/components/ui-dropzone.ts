@@ -581,3 +581,9 @@ export class UiDropzone extends HTMLElement {
 }
 
 defineCustomElement("ui-dropzone", UiDropzone);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-dropzone": UiDropzone;
+  }
+}

@@ -308,3 +308,9 @@ class ChartStackedBarElement extends HTMLElement {
 
 customElements.define("chart-stacked-bar", ChartStackedBarElement);
 export { ChartStackedBarElement };
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "chart-stacked-bar": ChartStackedBarElement;
+  }
+}

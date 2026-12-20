@@ -499,3 +499,9 @@ export class UiAvatar extends HTMLElement {
 }
 
 defineCustomElement("ui-avatar", UiAvatar);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-avatar": UiAvatar;
+  }
+}

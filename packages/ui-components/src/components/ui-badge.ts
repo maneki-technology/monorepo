@@ -316,3 +316,9 @@ export class UiBadge extends HTMLElement {
 }
 
 defineCustomElement("ui-badge", UiBadge);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-badge": UiBadge;
+  }
+}

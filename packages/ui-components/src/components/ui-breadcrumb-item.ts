@@ -290,3 +290,9 @@ export class UiBreadcrumbItem extends HTMLElement {
 }
 
 defineCustomElement("ui-breadcrumb-item", UiBreadcrumbItem);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-breadcrumb-item": UiBreadcrumbItem;
+  }
+}

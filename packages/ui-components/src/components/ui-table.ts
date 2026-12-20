@@ -183,3 +183,9 @@ export class UiTable extends HTMLElement {
 }
 
 defineCustomElement("ui-table", UiTable);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-table": UiTable;
+  }
+}

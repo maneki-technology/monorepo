@@ -148,3 +148,9 @@ class UiLabel extends HTMLElement {
 defineCustomElement("ui-label", UiLabel);
 
 export { UiLabel };
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-label": UiLabel;
+  }
+}

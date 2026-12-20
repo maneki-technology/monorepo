@@ -580,3 +580,9 @@ export class UiAlert extends HTMLElement {
 }
 
 defineCustomElement("ui-alert", UiAlert);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-alert": UiAlert;
+  }
+}

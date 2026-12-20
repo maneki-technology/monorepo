@@ -235,3 +235,9 @@ export class UiPopover extends HTMLElement {
 }
 
 defineCustomElement("ui-popover", UiPopover);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-popover": UiPopover;
+  }
+}

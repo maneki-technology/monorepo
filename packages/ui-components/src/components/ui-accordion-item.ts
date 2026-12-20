@@ -577,3 +577,9 @@ export class UiAccordionItem extends HTMLElement {
 }
 
 defineCustomElement("ui-accordion-item", UiAccordionItem);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-accordion-item": UiAccordionItem;
+  }
+}

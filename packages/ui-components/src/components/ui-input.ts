@@ -494,3 +494,9 @@ export class UiInput extends HTMLElement {
 }
 
 defineCustomElement("ui-input", UiInput);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-input": UiInput;
+  }
+}

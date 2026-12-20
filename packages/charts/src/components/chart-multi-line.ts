@@ -404,3 +404,9 @@ class ChartMultiLineElement extends HTMLElement {
 
 customElements.define("chart-multi-line", ChartMultiLineElement);
 export { ChartMultiLineElement };
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "chart-multi-line": ChartMultiLineElement;
+  }
+}

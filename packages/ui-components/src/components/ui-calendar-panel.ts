@@ -126,3 +126,9 @@ export class UiCalendarPanel extends HTMLElement {
 }
 
 defineCustomElement("ui-calendar-panel", UiCalendarPanel);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-calendar-panel": UiCalendarPanel;
+  }
+}

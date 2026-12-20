@@ -417,3 +417,9 @@ customElements.define("chart-pie", ChartPieElement);
 
 export { ChartPieElement };
 export type { PieChartOptions, PieSlice };
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "chart-pie": ChartPieElement;
+  }
+}

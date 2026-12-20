@@ -424,3 +424,9 @@ export class UiRadioItem extends HTMLElement {
 }
 
 defineCustomElement("ui-radio-item", UiRadioItem);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-radio-item": UiRadioItem;
+  }
+}

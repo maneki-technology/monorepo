@@ -89,3 +89,9 @@ export class UiPullToRefresh extends HTMLElement {
 }
 
 defineCustomElement("ui-pull-to-refresh", UiPullToRefresh);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-pull-to-refresh": UiPullToRefresh;
+  }
+}

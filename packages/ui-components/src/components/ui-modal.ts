@@ -592,3 +592,9 @@ export class UiModal extends HTMLElement {
 }
 
 defineCustomElement("ui-modal", UiModal);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-modal": UiModal;
+  }
+}

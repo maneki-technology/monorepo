@@ -150,3 +150,9 @@ export class UiAccordionGroup extends HTMLElement {
 }
 
 defineCustomElement("ui-accordion-group", UiAccordionGroup);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-accordion-group": UiAccordionGroup;
+  }
+}

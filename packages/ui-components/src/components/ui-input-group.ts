@@ -288,3 +288,9 @@ export class UiInputGroup extends HTMLElement {
 }
 
 defineCustomElement("ui-input-group", UiInputGroup);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-input-group": UiInputGroup;
+  }
+}
