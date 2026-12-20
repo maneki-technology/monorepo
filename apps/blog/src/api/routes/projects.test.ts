@@ -179,3 +179,30 @@ describe("DELETE /api/projects", () => {
     expect(await addProject("b")).toBe("b");
   });
 });
+
+describe("batch publish and unpublish", () => {
+  it("snapshots what was published, so later edits show as unpublished", async () => {
+    await addProject("a", "Alpha");
+    await addProject("b", "Beta");
+
+    expect((await call("POST", "/batch/publish", { slugs: ["a", "b"] })).status).toBe(200);
+    const rows = await holder.db.execute("SELECT slug, status, published_snapshot FROM projects ORDER BY slug");
+    expect(rows.rows.map((r) => r.status)).toEqual(["published", "published"]);
+    expect(JSON.parse(rows.rows[0].published_snapshot as string)).toMatchObject({ title: "Alpha" });
+
+    expect((await call("POST", "/batch/unpublish", { slugs: ["a"] })).status).toBe(200);
+    const a = await holder.db.execute("SELECT status, published_snapshot FROM projects WHERE slug = 'a'");
+    expect(a.rows[0]).toMatchObject({ status: "draft", published_snapshot: null });
+  });
+});
+
+describe("PUT /api/projects/reorder", () => {
+  it("is not taken for a project slug by the shared routes", async () => {
+    await addProject("a");
+    await addProject("b");
+
+    expect((await call("PUT", "/reorder", { slugs: ["b", "a"] })).status).toBe(200);
+    const rows = await holder.db.execute("SELECT slug FROM projects ORDER BY sort_order");
+    expect(rows.rows.map((r) => r.slug)).toEqual(["b", "a"]);
+  });
+});
