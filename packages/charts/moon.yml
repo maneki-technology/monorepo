@@ -8,6 +8,7 @@ tasks:
     inputs:
       - "src/**/*"
       - "tsconfig.json"
+      - "/tsconfig.base.json"
       - "vite.config.ts"
     outputs:
       - "dist"
@@ -19,6 +20,7 @@ tasks:
     inputs:
       - "src/**/*"
       - "tsconfig.json"
+      - "/tsconfig.base.json"
       - "vite.config.ts"
 
   test-watch:
