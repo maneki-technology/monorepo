@@ -20,9 +20,19 @@ tasks:
       - "src/**/*"
       - "index.html"
       - "tsconfig.json"
+      - "/tsconfig.base.json"
       - "vite.config.ts"
     outputs:
       - "dist"
+    deps:
+      - "^:build"
+
+  typecheck:
+    command: "tsc --noEmit"
+    inputs:
+      - "src/**/*"
+      - "tsconfig.json"
+      - "/tsconfig.base.json"
     deps:
       - "^:build"
 

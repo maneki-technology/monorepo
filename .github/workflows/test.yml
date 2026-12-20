@@ -13,6 +13,7 @@ on:
       - "package.json"
       - "package-lock.json"
       - "eslint.config.js"
+      - "tsconfig.base.json"
       - ".htmlvalidate.json"
       - ".htmlvalidateignore"
   push:
@@ -27,6 +28,7 @@ on:
       - "package.json"
       - "package-lock.json"
       - "eslint.config.js"
+      - "tsconfig.base.json"
       - ".htmlvalidate.json"
       - ".htmlvalidateignore"
 
@@ -63,4 +65,4 @@ jobs:
       - name: Build packages and catalog
         run: moon run foundation:build ui-components:build grid-layout:build flex-layout:build charts:build catalog:build
       - name: Test and type-check
-        run: moon run :test blog:typecheck
+        run: moon run :test :typecheck

@@ -29,6 +29,7 @@ tasks:
       - "admin.html"
       - "package.json"
       - "tsconfig.json"
+      - "/tsconfig.base.json"
       - "vite.config.ts"
     outputs:
       - "dist"
@@ -51,6 +52,7 @@ tasks:
       - "scripts/**/*"
       - "vite.config.ts"
       - "tsconfig.json"
+      - "/tsconfig.base.json"
     deps:
       - "^:build"
 
