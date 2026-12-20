@@ -87,7 +87,8 @@ export const STYLES = /* css */ `
   /* ── Native input ──────────────────────────────────────────────────────── */
 
   .native-input {
-    flex: 1;
+    /* A basis above 0 lets the text box move to its own line when leading content fills the row */
+    flex: 1 1 var(--ui-input-text-min-width, 0%);
     min-width: 0;
     border: none;
     outline: none;
@@ -116,7 +117,10 @@ export const STYLES = /* css */ `
     align-items: center;
     flex-wrap: wrap;
     gap: 4px;
-    flex-shrink: 0;
+    /* Shrinks to the field so wrapping content (tags) wraps inside it instead of running past the edge */
+    flex-shrink: 1;
+    min-width: 0;
+    max-width: 100%;
     color: ${TEXT_SECONDARY};
   }
 
@@ -329,10 +333,16 @@ export const STYLES = /* css */ `
   }
 
   .input-container {
-    height: var(--_input-height);
+    /* Grows when leading content wraps onto more lines; one line stays at the size's height */
+    min-height: var(--_input-height);
     padding-left: var(--_input-padding-left);
     padding-right: ${SP_1};
     gap: ${SP_0_5};
+  }
+
+  /* Keeps wrapped lines off the border; numeric is left out so its spinner still fills the height */
+  :host(:not([type="numeric"])) .input-container {
+    padding-block: 2px;
   }
 
   :host([type="numeric"]) .input-container {
