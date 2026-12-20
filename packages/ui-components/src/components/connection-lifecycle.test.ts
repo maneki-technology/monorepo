@@ -96,7 +96,9 @@ describe("connection listeners", () => {
     document.body.append(element);
     element.remove();
     document.body.append(element);
-    const next = [...(element.shadowRoot?.querySelectorAll("ui-button") ?? [])].find((b) => b.textContent === "Next");
+    const next = [...(element.shadowRoot?.querySelectorAll<HTMLElement>("ui-button") ?? [])].find(
+      (b) => b.textContent === "Next",
+    );
     expect(next).toBeTruthy();
 
     next?.click();

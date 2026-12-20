@@ -22,7 +22,7 @@ describe("ui-accordion-group", () => {
     }
     document.body.appendChild(group);
     // happy-dom may not fire slotchange, so call propagate manually
-    (group as UiAccordionGroup)._propagateAttributes();
+    (group as UiAccordionGroup)["_propagateAttributes"]();
     return group;
   }
 
@@ -51,7 +51,7 @@ describe("ui-accordion-group", () => {
     const items = el.querySelectorAll("ui-accordion-item");
 
     (el as UiAccordionGroup).size = "s";
-    (el as UiAccordionGroup)._propagateAttributes();
+    (el as UiAccordionGroup)["_propagateAttributes"]();
 
     expect(items[0].getAttribute("size")).toBe("s");
     expect(items[1].getAttribute("size")).toBe("s");
@@ -65,7 +65,7 @@ describe("ui-accordion-group", () => {
     const items = el.querySelectorAll("ui-accordion-item");
 
     (el as UiAccordionGroup).emphasis = "bold";
-    (el as UiAccordionGroup)._propagateAttributes();
+    (el as UiAccordionGroup)["_propagateAttributes"]();
 
     expect(items[0].getAttribute("emphasis")).toBe("bold");
     expect(items[1].getAttribute("emphasis")).toBe("bold");
@@ -81,7 +81,7 @@ describe("ui-accordion-group", () => {
     expect(items[0].getAttribute("size")).toBe("l");
 
     (el as UiAccordionGroup).size = null;
-    (el as UiAccordionGroup)._propagateAttributes();
+    (el as UiAccordionGroup)["_propagateAttributes"]();
 
     expect(items[0].getAttribute("size")).toBeNull();
     expect(items[1].getAttribute("size")).toBeNull();

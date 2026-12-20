@@ -35,3 +35,13 @@ tasks:
   dev:
     command: "vite"
     preset: "server"
+
+  typecheck:
+    command: "tsc -p tsconfig.test.json"
+    inputs:
+      - "src/**/*"
+      - "tsconfig.json"
+      - "tsconfig.test.json"
+      - "/tsconfig.base.json"
+    deps:
+      - "^:build"
