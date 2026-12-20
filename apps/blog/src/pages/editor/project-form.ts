@@ -4,7 +4,7 @@
  * image buttons as `image-upload` and `image-gallery`.
  */
 
-import { LitElement, css, html } from "lit";
+import { LitElement, html, unsafeCSS } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { addTagOnEnter, formStyles } from "./form-styles.js";
 
@@ -16,6 +16,7 @@ import "@maneki/ui-components/components/ui-checkbox-item.js";
 import "@maneki/ui-components/components/ui-image.js";
 import "@maneki/ui-components/components/ui-button.js";
 import "@maneki/ui-components/components/ui-icon.js";
+import cssText from "./project-form.css?inline";
 
 export type ProjectFields = {
   projectTitle: string;
@@ -37,38 +38,7 @@ export class EditorProjectForm extends LitElement {
   @property({ attribute: false }) projectImage = "";
   @property({ attribute: false }) projectPinned = false;
 
-  static styles = [
-    formStyles,
-    css`
-      .project-image-thumb {
-        position: relative;
-        display: inline-flex;
-        flex-direction: column;
-        width: 200px;
-      }
-      .project-image-overlay {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: var(--fd-space-1-5);
-        padding: var(--fd-space-0-5);
-        background: rgba(0, 0, 0, 0.5);
-        border-radius: 0;
-        opacity: 0;
-        transition: opacity 0.15s ease;
-        z-index: 1;
-        box-sizing: border-box;
-      }
-      .project-image-thumb:hover .project-image-overlay {
-        opacity: 1;
-      }
-    `,
-  ];
+  static styles = [formStyles, unsafeCSS(cssText)];
 
   private _change(fields: Partial<ProjectFields>): void {
     this.dispatchEvent(new CustomEvent<Partial<ProjectFields>>("project-change", { detail: fields }));

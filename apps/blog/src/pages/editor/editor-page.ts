@@ -2,7 +2,7 @@ import { LitElement, html, nothing, unsafeCSS } from "lit";
 import { customElement, state as litState } from "lit/decorators.js";
 import { createRef, ref, type Ref } from "lit/directives/ref.js";
 import { POST_CONTENT_SHADOW_CSS } from "../../lib/post-content-css.js";
-import { editorPageStyles } from "./editor-page-styles.js";
+import editorPageCss from "./editor-page.css?inline";
 import type { Post, Project } from "./types.js";
 import { state, setState, hasUnpublishedChanges, itemStatus, updatePosts, updateProjects } from "./state.js";
 import { renderStatusBadge } from "./status-badge.js";
@@ -108,7 +108,7 @@ export class EditorPage extends LitElement {
   private _deployPollTimer: ReturnType<typeof setInterval> | null = null;
   private _lastDeployCheck: string | null = null;
 
-  static styles = [unsafeCSS(POST_CONTENT_SHADOW_CSS), editorPageStyles];
+  static styles = [unsafeCSS(POST_CONTENT_SHADOW_CSS), unsafeCSS(editorPageCss)];
 
   // ─── Render ──────────────────────────────────────────────────────────────────
 

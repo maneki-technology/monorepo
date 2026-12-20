@@ -47,6 +47,8 @@ jobs:
         run: npm run lint
       - name: html-validate
         run: npm run lint:html
+      - name: Stylelint (blog CSS)
+        run: npm run lint:css
 
   unit:
     runs-on: ubuntu-latest

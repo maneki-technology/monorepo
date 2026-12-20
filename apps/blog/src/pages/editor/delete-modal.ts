@@ -1,4 +1,4 @@
-import { LitElement, html, css } from "lit";
+import { LitElement, html, unsafeCSS } from "lit";
 import { customElement, state as litState } from "lit/decorators.js";
 import { state, setState } from "./state.js";
 import { deletePost, deleteProject, openFallbackItem } from "./api.js";
@@ -6,6 +6,7 @@ import { EditorStoreController } from "./editor-store.js";
 
 import "@maneki/ui-components/components/ui-modal.js";
 import "@maneki/ui-components/components/ui-button.js";
+import cssText from "./delete-modal.css?inline";
 
 @customElement("editor-delete-modal")
 export class EditorDeleteModal extends LitElement {
@@ -13,11 +14,7 @@ export class EditorDeleteModal extends LitElement {
 
   @litState() private _loading = false;
 
-  static styles = css`
-    :host {
-      display: contents;
-    }
-  `;
+  static styles = unsafeCSS(cssText);
 
   show(): void {
     const modal = this.renderRoot.querySelector("ui-modal") as (HTMLElement & { show(): void }) | null;
