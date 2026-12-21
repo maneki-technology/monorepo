@@ -18,7 +18,14 @@
  *   ></chart-pie>
  */
 
-import { TEXT_PRIMARY, SURFACE_PRIMARY, FONT_PRIMARY, TYPE_HEADING_06, TYPE_BODY_03 } from "@maneki/foundation";
+import {
+  defineCustomElement,
+  TEXT_PRIMARY,
+  SURFACE_PRIMARY,
+  FONT_PRIMARY,
+  TYPE_HEADING_06,
+  TYPE_BODY_03,
+} from "@maneki/foundation";
 
 import type { PieSlice, PieChartOptions, LegendItem } from "../core/types.js";
 import { CIRCULAR_LEGEND } from "../core/legend.js";
@@ -413,7 +420,7 @@ class ChartPieElement extends HTMLElement {
 // Registration
 // ---------------------------------------------------------------------------
 
-customElements.define("chart-pie", ChartPieElement);
+defineCustomElement("chart-pie", ChartPieElement);
 
 export { ChartPieElement };
 export type { PieChartOptions, PieSlice };

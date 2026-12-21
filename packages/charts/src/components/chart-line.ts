@@ -19,7 +19,14 @@
  *   chart.options = { title: 'Monthly Revenue', labels: ['Jan', 'Feb', 'Mar'], fill: true };
  */
 
-import { TEXT_PRIMARY, SURFACE_PRIMARY, FONT_PRIMARY, TYPE_HEADING_06, TYPE_BODY_03 } from "@maneki/foundation";
+import {
+  defineCustomElement,
+  TEXT_PRIMARY,
+  SURFACE_PRIMARY,
+  FONT_PRIMARY,
+  TYPE_HEADING_06,
+  TYPE_BODY_03,
+} from "@maneki/foundation";
 
 import type { Dataset, LineChartOptions, LegendItem, ChartEventDetail } from "../core/types.js";
 import { linearScale, categoryScale, dataExtent } from "../core/scales.js";
@@ -564,7 +571,7 @@ class ChartLineElement extends HTMLElement {
 // Registration
 // ---------------------------------------------------------------------------
 
-customElements.define("chart-line", ChartLineElement);
+defineCustomElement("chart-line", ChartLineElement);
 
 export { ChartLineElement };
 export type { LineChartOptions };

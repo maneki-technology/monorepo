@@ -12,7 +12,14 @@
  *   ></chart-multitype>
  */
 
-import { TEXT_PRIMARY, SURFACE_PRIMARY, FONT_PRIMARY, TYPE_HEADING_06, TYPE_BODY_03 } from "@maneki/foundation";
+import {
+  defineCustomElement,
+  TEXT_PRIMARY,
+  SURFACE_PRIMARY,
+  FONT_PRIMARY,
+  TYPE_HEADING_06,
+  TYPE_BODY_03,
+} from "@maneki/foundation";
 
 import type { AxisConfig, LegendItem, DataValue } from "../core/types.js";
 import { linearScale, categoryScale } from "../core/scales.js";
@@ -405,7 +412,7 @@ class ChartMultitypeElement extends HTMLElement {
   };
 }
 
-customElements.define("chart-multitype", ChartMultitypeElement);
+defineCustomElement("chart-multitype", ChartMultitypeElement);
 export { ChartMultitypeElement };
 
 declare global {

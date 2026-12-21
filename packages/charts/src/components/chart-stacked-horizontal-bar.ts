@@ -11,7 +11,14 @@
  *   ></chart-stacked-horizontal-bar>
  */
 
-import { TEXT_PRIMARY, SURFACE_PRIMARY, FONT_PRIMARY, TYPE_HEADING_06, TYPE_BODY_03 } from "@maneki/foundation";
+import {
+  defineCustomElement,
+  TEXT_PRIMARY,
+  SURFACE_PRIMARY,
+  FONT_PRIMARY,
+  TYPE_HEADING_06,
+  TYPE_BODY_03,
+} from "@maneki/foundation";
 
 import type { Dataset, BarChartOptions, LegendItem, ChartEventDetail } from "../core/types.js";
 import { linearScale, categoryScale } from "../core/scales.js";
@@ -325,7 +332,7 @@ class ChartStackedHorizontalBarElement extends HTMLElement {
   };
 }
 
-customElements.define("chart-stacked-horizontal-bar", ChartStackedHorizontalBarElement);
+defineCustomElement("chart-stacked-horizontal-bar", ChartStackedHorizontalBarElement);
 export { ChartStackedHorizontalBarElement };
 
 declare global {

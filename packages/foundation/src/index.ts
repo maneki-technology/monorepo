@@ -171,3 +171,5 @@ export {
   unregisterIcon,
   clearIcons,
 } from "./icons.js";
+
+export { defineCustomElement } from "./define-custom-element.js";
