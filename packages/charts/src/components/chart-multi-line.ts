@@ -12,7 +12,14 @@
  *   ></chart-multi-line>
  */
 
-import { TEXT_PRIMARY, SURFACE_PRIMARY, FONT_PRIMARY, TYPE_HEADING_06, TYPE_BODY_03 } from "@maneki/foundation";
+import {
+  defineCustomElement,
+  TEXT_PRIMARY,
+  SURFACE_PRIMARY,
+  FONT_PRIMARY,
+  TYPE_HEADING_06,
+  TYPE_BODY_03,
+} from "@maneki/foundation";
 
 import type { AxisConfig, LegendItem, ChartEventDetail, DataValue } from "../core/types.js";
 import { linearScale, categoryScale } from "../core/scales.js";
@@ -402,7 +409,7 @@ class ChartMultiLineElement extends HTMLElement {
   };
 }
 
-customElements.define("chart-multi-line", ChartMultiLineElement);
+defineCustomElement("chart-multi-line", ChartMultiLineElement);
 export { ChartMultiLineElement };
 
 declare global {

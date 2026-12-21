@@ -12,7 +12,14 @@
  *   ></chart-radar>
  */
 
-import { TEXT_PRIMARY, SURFACE_PRIMARY, FONT_PRIMARY, TYPE_HEADING_06, TYPE_BODY_03 } from "@maneki/foundation";
+import {
+  defineCustomElement,
+  TEXT_PRIMARY,
+  SURFACE_PRIMARY,
+  FONT_PRIMARY,
+  TYPE_HEADING_06,
+  TYPE_BODY_03,
+} from "@maneki/foundation";
 
 import type { Dataset, RadarChartOptions, RadarAxis, LegendItem } from "../core/types.js";
 import { CIRCULAR_LEGEND } from "../core/legend.js";
@@ -372,7 +379,7 @@ class ChartRadarElement extends HTMLElement {
   };
 }
 
-customElements.define("chart-radar", ChartRadarElement);
+defineCustomElement("chart-radar", ChartRadarElement);
 export { ChartRadarElement };
 
 declare global {

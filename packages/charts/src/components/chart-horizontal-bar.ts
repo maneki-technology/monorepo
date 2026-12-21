@@ -11,7 +11,14 @@
  *   ></chart-horizontal-bar>
  */
 
-import { TEXT_PRIMARY, SURFACE_PRIMARY, FONT_PRIMARY, TYPE_HEADING_06, TYPE_BODY_03 } from "@maneki/foundation";
+import {
+  defineCustomElement,
+  TEXT_PRIMARY,
+  SURFACE_PRIMARY,
+  FONT_PRIMARY,
+  TYPE_HEADING_06,
+  TYPE_BODY_03,
+} from "@maneki/foundation";
 
 import type { Dataset, BarChartOptions, LegendItem, ChartEventDetail } from "../core/types.js";
 import { linearScale, categoryScale, dataExtent } from "../core/scales.js";
@@ -337,7 +344,7 @@ class ChartHorizontalBarElement extends HTMLElement {
   };
 }
 
-customElements.define("chart-horizontal-bar", ChartHorizontalBarElement);
+defineCustomElement("chart-horizontal-bar", ChartHorizontalBarElement);
 export { ChartHorizontalBarElement };
 
 declare global {

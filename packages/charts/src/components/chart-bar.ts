@@ -21,6 +21,7 @@
  */
 
 import {
+  defineCustomElement,
   TEXT_PRIMARY,
   TEXT_SECONDARY,
   SURFACE_PRIMARY,
@@ -503,7 +504,7 @@ class ChartBarElement extends HTMLElement {
 // Registration
 // ---------------------------------------------------------------------------
 
-customElements.define("chart-bar", ChartBarElement);
+defineCustomElement("chart-bar", ChartBarElement);
 
 export { ChartBarElement };
 export type { BarChartOptions, Dataset };

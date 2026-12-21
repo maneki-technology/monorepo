@@ -11,7 +11,14 @@
  *   ></chart-scatter>
  */
 
-import { TEXT_PRIMARY, SURFACE_PRIMARY, FONT_PRIMARY, TYPE_HEADING_06, TYPE_BODY_03 } from "@maneki/foundation";
+import {
+  defineCustomElement,
+  TEXT_PRIMARY,
+  SURFACE_PRIMARY,
+  FONT_PRIMARY,
+  TYPE_HEADING_06,
+  TYPE_BODY_03,
+} from "@maneki/foundation";
 
 import type { ScatterDataset, ScatterChartOptions, LegendItem } from "../core/types.js";
 import { linearScale } from "../core/scales.js";
@@ -319,7 +326,7 @@ class ChartScatterElement extends HTMLElement {
   };
 }
 
-customElements.define("chart-scatter", ChartScatterElement);
+defineCustomElement("chart-scatter", ChartScatterElement);
 export { ChartScatterElement };
 
 declare global {
