@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import "./ui-radio-item.js";
 
 describe("ui-radio-item", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-radio-item"];
 
   beforeEach(() => {
     document.body.innerHTML = "";
@@ -19,102 +19,102 @@ describe("ui-radio-item", () => {
   // ── Default attributes ───────────────────────────────────────────────────
 
   it("defaults size to 'm'", () => {
-    expect((el as unknown as { size: string }).size).toBe("m");
+    expect(el.size).toBe("m");
   });
 
   it("defaults labelPosition to 'none'", () => {
-    expect((el as unknown as { labelPosition: string }).labelPosition).toBe("none");
+    expect(el.labelPosition).toBe("none");
   });
 
   it("defaults checked to false", () => {
-    expect((el as unknown as { checked: boolean }).checked).toBe(false);
+    expect(el.checked).toBe(false);
   });
 
   it("defaults disabled to false", () => {
-    expect((el as unknown as { disabled: boolean }).disabled).toBe(false);
+    expect(el.disabled).toBe(false);
   });
 
   it("defaults error to false", () => {
-    expect((el as unknown as { error: boolean }).error).toBe(false);
+    expect(el.error).toBe(false);
   });
 
   it("defaults value to empty string", () => {
-    expect((el as unknown as { value: string }).value).toBe("");
+    expect(el.value).toBe("");
   });
 
   // ── Size attribute ──────────────────────────────────────────────────────
 
   it("reflects size='s' to attribute", () => {
-    (el as unknown as { size: string }).size = "s";
+    el.size = "s";
     expect(el.getAttribute("size")).toBe("s");
   });
 
   it("reflects size='m' to attribute", () => {
-    (el as unknown as { size: string }).size = "m";
+    el.size = "m";
     expect(el.getAttribute("size")).toBe("m");
   });
 
   it("reflects size='l' to attribute", () => {
-    (el as unknown as { size: string }).size = "l";
+    el.size = "l";
     expect(el.getAttribute("size")).toBe("l");
   });
 
   // ── Label-position attribute ──────────────────────────────────────────────
 
   it("reflects labelPosition='none' to attribute", () => {
-    (el as unknown as { labelPosition: string }).labelPosition = "none";
+    el.labelPosition = "none";
     expect(el.getAttribute("label-position")).toBe("none");
   });
 
   it("reflects labelPosition='right' to attribute", () => {
-    (el as unknown as { labelPosition: string }).labelPosition = "right";
+    el.labelPosition = "right";
     expect(el.getAttribute("label-position")).toBe("right");
   });
 
   it("reflects labelPosition='left' to attribute", () => {
-    (el as unknown as { labelPosition: string }).labelPosition = "left";
+    el.labelPosition = "left";
     expect(el.getAttribute("label-position")).toBe("left");
   });
 
   // ── Boolean attributes ──────────────────────────────────────────────────
 
   it("sets checked attribute when property is true", () => {
-    (el as unknown as { checked: boolean }).checked = true;
+    el.checked = true;
     expect(el.hasAttribute("checked")).toBe(true);
   });
 
   it("removes checked attribute when property is false", () => {
-    (el as unknown as { checked: boolean }).checked = true;
-    (el as unknown as { checked: boolean }).checked = false;
+    el.checked = true;
+    el.checked = false;
     expect(el.hasAttribute("checked")).toBe(false);
   });
 
   it("sets disabled attribute when property is true", () => {
-    (el as unknown as { disabled: boolean }).disabled = true;
+    el.disabled = true;
     expect(el.hasAttribute("disabled")).toBe(true);
   });
 
   it("removes disabled attribute when property is false", () => {
-    (el as unknown as { disabled: boolean }).disabled = true;
-    (el as unknown as { disabled: boolean }).disabled = false;
+    el.disabled = true;
+    el.disabled = false;
     expect(el.hasAttribute("disabled")).toBe(false);
   });
 
   it("sets error attribute when property is true", () => {
-    (el as unknown as { error: boolean }).error = true;
+    el.error = true;
     expect(el.hasAttribute("error")).toBe(true);
   });
 
   it("removes error attribute when property is false", () => {
-    (el as unknown as { error: boolean }).error = true;
-    (el as unknown as { error: boolean }).error = false;
+    el.error = true;
+    el.error = false;
     expect(el.hasAttribute("error")).toBe(false);
   });
 
   // ── Value attribute ─────────────────────────────────────────────────────
 
   it("reflects value to attribute", () => {
-    (el as unknown as { value: string }).value = "option-a";
+    el.value = "option-a";
     expect(el.getAttribute("value")).toBe("option-a");
   });
 
@@ -161,12 +161,12 @@ describe("ui-radio-item", () => {
   });
 
   it("sets aria-checked='true' when checked", () => {
-    (el as unknown as { checked: boolean }).checked = true;
+    el.checked = true;
     expect(el.getAttribute("aria-checked")).toBe("true");
   });
 
   it("sets aria-disabled='true' when disabled", () => {
-    (el as unknown as { disabled: boolean }).disabled = true;
+    el.disabled = true;
     expect(el.getAttribute("aria-disabled")).toBe("true");
   });
 
@@ -174,19 +174,19 @@ describe("ui-radio-item", () => {
 
   it("selects on click", () => {
     el.click();
-    expect((el as unknown as { checked: boolean }).checked).toBe(true);
+    expect(el.checked).toBe(true);
   });
 
   it("does not uncheck on second click (radio stays checked)", () => {
     el.click();
     el.click();
-    expect((el as unknown as { checked: boolean }).checked).toBe(true);
+    expect(el.checked).toBe(true);
   });
 
   it("does not select when disabled", () => {
-    (el as unknown as { disabled: boolean }).disabled = true;
+    el.disabled = true;
     el.click();
-    expect((el as unknown as { checked: boolean }).checked).toBe(false);
+    expect(el.checked).toBe(false);
   });
 
   // ── Change event ───────────────────────────────────────────────────────
@@ -201,7 +201,7 @@ describe("ui-radio-item", () => {
   });
 
   it("does not dispatch change event when already checked", () => {
-    (el as unknown as { checked: boolean }).checked = true;
+    el.checked = true;
     let fired = false;
     el.addEventListener("change", () => {
       fired = true;
@@ -225,17 +225,17 @@ describe("ui-radio-item", () => {
 
   it("selects on Space key", () => {
     el.dispatchEvent(new KeyboardEvent("keydown", { key: " " }));
-    expect((el as unknown as { checked: boolean }).checked).toBe(true);
+    expect(el.checked).toBe(true);
   });
 
   it("selects on Enter key", () => {
     el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
-    expect((el as unknown as { checked: boolean }).checked).toBe(true);
+    expect(el.checked).toBe(true);
   });
 
   it("does not select on other keys", () => {
     el.dispatchEvent(new KeyboardEvent("keydown", { key: "a" }));
-    expect((el as unknown as { checked: boolean }).checked).toBe(false);
+    expect(el.checked).toBe(false);
   });
 
   // ── Property accessors ────────────────────────────────────────────────

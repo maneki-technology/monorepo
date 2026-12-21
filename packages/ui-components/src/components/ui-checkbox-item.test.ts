@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import "./ui-checkbox-item.js";
 
 describe("ui-checkbox-item", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-checkbox-item"];
 
   beforeEach(() => {
     document.body.innerHTML = "";
@@ -19,106 +19,106 @@ describe("ui-checkbox-item", () => {
   // ── Default attributes ───────────────────────────────────────────────────
 
   it("defaults size to 'm'", () => {
-    expect((el as unknown as { size: string }).size).toBe("m");
+    expect(el.size).toBe("m");
   });
 
   it("defaults labelPosition to 'none'", () => {
-    expect((el as unknown as { labelPosition: string }).labelPosition).toBe("none");
+    expect(el.labelPosition).toBe("none");
   });
 
   it("defaults checked to false", () => {
-    expect((el as unknown as { checked: boolean }).checked).toBe(false);
+    expect(el.checked).toBe(false);
   });
 
   it("defaults indeterminate to false", () => {
-    expect((el as unknown as { indeterminate: boolean }).indeterminate).toBe(false);
+    expect(el.indeterminate).toBe(false);
   });
 
   it("defaults disabled to false", () => {
-    expect((el as unknown as { disabled: boolean }).disabled).toBe(false);
+    expect(el.disabled).toBe(false);
   });
 
   it("defaults error to false", () => {
-    expect((el as unknown as { error: boolean }).error).toBe(false);
+    expect(el.error).toBe(false);
   });
 
   // ── Size attribute ──────────────────────────────────────────────────────
 
   it("reflects size='s' to attribute", () => {
-    (el as unknown as { size: string }).size = "s";
+    el.size = "s";
     expect(el.getAttribute("size")).toBe("s");
   });
 
   it("reflects size='m' to attribute", () => {
-    (el as unknown as { size: string }).size = "m";
+    el.size = "m";
     expect(el.getAttribute("size")).toBe("m");
   });
 
   it("reflects size='l' to attribute", () => {
-    (el as unknown as { size: string }).size = "l";
+    el.size = "l";
     expect(el.getAttribute("size")).toBe("l");
   });
 
   // ── Label-position attribute ──────────────────────────────────────────────
 
   it("reflects labelPosition='none' to attribute", () => {
-    (el as unknown as { labelPosition: string }).labelPosition = "none";
+    el.labelPosition = "none";
     expect(el.getAttribute("label-position")).toBe("none");
   });
 
   it("reflects labelPosition='right' to attribute", () => {
-    (el as unknown as { labelPosition: string }).labelPosition = "right";
+    el.labelPosition = "right";
     expect(el.getAttribute("label-position")).toBe("right");
   });
 
   it("reflects labelPosition='left' to attribute", () => {
-    (el as unknown as { labelPosition: string }).labelPosition = "left";
+    el.labelPosition = "left";
     expect(el.getAttribute("label-position")).toBe("left");
   });
 
   // ── Boolean attributes ──────────────────────────────────────────────────
 
   it("sets checked attribute when property is true", () => {
-    (el as unknown as { checked: boolean }).checked = true;
+    el.checked = true;
     expect(el.hasAttribute("checked")).toBe(true);
   });
 
   it("removes checked attribute when property is false", () => {
-    (el as unknown as { checked: boolean }).checked = true;
-    (el as unknown as { checked: boolean }).checked = false;
+    el.checked = true;
+    el.checked = false;
     expect(el.hasAttribute("checked")).toBe(false);
   });
 
   it("sets indeterminate attribute when property is true", () => {
-    (el as unknown as { indeterminate: boolean }).indeterminate = true;
+    el.indeterminate = true;
     expect(el.hasAttribute("indeterminate")).toBe(true);
   });
 
   it("removes indeterminate attribute when property is false", () => {
-    (el as unknown as { indeterminate: boolean }).indeterminate = true;
-    (el as unknown as { indeterminate: boolean }).indeterminate = false;
+    el.indeterminate = true;
+    el.indeterminate = false;
     expect(el.hasAttribute("indeterminate")).toBe(false);
   });
 
   it("sets disabled attribute when property is true", () => {
-    (el as unknown as { disabled: boolean }).disabled = true;
+    el.disabled = true;
     expect(el.hasAttribute("disabled")).toBe(true);
   });
 
   it("removes disabled attribute when property is false", () => {
-    (el as unknown as { disabled: boolean }).disabled = true;
-    (el as unknown as { disabled: boolean }).disabled = false;
+    el.disabled = true;
+    el.disabled = false;
     expect(el.hasAttribute("disabled")).toBe(false);
   });
 
   it("sets error attribute when property is true", () => {
-    (el as unknown as { error: boolean }).error = true;
+    el.error = true;
     expect(el.hasAttribute("error")).toBe(true);
   });
 
   it("removes error attribute when property is false", () => {
-    (el as unknown as { error: boolean }).error = true;
-    (el as unknown as { error: boolean }).error = false;
+    el.error = true;
+    el.error = false;
     expect(el.hasAttribute("error")).toBe(false);
   });
 
@@ -176,12 +176,12 @@ describe("ui-checkbox-item", () => {
   });
 
   it("sets aria-checked='true' when checked", () => {
-    (el as unknown as { checked: boolean }).checked = true;
+    el.checked = true;
     expect(el.getAttribute("aria-checked")).toBe("true");
   });
 
   it("sets aria-checked='mixed' when indeterminate", () => {
-    (el as unknown as { indeterminate: boolean }).indeterminate = true;
+    el.indeterminate = true;
     expect(el.getAttribute("aria-checked")).toBe("mixed");
   });
 
@@ -189,22 +189,22 @@ describe("ui-checkbox-item", () => {
 
   it("toggles checked on click", () => {
     el.click();
-    expect((el as unknown as { checked: boolean }).checked).toBe(true);
+    expect(el.checked).toBe(true);
     el.click();
-    expect((el as unknown as { checked: boolean }).checked).toBe(false);
+    expect(el.checked).toBe(false);
   });
 
   it("does not toggle when disabled", () => {
-    (el as unknown as { disabled: boolean }).disabled = true;
+    el.disabled = true;
     el.click();
-    expect((el as unknown as { checked: boolean }).checked).toBe(false);
+    expect(el.checked).toBe(false);
   });
 
   it("clears indeterminate and sets checked on click", () => {
-    (el as unknown as { indeterminate: boolean }).indeterminate = true;
+    el.indeterminate = true;
     el.click();
-    expect((el as unknown as { indeterminate: boolean }).indeterminate).toBe(false);
-    expect((el as unknown as { checked: boolean }).checked).toBe(true);
+    expect(el.indeterminate).toBe(false);
+    expect(el.checked).toBe(true);
   });
 
   // ── Change event ───────────────────────────────────────────────────────
@@ -233,17 +233,17 @@ describe("ui-checkbox-item", () => {
 
   it("toggles on Space key", () => {
     el.dispatchEvent(new KeyboardEvent("keydown", { key: " " }));
-    expect((el as unknown as { checked: boolean }).checked).toBe(true);
+    expect(el.checked).toBe(true);
   });
 
   it("toggles on Enter key", () => {
     el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
-    expect((el as unknown as { checked: boolean }).checked).toBe(true);
+    expect(el.checked).toBe(true);
   });
 
   it("does not toggle on other keys", () => {
     el.dispatchEvent(new KeyboardEvent("keydown", { key: "a" }));
-    expect((el as unknown as { checked: boolean }).checked).toBe(false);
+    expect(el.checked).toBe(false);
   });
 
   // ── Property accessors ────────────────────────────────────────────────

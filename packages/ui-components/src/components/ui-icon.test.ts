@@ -4,7 +4,7 @@ import { STYLES } from "./ui-icon.js";
 import { registerIcon, clearIcons, hasIcon, unregisterIcon } from "@maneki/foundation";
 
 describe("ui-icon", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-icon"];
 
   beforeEach(() => {
     document.body.innerHTML = "";
@@ -21,121 +21,121 @@ describe("ui-icon", () => {
   // ── Default attributes ───────────────────────────────────────────────────
 
   it("defaults name to ''", () => {
-    expect((el as unknown as { name: string }).name).toBe("");
+    expect(el.name).toBe("");
   });
 
   it("defaults size to 's'", () => {
-    expect((el as unknown as { size: string }).size).toBe("s");
+    expect(el.size).toBe("s");
   });
 
   it("defaults state to 'enabled'", () => {
-    expect((el as unknown as { state: string }).state).toBe("enabled");
+    expect(el.state).toBe("enabled");
   });
 
   it("defaults filled to false", () => {
-    expect((el as unknown as { filled: boolean }).filled).toBe(false);
+    expect(el.filled).toBe(false);
   });
 
   it("defaults label to ''", () => {
-    expect((el as unknown as { label: string }).label).toBe("");
+    expect(el.label).toBe("");
   });
 
   // ── Size attribute ──────────────────────────────────────────────────────
 
   it("reflects size='xxs' to attribute", () => {
-    (el as unknown as { size: string }).size = "xxs";
+    el.size = "xxs";
     expect(el.getAttribute("size")).toBe("xxs");
   });
 
   it("reflects size='xs' to attribute", () => {
-    (el as unknown as { size: string }).size = "xs";
+    el.size = "xs";
     expect(el.getAttribute("size")).toBe("xs");
   });
 
   it("reflects size='s' to attribute", () => {
-    (el as unknown as { size: string }).size = "s";
+    el.size = "s";
     expect(el.getAttribute("size")).toBe("s");
   });
 
   it("reflects size='m' to attribute", () => {
-    (el as unknown as { size: string }).size = "m";
+    el.size = "m";
     expect(el.getAttribute("size")).toBe("m");
   });
 
   it("reflects size='l' to attribute", () => {
-    (el as unknown as { size: string }).size = "l";
+    el.size = "l";
     expect(el.getAttribute("size")).toBe("l");
   });
 
   // ── State attribute ─────────────────────────────────────────────────────
 
   it("reflects state='enabled' to attribute", () => {
-    (el as unknown as { state: string }).state = "enabled";
+    el.state = "enabled";
     expect(el.getAttribute("state")).toBe("enabled");
   });
 
   it("reflects state='enabled-inverse' to attribute", () => {
-    (el as unknown as { state: string }).state = "enabled-inverse";
+    el.state = "enabled-inverse";
     expect(el.getAttribute("state")).toBe("enabled-inverse");
   });
 
   it("reflects state='hover' to attribute", () => {
-    (el as unknown as { state: string }).state = "hover";
+    el.state = "hover";
     expect(el.getAttribute("state")).toBe("hover");
   });
 
   it("reflects state='hover-inverse' to attribute", () => {
-    (el as unknown as { state: string }).state = "hover-inverse";
+    el.state = "hover-inverse";
     expect(el.getAttribute("state")).toBe("hover-inverse");
   });
 
   it("reflects state='active' to attribute", () => {
-    (el as unknown as { state: string }).state = "active";
+    el.state = "active";
     expect(el.getAttribute("state")).toBe("active");
   });
 
   it("reflects state='active-inverse' to attribute", () => {
-    (el as unknown as { state: string }).state = "active-inverse";
+    el.state = "active-inverse";
     expect(el.getAttribute("state")).toBe("active-inverse");
   });
 
   it("reflects state='focus' to attribute", () => {
-    (el as unknown as { state: string }).state = "focus";
+    el.state = "focus";
     expect(el.getAttribute("state")).toBe("focus");
   });
 
   it("reflects state='focus-inverse' to attribute", () => {
-    (el as unknown as { state: string }).state = "focus-inverse";
+    el.state = "focus-inverse";
     expect(el.getAttribute("state")).toBe("focus-inverse");
   });
 
   it("reflects state='disabled' to attribute", () => {
-    (el as unknown as { state: string }).state = "disabled";
+    el.state = "disabled";
     expect(el.getAttribute("state")).toBe("disabled");
   });
 
   it("reflects state='disabled-inverse' to attribute", () => {
-    (el as unknown as { state: string }).state = "disabled-inverse";
+    el.state = "disabled-inverse";
     expect(el.getAttribute("state")).toBe("disabled-inverse");
   });
 
   // ── Filled attribute ────────────────────────────────────────────────────
 
   it("sets filled attribute when filled=true", () => {
-    (el as unknown as { filled: boolean }).filled = true;
+    el.filled = true;
     expect(el.hasAttribute("filled")).toBe(true);
   });
 
   it("removes filled attribute when filled=false", () => {
-    (el as unknown as { filled: boolean }).filled = true;
-    (el as unknown as { filled: boolean }).filled = false;
+    el.filled = true;
+    el.filled = false;
     expect(el.hasAttribute("filled")).toBe(false);
   });
 
   // ── Name attribute + ICON_CODEPOINTS lookup ─────────────────────────────
 
   it("reflects name to attribute", () => {
-    (el as unknown as { name: string }).name = "home";
+    el.name = "home";
     expect(el.getAttribute("name")).toBe("home");
   });
 
@@ -192,15 +192,15 @@ describe("ui-icon", () => {
   });
 
   it("sets role='img' and aria-label when label is provided", () => {
-    (el as unknown as { label: string }).label = "Home icon";
+    el.label = "Home icon";
     expect(el.getAttribute("role")).toBe("img");
     expect(el.getAttribute("aria-label")).toBe("Home icon");
     expect(el.hasAttribute("aria-hidden")).toBe(false);
   });
 
   it("reverts to presentation when label is cleared", () => {
-    (el as unknown as { label: string }).label = "Home icon";
-    (el as unknown as { label: string }).label = "";
+    el.label = "Home icon";
+    el.label = "";
     expect(el.getAttribute("role")).toBe("presentation");
     expect(el.getAttribute("aria-hidden")).toBe("true");
     expect(el.hasAttribute("aria-label")).toBe(false);
@@ -343,27 +343,27 @@ describe("ui-icon", () => {
 
   it("reads name from setAttribute", () => {
     el.setAttribute("name", "error");
-    expect((el as unknown as { name: string }).name).toBe("error");
+    expect(el.name).toBe("error");
   });
 
   it("reads size from setAttribute", () => {
     el.setAttribute("size", "xxs");
-    expect((el as unknown as { size: string }).size).toBe("xxs");
+    expect(el.size).toBe("xxs");
   });
 
   it("reads state from setAttribute", () => {
     el.setAttribute("state", "disabled");
-    expect((el as unknown as { state: string }).state).toBe("disabled");
+    expect(el.state).toBe("disabled");
   });
 
   it("reads filled from setAttribute", () => {
     el.setAttribute("filled", "");
-    expect((el as unknown as { filled: boolean }).filled).toBe(true);
+    expect(el.filled).toBe(true);
   });
 
   it("reads label from setAttribute", () => {
     el.setAttribute("label", "Info");
-    expect((el as unknown as { label: string }).label).toBe("Info");
+    expect(el.label).toBe("Info");
   });
 
   // ── Display ───────────────────────────────────────────────────────────
@@ -417,11 +417,11 @@ describe("ui-icon", () => {
     const el2 = document.createElement("ui-icon");
     document.body.appendChild(el2);
 
-    (el as unknown as { name: string }).name = "home";
-    (el2 as unknown as { name: string }).name = "settings";
+    el.name = "home";
+    el2.name = "settings";
 
-    expect((el as unknown as { name: string }).name).toBe("home");
-    expect((el2 as unknown as { name: string }).name).toBe("settings");
+    expect(el.name).toBe("home");
+    expect(el2.name).toBe("settings");
 
     const icon1 = el.shadowRoot!.querySelector(".icon")!;
     const icon2 = el2.shadowRoot!.querySelector(".icon")!;
@@ -433,18 +433,18 @@ describe("ui-icon", () => {
     const el2 = document.createElement("ui-icon");
     document.body.appendChild(el2);
 
-    (el as unknown as { state: string }).state = "hover";
-    (el2 as unknown as { state: string }).state = "disabled";
+    el.state = "hover";
+    el2.state = "disabled";
 
-    expect((el as unknown as { state: string }).state).toBe("hover");
-    expect((el2 as unknown as { state: string }).state).toBe("disabled");
+    expect(el.state).toBe("hover");
+    expect(el2.state).toBe("disabled");
   });
 });
 
 // ── Custom Icon Registry ─────────────────────────────────────────────────────
 
 describe("ui-icon custom registry", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-icon"];
 
   beforeEach(() => {
     document.body.innerHTML = "";

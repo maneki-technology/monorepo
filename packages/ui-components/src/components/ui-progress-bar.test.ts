@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import "./ui-progress-bar.js";
-import type { ProgressBarSize, ProgressBarLabel, ProgressStatus } from "./ui-progress-bar.js";
+import type { ProgressStatus } from "./ui-progress-bar.js";
 import { STATUS_FILL, STATUS_TRACK, STATUS_INNER_FILL, STATUS_INNER_TRACK } from "./ui-progress-bar.styles.js";
 
 describe("ui-progress-bar", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-progress-bar"];
 
   beforeEach(() => {
     el = document.createElement("ui-progress-bar");
@@ -151,51 +151,51 @@ describe("ui-progress-bar", () => {
 
   it("size getter returns current attribute", () => {
     el.setAttribute("size", "l");
-    expect((el as unknown as { size: ProgressBarSize }).size).toBe("l");
+    expect(el.size).toBe("l");
   });
 
   it("size setter updates attribute", () => {
-    (el as unknown as { size: ProgressBarSize }).size = "s";
+    el.size = "s";
     expect(el.getAttribute("size")).toBe("s");
   });
 
   it("label getter returns current attribute", () => {
     el.setAttribute("label", "inner-label");
-    expect((el as unknown as { label: ProgressBarLabel }).label).toBe("inner-label");
+    expect(el.label).toBe("inner-label");
   });
 
   it("label setter updates attribute", () => {
-    (el as unknown as { label: ProgressBarLabel }).label = "none";
+    el.label = "none";
     expect(el.getAttribute("label")).toBe("none");
   });
 
   it("status getter returns current attribute", () => {
     el.setAttribute("status", "error");
-    expect((el as unknown as { status: ProgressStatus }).status).toBe("error");
+    expect(el.status).toBe("error");
   });
 
   it("status setter updates attribute", () => {
-    (el as unknown as { status: ProgressStatus }).status = "success";
+    el.status = "success";
     expect(el.getAttribute("status")).toBe("success");
   });
 
   it("value getter returns numeric value", () => {
     el.setAttribute("value", "75");
-    expect((el as unknown as { value: number }).value).toBe(75);
+    expect(el.value).toBe(75);
   });
 
   it("value setter updates attribute", () => {
-    (el as unknown as { value: number }).value = 42;
+    el.value = 42;
     expect(el.getAttribute("value")).toBe("42");
   });
 
   it("labelText getter returns current attribute", () => {
     el.setAttribute("label-text", "Progress");
-    expect((el as unknown as { labelText: string }).labelText).toBe("Progress");
+    expect(el.labelText).toBe("Progress");
   });
 
   it("labelText setter updates attribute", () => {
-    (el as unknown as { labelText: string }).labelText = "Uploading";
+    el.labelText = "Uploading";
     expect(el.getAttribute("label-text")).toBe("Uploading");
   });
 
@@ -203,27 +203,27 @@ describe("ui-progress-bar", () => {
 
   it("clamps value below 0 to 0 via getter", () => {
     el.setAttribute("value", "-10");
-    expect((el as unknown as { value: number }).value).toBe(0);
+    expect(el.value).toBe(0);
   });
 
   it("clamps value above 100 to 100 via getter", () => {
     el.setAttribute("value", "200");
-    expect((el as unknown as { value: number }).value).toBe(100);
+    expect(el.value).toBe(100);
   });
 
   it("clamps value below 0 to 0 via setter", () => {
-    (el as unknown as { value: number }).value = -50;
+    el.value = -50;
     expect(el.getAttribute("value")).toBe("0");
   });
 
   it("clamps value above 100 to 100 via setter", () => {
-    (el as unknown as { value: number }).value = 150;
+    el.value = 150;
     expect(el.getAttribute("value")).toBe("100");
   });
 
   it("treats non-numeric value as 0", () => {
     el.setAttribute("value", "abc");
-    expect((el as unknown as { value: number }).value).toBe(0);
+    expect(el.value).toBe(0);
   });
 
   // ── Fill width ────────────────────────────────────────────────────────────

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import "./ui-alert.js";
 
 describe("ui-alert", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-alert"];
 
   beforeEach(() => {
     document.body.innerHTML = "";
@@ -19,104 +19,104 @@ describe("ui-alert", () => {
   // ── Default attributes ───────────────────────────────────────────────────
 
   it("defaults size to 'm'", () => {
-    expect((el as unknown as { size: string }).size).toBe("m");
+    expect(el.size).toBe("m");
   });
 
   it("defaults emphasis to 'bold'", () => {
-    expect((el as unknown as { emphasis: string }).emphasis).toBe("bold");
+    expect(el.emphasis).toBe("bold");
   });
 
   it("defaults status to 'none'", () => {
-    expect((el as unknown as { status: string }).status).toBe("none");
+    expect(el.status).toBe("none");
   });
 
   it("defaults dismissable to false", () => {
-    expect((el as unknown as { dismissable: boolean }).dismissable).toBe(false);
+    expect(el.dismissable).toBe(false);
   });
 
   it("defaults leadingIcon to false", () => {
-    expect((el as unknown as { leadingIcon: boolean }).leadingIcon).toBe(false);
+    expect(el.leadingIcon).toBe(false);
   });
 
   // ── Size attribute ──────────────────────────────────────────────────────
 
   it("reflects size='s' to attribute", () => {
-    (el as unknown as { size: string }).size = "s";
+    el.size = "s";
     expect(el.getAttribute("size")).toBe("s");
   });
 
   it("reflects size='m' to attribute", () => {
-    (el as unknown as { size: string }).size = "m";
+    el.size = "m";
     expect(el.getAttribute("size")).toBe("m");
   });
 
   it("reflects size='l' to attribute", () => {
-    (el as unknown as { size: string }).size = "l";
+    el.size = "l";
     expect(el.getAttribute("size")).toBe("l");
   });
 
   // ── Emphasis attribute ──────────────────────────────────────────────────
 
   it("reflects emphasis='bold' to attribute", () => {
-    (el as unknown as { emphasis: string }).emphasis = "bold";
+    el.emphasis = "bold";
     expect(el.getAttribute("emphasis")).toBe("bold");
   });
 
   it("reflects emphasis='subtle' to attribute", () => {
-    (el as unknown as { emphasis: string }).emphasis = "subtle";
+    el.emphasis = "subtle";
     expect(el.getAttribute("emphasis")).toBe("subtle");
   });
 
   // ── Status attribute ────────────────────────────────────────────────────
 
   it("reflects status='none' to attribute", () => {
-    (el as unknown as { status: string }).status = "none";
+    el.status = "none";
     expect(el.getAttribute("status")).toBe("none");
   });
 
   it("reflects status='information' to attribute", () => {
-    (el as unknown as { status: string }).status = "information";
+    el.status = "information";
     expect(el.getAttribute("status")).toBe("information");
   });
 
   it("reflects status='success' to attribute", () => {
-    (el as unknown as { status: string }).status = "success";
+    el.status = "success";
     expect(el.getAttribute("status")).toBe("success");
   });
 
   it("reflects status='error' to attribute", () => {
-    (el as unknown as { status: string }).status = "error";
+    el.status = "error";
     expect(el.getAttribute("status")).toBe("error");
   });
 
   it("reflects status='warning' to attribute", () => {
-    (el as unknown as { status: string }).status = "warning";
+    el.status = "warning";
     expect(el.getAttribute("status")).toBe("warning");
   });
 
   // ── Dismissable attribute ───────────────────────────────────────────────
 
   it("sets dismissable attribute when property is true", () => {
-    (el as unknown as { dismissable: boolean }).dismissable = true;
+    el.dismissable = true;
     expect(el.hasAttribute("dismissable")).toBe(true);
   });
 
   it("removes dismissable attribute when property is false", () => {
-    (el as unknown as { dismissable: boolean }).dismissable = true;
-    (el as unknown as { dismissable: boolean }).dismissable = false;
+    el.dismissable = true;
+    el.dismissable = false;
     expect(el.hasAttribute("dismissable")).toBe(false);
   });
 
   // ── Leading icon attribute ──────────────────────────────────────────────
 
   it("sets leading-icon attribute when leadingIcon property is true", () => {
-    (el as unknown as { leadingIcon: boolean }).leadingIcon = true;
+    el.leadingIcon = true;
     expect(el.hasAttribute("leading-icon")).toBe(true);
   });
 
   it("removes leading-icon attribute when leadingIcon property is false", () => {
-    (el as unknown as { leadingIcon: boolean }).leadingIcon = true;
-    (el as unknown as { leadingIcon: boolean }).leadingIcon = false;
+    el.leadingIcon = true;
+    el.leadingIcon = false;
     expect(el.hasAttribute("leading-icon")).toBe(false);
   });
 

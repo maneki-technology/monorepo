@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import "./ui-textarea.js";
 
 describe("ui-textarea", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-textarea"];
 
   beforeEach(() => {
     document.body.innerHTML = "";
@@ -27,147 +27,147 @@ describe("ui-textarea", () => {
   // ── Default attributes ───────────────────────────────────────────────────
 
   it("defaults size to 'm'", () => {
-    expect((el as unknown as { size: string }).size).toBe("m");
+    expect(el.size).toBe("m");
   });
 
   it("defaults status to 'none'", () => {
-    expect((el as unknown as { status: string }).status).toBe("none");
+    expect(el.status).toBe("none");
   });
 
   it("defaults value to empty string", () => {
-    expect((el as unknown as { value: string }).value).toBe("");
+    expect(el.value).toBe("");
   });
 
   it("defaults placeholder to empty string", () => {
-    expect((el as unknown as { placeholder: string }).placeholder).toBe("");
+    expect(el.placeholder).toBe("");
   });
 
   it("defaults disabled to false", () => {
-    expect((el as unknown as { disabled: boolean }).disabled).toBe(false);
+    expect(el.disabled).toBe(false);
   });
 
   it("defaults readonly to false", () => {
-    expect((el as unknown as { readonly: boolean }).readonly).toBe(false);
+    expect(el.readonly).toBe(false);
   });
 
   it("defaults error to false", () => {
-    expect((el as unknown as { error: boolean }).error).toBe(false);
+    expect(el.error).toBe(false);
   });
 
   it("defaults name to empty string", () => {
-    expect((el as unknown as { name: string }).name).toBe("");
+    expect(el.name).toBe("");
   });
 
   it("defaults rows to 4", () => {
-    expect((el as unknown as { rows: number }).rows).toBe(4);
+    expect(el.rows).toBe(4);
   });
 
   it("defaults maxlength to null", () => {
-    expect((el as unknown as { maxlength: number | null }).maxlength).toBe(null);
+    expect(el.maxlength).toBe(null);
   });
 
   // ── Size attribute ───────────────────────────────────────────────────────
 
   it("reflects size='s' to attribute", () => {
-    (el as unknown as { size: string }).size = "s";
+    el.size = "s";
     expect(el.getAttribute("size")).toBe("s");
   });
 
   it("reflects size='m' to attribute", () => {
-    (el as unknown as { size: string }).size = "m";
+    el.size = "m";
     expect(el.getAttribute("size")).toBe("m");
   });
 
   it("reflects size='l' to attribute", () => {
-    (el as unknown as { size: string }).size = "l";
+    el.size = "l";
     expect(el.getAttribute("size")).toBe("l");
   });
 
   // ── Status attribute ─────────────────────────────────────────────────────
 
   it("reflects status='warning' to attribute", () => {
-    (el as unknown as { status: string }).status = "warning";
+    el.status = "warning";
     expect(el.getAttribute("status")).toBe("warning");
   });
 
   it("reflects status='error' to attribute", () => {
-    (el as unknown as { status: string }).status = "error";
+    el.status = "error";
     expect(el.getAttribute("status")).toBe("error");
   });
 
   it("reflects status='success' to attribute", () => {
-    (el as unknown as { status: string }).status = "success";
+    el.status = "success";
     expect(el.getAttribute("status")).toBe("success");
   });
 
   it("reflects status='loading' to attribute", () => {
-    (el as unknown as { status: string }).status = "loading";
+    el.status = "loading";
     expect(el.getAttribute("status")).toBe("loading");
   });
 
   // ── Boolean attributes ───────────────────────────────────────────────────
 
   it("sets disabled attribute when property is true", () => {
-    (el as unknown as { disabled: boolean }).disabled = true;
+    el.disabled = true;
     expect(el.hasAttribute("disabled")).toBe(true);
   });
 
   it("removes disabled attribute when property is false", () => {
-    (el as unknown as { disabled: boolean }).disabled = true;
-    (el as unknown as { disabled: boolean }).disabled = false;
+    el.disabled = true;
+    el.disabled = false;
     expect(el.hasAttribute("disabled")).toBe(false);
   });
 
   it("sets readonly attribute when property is true", () => {
-    (el as unknown as { readonly: boolean }).readonly = true;
+    el.readonly = true;
     expect(el.hasAttribute("readonly")).toBe(true);
   });
 
   it("removes readonly attribute when property is false", () => {
-    (el as unknown as { readonly: boolean }).readonly = true;
-    (el as unknown as { readonly: boolean }).readonly = false;
+    el.readonly = true;
+    el.readonly = false;
     expect(el.hasAttribute("readonly")).toBe(false);
   });
 
   it("sets error attribute when property is true", () => {
-    (el as unknown as { error: boolean }).error = true;
+    el.error = true;
     expect(el.hasAttribute("error")).toBe(true);
   });
 
   it("removes error attribute when property is false", () => {
-    (el as unknown as { error: boolean }).error = true;
-    (el as unknown as { error: boolean }).error = false;
+    el.error = true;
+    el.error = false;
     expect(el.hasAttribute("error")).toBe(false);
   });
 
   // ── Value ────────────────────────────────────────────────────────────────
 
   it("sets value on native textarea", () => {
-    (el as unknown as { value: string }).value = "hello";
+    el.value = "hello";
     const textarea = el.shadowRoot!.querySelector(".native-textarea") as HTMLTextAreaElement;
     expect(textarea.value).toBe("hello");
   });
 
   it("reflects value to attribute", () => {
-    (el as unknown as { value: string }).value = "test";
+    el.value = "test";
     expect(el.getAttribute("value")).toBe("test");
   });
 
   it("syncs value from attribute", () => {
     el.setAttribute("value", "from-attr");
-    expect((el as unknown as { value: string }).value).toBe("from-attr");
+    expect(el.value).toBe("from-attr");
   });
 
   it("gets value from native textarea element", () => {
     const textarea = el.shadowRoot!.querySelector(".native-textarea") as HTMLTextAreaElement;
     textarea.value = "native-set";
-    expect((el as unknown as { value: string }).value).toBe("native-set");
+    expect(el.value).toBe("native-set");
   });
 
   // ── Placeholder ──────────────────────────────────────────────────────────
 
   it("sets placeholder on native textarea", () => {
-    (el as unknown as { placeholder: string }).placeholder = "Enter text...";
+    el.placeholder = "Enter text...";
     const textarea = el.shadowRoot!.querySelector(".native-textarea") as HTMLTextAreaElement;
     expect(textarea.placeholder).toBe("Enter text...");
   });
@@ -181,7 +181,7 @@ describe("ui-textarea", () => {
   // ── Name ─────────────────────────────────────────────────────────────────
 
   it("sets name on native textarea", () => {
-    (el as unknown as { name: string }).name = "message";
+    el.name = "message";
     const textarea = el.shadowRoot!.querySelector(".native-textarea") as HTMLTextAreaElement;
     expect(textarea.name).toBe("message");
   });
@@ -212,13 +212,13 @@ describe("ui-textarea", () => {
   });
 
   it("sets custom rows on native textarea", () => {
-    (el as unknown as { rows: number }).rows = 8;
+    el.rows = 8;
     const textarea = el.shadowRoot!.querySelector(".native-textarea") as HTMLTextAreaElement;
     expect(Number(textarea.rows)).toBe(8);
   });
 
   it("reflects rows to attribute", () => {
-    (el as unknown as { rows: number }).rows = 6;
+    el.rows = 6;
     expect(el.getAttribute("rows")).toBe("6");
   });
 
@@ -231,25 +231,25 @@ describe("ui-textarea", () => {
   // ── Maxlength ────────────────────────────────────────────────────────────
 
   it("sets maxlength on native textarea", () => {
-    (el as unknown as { maxlength: number | null }).maxlength = 500;
+    el.maxlength = 500;
     const textarea = el.shadowRoot!.querySelector(".native-textarea") as HTMLTextAreaElement;
     expect(textarea.maxLength).toBe(500);
   });
 
   it("reflects maxlength to attribute", () => {
-    (el as unknown as { maxlength: number | null }).maxlength = 200;
+    el.maxlength = 200;
     expect(el.getAttribute("maxlength")).toBe("200");
   });
 
   it("removes maxlength when set to null", () => {
-    (el as unknown as { maxlength: number | null }).maxlength = 200;
-    (el as unknown as { maxlength: number | null }).maxlength = null;
+    el.maxlength = 200;
+    el.maxlength = null;
     expect(el.hasAttribute("maxlength")).toBe(false);
   });
 
   it("removes maxlength from native textarea when set to null", () => {
-    (el as unknown as { maxlength: number | null }).maxlength = 200;
-    (el as unknown as { maxlength: number | null }).maxlength = null;
+    el.maxlength = 200;
+    el.maxlength = null;
     const textarea = el.shadowRoot!.querySelector(".native-textarea") as HTMLTextAreaElement;
     expect(textarea.hasAttribute("maxlength")).toBe(false);
   });
@@ -263,20 +263,20 @@ describe("ui-textarea", () => {
   // ── Char count ───────────────────────────────────────────────────────────
 
   it("shows char count when maxlength is set", () => {
-    (el as unknown as { maxlength: number | null }).maxlength = 500;
+    el.maxlength = 500;
     const charCount = el.shadowRoot!.querySelector(".char-count");
     expect(charCount!.textContent).toBe("0/500");
   });
 
   it("updates char count when value changes via property", () => {
-    (el as unknown as { maxlength: number | null }).maxlength = 100;
-    (el as unknown as { value: string }).value = "hello";
+    el.maxlength = 100;
+    el.value = "hello";
     const charCount = el.shadowRoot!.querySelector(".char-count");
     expect(charCount!.textContent).toBe("5/100");
   });
 
   it("updates char count on native input event", () => {
-    (el as unknown as { maxlength: number | null }).maxlength = 100;
+    el.maxlength = 100;
     const textarea = el.shadowRoot!.querySelector(".native-textarea") as HTMLTextAreaElement;
     textarea.value = "test input";
     textarea.dispatchEvent(new Event("input", { bubbles: true }));
@@ -322,14 +322,14 @@ describe("ui-textarea", () => {
   // ── Disabled state ───────────────────────────────────────────────────────
 
   it("disables native textarea when disabled", () => {
-    (el as unknown as { disabled: boolean }).disabled = true;
+    el.disabled = true;
     const textarea = el.shadowRoot!.querySelector(".native-textarea") as HTMLTextAreaElement;
     expect(textarea.disabled).toBe(true);
   });
 
   it("enables native textarea when not disabled", () => {
-    (el as unknown as { disabled: boolean }).disabled = true;
-    (el as unknown as { disabled: boolean }).disabled = false;
+    el.disabled = true;
+    el.disabled = false;
     const textarea = el.shadowRoot!.querySelector(".native-textarea") as HTMLTextAreaElement;
     expect(textarea.disabled).toBe(false);
   });
@@ -337,14 +337,14 @@ describe("ui-textarea", () => {
   // ── Readonly state ───────────────────────────────────────────────────────
 
   it("sets readOnly on native textarea when readonly", () => {
-    (el as unknown as { readonly: boolean }).readonly = true;
+    el.readonly = true;
     const textarea = el.shadowRoot!.querySelector(".native-textarea") as HTMLTextAreaElement;
     expect(textarea.readOnly).toBe(true);
   });
 
   it("removes readOnly on native textarea when not readonly", () => {
-    (el as unknown as { readonly: boolean }).readonly = true;
-    (el as unknown as { readonly: boolean }).readonly = false;
+    el.readonly = true;
+    el.readonly = false;
     const textarea = el.shadowRoot!.querySelector(".native-textarea") as HTMLTextAreaElement;
     expect(textarea.readOnly).toBe(false);
   });
@@ -352,45 +352,45 @@ describe("ui-textarea", () => {
   // ── Status icon ──────────────────────────────────────────────────────────
 
   it("shows status icon for warning", () => {
-    (el as unknown as { status: string }).status = "warning";
+    el.status = "warning";
     const icon = el.shadowRoot!.querySelector(".status-icon ui-icon");
     expect(icon!.getAttribute("name")).toBe("warning");
   });
 
   it("shows status icon for error", () => {
-    (el as unknown as { status: string }).status = "error";
+    el.status = "error";
     const icon = el.shadowRoot!.querySelector(".status-icon ui-icon");
     expect(icon!.getAttribute("name")).toBe("error");
   });
 
   it("shows status icon for success", () => {
-    (el as unknown as { status: string }).status = "success";
+    el.status = "success";
     const icon = el.shadowRoot!.querySelector(".status-icon ui-icon");
     expect(icon!.getAttribute("name")).toBe("check_circle");
   });
 
   it("shows status icon for loading", () => {
-    (el as unknown as { status: string }).status = "loading";
+    el.status = "loading";
     const icon = el.shadowRoot!.querySelector(".status-icon ui-icon");
     expect(icon!.getAttribute("name")).toBe("progress_activity");
   });
 
   it("clears status icon when status is none", () => {
-    (el as unknown as { status: string }).status = "error";
-    (el as unknown as { status: string }).status = "none";
+    el.status = "error";
+    el.status = "none";
     const icon = el.shadowRoot!.querySelector(".status-icon ui-icon");
     expect(icon!.getAttribute("name") ?? "").toBe("");
   });
 
   it("shows error icon when error boolean is set", () => {
-    (el as unknown as { error: boolean }).error = true;
+    el.error = true;
     const icon = el.shadowRoot!.querySelector(".status-icon ui-icon");
     expect(icon!.getAttribute("name")).toBe("error");
   });
 
   it("error boolean overrides status attribute", () => {
-    (el as unknown as { status: string }).status = "success";
-    (el as unknown as { error: boolean }).error = true;
+    el.status = "success";
+    el.error = true;
     const icon = el.shadowRoot!.querySelector(".status-icon ui-icon");
     expect(icon!.getAttribute("name")).toBe("error");
   });
@@ -411,52 +411,52 @@ describe("ui-textarea", () => {
   });
 
   it("sets aria-invalid='true' when status is error", () => {
-    (el as unknown as { status: string }).status = "error";
+    el.status = "error";
     const textarea = el.shadowRoot!.querySelector(".native-textarea") as HTMLTextAreaElement;
     expect(textarea.getAttribute("aria-invalid")).toBe("true");
   });
 
   it("sets aria-invalid='true' when error attribute is set", () => {
-    (el as unknown as { error: boolean }).error = true;
+    el.error = true;
     const textarea = el.shadowRoot!.querySelector(".native-textarea") as HTMLTextAreaElement;
     expect(textarea.getAttribute("aria-invalid")).toBe("true");
   });
 
   it("removes aria-invalid when status is not error", () => {
-    (el as unknown as { status: string }).status = "error";
-    (el as unknown as { status: string }).status = "none";
+    el.status = "error";
+    el.status = "none";
     const textarea = el.shadowRoot!.querySelector(".native-textarea") as HTMLTextAreaElement;
     expect(textarea.hasAttribute("aria-invalid")).toBe(false);
   });
 
   it("sets aria-disabled='true' when disabled", () => {
-    (el as unknown as { disabled: boolean }).disabled = true;
+    el.disabled = true;
     expect(el.getAttribute("aria-disabled")).toBe("true");
   });
 
   it("removes aria-disabled when not disabled", () => {
-    (el as unknown as { disabled: boolean }).disabled = true;
-    (el as unknown as { disabled: boolean }).disabled = false;
+    el.disabled = true;
+    el.disabled = false;
     expect(el.hasAttribute("aria-disabled")).toBe(false);
   });
 
   it("sets aria-readonly on native textarea when readonly", () => {
-    (el as unknown as { readonly: boolean }).readonly = true;
+    el.readonly = true;
     const textarea = el.shadowRoot!.querySelector(".native-textarea") as HTMLTextAreaElement;
     expect(textarea.getAttribute("aria-readonly")).toBe("true");
   });
 
   it("removes aria-readonly when not readonly", () => {
-    (el as unknown as { readonly: boolean }).readonly = true;
-    (el as unknown as { readonly: boolean }).readonly = false;
+    el.readonly = true;
+    el.readonly = false;
     const textarea = el.shadowRoot!.querySelector(".native-textarea") as HTMLTextAreaElement;
     expect(textarea.hasAttribute("aria-readonly")).toBe(false);
   });
 
   it("sets aria-label from host aria-label attribute", () => {
     el.setAttribute("aria-label", "Message");
-    (el as unknown as { disabled: boolean }).disabled = true;
-    (el as unknown as { disabled: boolean }).disabled = false;
+    el.disabled = true;
+    el.disabled = false;
     const textarea = el.shadowRoot!.querySelector(".native-textarea") as HTMLTextAreaElement;
     expect(textarea.getAttribute("aria-label")).toBe("Message");
   });
@@ -555,14 +555,14 @@ describe("ui-textarea", () => {
   it("delegates focus to native textarea", () => {
     const textarea = el.shadowRoot!.querySelector(".native-textarea") as HTMLTextAreaElement;
     const spy = vi.spyOn(textarea, "focus");
-    (el as unknown as { focus: () => void }).focus();
+    el.focus();
     expect(spy).toHaveBeenCalled();
   });
 
   it("delegates blur to native textarea", () => {
     const textarea = el.shadowRoot!.querySelector(".native-textarea") as HTMLTextAreaElement;
     const spy = vi.spyOn(textarea, "blur");
-    (el as unknown as { blur: () => void }).blur();
+    el.blur();
     expect(spy).toHaveBeenCalled();
   });
 
@@ -617,36 +617,36 @@ describe("ui-textarea", () => {
 
   it("syncs size from attribute to property", () => {
     el.setAttribute("size", "l");
-    expect((el as unknown as { size: string }).size).toBe("l");
+    expect(el.size).toBe("l");
   });
 
   it("syncs status from attribute to property", () => {
     el.setAttribute("status", "warning");
-    expect((el as unknown as { status: string }).status).toBe("warning");
+    expect(el.status).toBe("warning");
   });
 
   it("syncs disabled from attribute to property", () => {
     el.setAttribute("disabled", "");
-    expect((el as unknown as { disabled: boolean }).disabled).toBe(true);
+    expect(el.disabled).toBe(true);
   });
 
   it("syncs readonly from attribute to property", () => {
     el.setAttribute("readonly", "");
-    expect((el as unknown as { readonly: boolean }).readonly).toBe(true);
+    expect(el.readonly).toBe(true);
   });
 
   it("syncs error from attribute to property", () => {
     el.setAttribute("error", "");
-    expect((el as unknown as { error: boolean }).error).toBe(true);
+    expect(el.error).toBe(true);
   });
 
   it("syncs rows from attribute to property", () => {
     el.setAttribute("rows", "12");
-    expect((el as unknown as { rows: number }).rows).toBe(12);
+    expect(el.rows).toBe(12);
   });
 
   it("syncs maxlength from attribute to property", () => {
     el.setAttribute("maxlength", "250");
-    expect((el as unknown as { maxlength: number | null }).maxlength).toBe(250);
+    expect(el.maxlength).toBe(250);
   });
 });

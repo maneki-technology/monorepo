@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import "./ui-breadcrumb-item.js";
 
 describe("ui-breadcrumb-item", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-breadcrumb-item"];
 
   beforeEach(() => {
     document.body.innerHTML = "";
@@ -19,49 +19,49 @@ describe("ui-breadcrumb-item", () => {
   // ── Default attributes ───────────────────────────────────────────────────
 
   it("defaults size to 'm'", () => {
-    expect((el as unknown as { size: string }).size).toBe("m");
+    expect(el.size).toBe("m");
   });
 
   // ── Size attribute ──────────────────────────────────────────────────────
 
   it("reflects size='s' to attribute", () => {
-    (el as unknown as { size: string }).size = "s";
+    el.size = "s";
     expect(el.getAttribute("size")).toBe("s");
   });
 
   it("reflects size='m' to attribute", () => {
-    (el as unknown as { size: string }).size = "m";
+    el.size = "m";
     expect(el.getAttribute("size")).toBe("m");
   });
 
   it("reflects size='l' to attribute", () => {
-    (el as unknown as { size: string }).size = "l";
+    el.size = "l";
     expect(el.getAttribute("size")).toBe("l");
   });
 
   // ── href attribute ──────────────────────────────────────────────────────
 
   it("reflects href to attribute", () => {
-    (el as unknown as { href: string | null }).href = "/home";
+    el.href = "/home";
     expect(el.getAttribute("href")).toBe("/home");
   });
 
   it("removes href attribute when set to null", () => {
-    (el as unknown as { href: string | null }).href = "/home";
-    (el as unknown as { href: string | null }).href = null;
+    el.href = "/home";
+    el.href = null;
     expect(el.hasAttribute("href")).toBe(false);
   });
 
   // ── disabled attribute ──────────────────────────────────────────────────
 
   it("sets disabled attribute when property is true", () => {
-    (el as unknown as { disabled: boolean }).disabled = true;
+    el.disabled = true;
     expect(el.hasAttribute("disabled")).toBe(true);
   });
 
   it("removes disabled attribute when property is false", () => {
-    (el as unknown as { disabled: boolean }).disabled = true;
-    (el as unknown as { disabled: boolean }).disabled = false;
+    el.disabled = true;
+    el.disabled = false;
     expect(el.hasAttribute("disabled")).toBe(false);
   });
 

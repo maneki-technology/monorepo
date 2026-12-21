@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import "./ui-card.js";
 
 describe("ui-card", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-card"];
 
   beforeEach(() => {
     document.body.innerHTML = "";
@@ -19,66 +19,66 @@ describe("ui-card", () => {
   // ── Default attributes ───────────────────────────────────────────────────
 
   it("defaults size to 'm'", () => {
-    expect((el as unknown as { size: string }).size).toBe("m");
+    expect(el.size).toBe("m");
   });
 
   it("defaults elevation to '02'", () => {
-    expect((el as unknown as { elevation: string }).elevation).toBe("02");
+    expect(el.elevation).toBe("02");
   });
 
   it("defaults bordered to false", () => {
-    expect((el as unknown as { bordered: boolean }).bordered).toBe(false);
+    expect(el.bordered).toBe(false);
   });
 
   // ── Size attribute ──────────────────────────────────────────────────────
 
   it("reflects size='s' to attribute", () => {
-    (el as unknown as { size: string }).size = "s";
+    el.size = "s";
     expect(el.getAttribute("size")).toBe("s");
   });
 
   it("reflects size='m' to attribute", () => {
-    (el as unknown as { size: string }).size = "m";
+    el.size = "m";
     expect(el.getAttribute("size")).toBe("m");
   });
 
   it("reflects size='l' to attribute", () => {
-    (el as unknown as { size: string }).size = "l";
+    el.size = "l";
     expect(el.getAttribute("size")).toBe("l");
   });
 
   // ── Elevation attribute ─────────────────────────────────────────────────
 
   it("reflects elevation='00' to attribute", () => {
-    (el as unknown as { elevation: string }).elevation = "00";
+    el.elevation = "00";
     expect(el.getAttribute("elevation")).toBe("00");
   });
 
   it("reflects elevation='01' to attribute", () => {
-    (el as unknown as { elevation: string }).elevation = "01";
+    el.elevation = "01";
     expect(el.getAttribute("elevation")).toBe("01");
   });
 
   it("reflects elevation='02' to attribute", () => {
-    (el as unknown as { elevation: string }).elevation = "02";
+    el.elevation = "02";
     expect(el.getAttribute("elevation")).toBe("02");
   });
 
   it("reflects elevation='04' to attribute", () => {
-    (el as unknown as { elevation: string }).elevation = "04";
+    el.elevation = "04";
     expect(el.getAttribute("elevation")).toBe("04");
   });
 
   // ── Bordered attribute ──────────────────────────────────────────────────
 
   it("sets bordered attribute when property is true", () => {
-    (el as unknown as { bordered: boolean }).bordered = true;
+    el.bordered = true;
     expect(el.hasAttribute("bordered")).toBe(true);
   });
 
   it("removes bordered attribute when property is false", () => {
-    (el as unknown as { bordered: boolean }).bordered = true;
-    (el as unknown as { bordered: boolean }).bordered = false;
+    el.bordered = true;
+    el.bordered = false;
     expect(el.hasAttribute("bordered")).toBe(false);
   });
 

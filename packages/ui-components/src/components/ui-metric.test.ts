@@ -4,7 +4,7 @@ import type { MetricSize, MetricOrientation, MetricDelta } from "./ui-metric.js"
 import { STYLES } from "./ui-metric.styles.js";
 
 describe("ui-metric", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-metric"];
 
   beforeEach(() => {
     document.body.innerHTML = "";
@@ -97,7 +97,7 @@ describe("ui-metric", () => {
   // ── Delta attribute ───────────────────────────────────────────────────────
 
   it("defaults delta to 'none'", () => {
-    expect((el as unknown as { delta: MetricDelta }).delta).toBe("none");
+    expect(el.delta).toBe("none");
   });
 
   it("sets delta='up' attribute", () => {
@@ -226,26 +226,26 @@ describe("ui-metric", () => {
   // ── Size attribute ────────────────────────────────────────────────────────
 
   it("defaults size to 's'", () => {
-    expect((el as unknown as { size: MetricSize }).size).toBe("s");
+    expect(el.size).toBe("s");
   });
 
   it("reflects size='xs' to attribute", () => {
-    (el as unknown as { size: MetricSize }).size = "xs";
+    el.size = "xs";
     expect(el.getAttribute("size")).toBe("xs");
   });
 
   it("reflects size='s' to attribute", () => {
-    (el as unknown as { size: MetricSize }).size = "s";
+    el.size = "s";
     expect(el.getAttribute("size")).toBe("s");
   });
 
   it("reflects size='m' to attribute", () => {
-    (el as unknown as { size: MetricSize }).size = "m";
+    el.size = "m";
     expect(el.getAttribute("size")).toBe("m");
   });
 
   it("reflects size='l' to attribute", () => {
-    (el as unknown as { size: MetricSize }).size = "l";
+    el.size = "l";
     expect(el.getAttribute("size")).toBe("l");
   });
 
@@ -277,11 +277,11 @@ describe("ui-metric", () => {
   // ── Orientation attribute ─────────────────────────────────────────────────
 
   it("defaults orientation to 'vertical'", () => {
-    expect((el as unknown as { orientation: MetricOrientation }).orientation).toBe("vertical");
+    expect(el.orientation).toBe("vertical");
   });
 
   it("reflects orientation='horizontal' to attribute", () => {
-    (el as unknown as { orientation: MetricOrientation }).orientation = "horizontal";
+    el.orientation = "horizontal";
     expect(el.getAttribute("orientation")).toBe("horizontal");
   });
 

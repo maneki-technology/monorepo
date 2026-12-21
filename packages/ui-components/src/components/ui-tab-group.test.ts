@@ -3,7 +3,7 @@ import "./ui-tab-group.js";
 import "./ui-tab-item.js";
 
 describe("ui-tab-group", () => {
-  let group: HTMLElement;
+  let group: HTMLElementTagNameMap["ui-tab-group"];
 
   beforeEach(() => {
     document.body.innerHTML = "";
@@ -50,26 +50,26 @@ describe("ui-tab-group", () => {
 
   it("defaults size to 'm'", () => {
     expect(group.getAttribute("size")).toBeNull();
-    expect((group as unknown as { size: string }).size).toBe("m");
+    expect(group.size).toBe("m");
   });
 
   it("defaults orientation to 'horizontal'", () => {
     expect(group.getAttribute("orientation")).toBeNull();
-    expect((group as unknown as { orientation: string }).orientation).toBe("horizontal");
+    expect(group.orientation).toBe("horizontal");
   });
 
   // ── Property accessors ──────────────────────────────────────────────────
 
   it("gets/sets size property", () => {
-    (group as unknown as { size: string }).size = "s";
+    group.size = "s";
     expect(group.getAttribute("size")).toBe("s");
-    expect((group as unknown as { size: string }).size).toBe("s");
+    expect(group.size).toBe("s");
   });
 
   it("gets/sets orientation property", () => {
-    (group as unknown as { orientation: string }).orientation = "vertical";
+    group.orientation = "vertical";
     expect(group.getAttribute("orientation")).toBe("vertical");
-    expect((group as unknown as { orientation: string }).orientation).toBe("vertical");
+    expect(group.orientation).toBe("vertical");
   });
 
   // ── ARIA orientation ──────────────────────────────────────────────────
@@ -333,13 +333,13 @@ describe("ui-tab-group", () => {
 
   it("defaults overflow to 'scroll'", () => {
     expect(group.getAttribute("overflow")).toBeNull();
-    expect((group as unknown as { overflow: string }).overflow).toBe("scroll");
+    expect(group.overflow).toBe("scroll");
   });
 
   it("gets/sets overflow property", () => {
-    (group as unknown as { overflow: string }).overflow = "menu";
+    group.overflow = "menu";
     expect(group.getAttribute("overflow")).toBe("menu");
-    expect((group as unknown as { overflow: string }).overflow).toBe("menu");
+    expect(group.overflow).toBe("menu");
   });
 
   // ── More button ──────────────────────────────────────────────────────────
@@ -399,7 +399,7 @@ describe("ui-tab-group", () => {
   // ── Closable propagation ─────────────────────────────────────────────────
 
   it("defaults closable to false", () => {
-    expect((group as unknown as { closable: boolean }).closable).toBe(false);
+    expect(group.closable).toBe(false);
   });
 
   it("propagates closable to children", async () => {

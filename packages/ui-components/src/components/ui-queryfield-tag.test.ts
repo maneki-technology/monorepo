@@ -1,10 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import "./ui-queryfield-tag.js";
-import type { QueryfieldTagSize } from "./ui-queryfield-tag.js";
 import { TAG_STYLES } from "./ui-queryfield-tag.styles.js";
 
 describe("ui-queryfield-tag", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-queryfield-tag"];
 
   beforeEach(() => {
     document.body.innerHTML = "";
@@ -131,40 +130,40 @@ describe("ui-queryfield-tag", () => {
 
   it("size getter returns current attribute", () => {
     el.setAttribute("size", "l");
-    expect((el as unknown as { size: QueryfieldTagSize }).size).toBe("l");
+    expect(el.size).toBe("l");
   });
 
   it("size setter updates attribute", () => {
-    (el as unknown as { size: QueryfieldTagSize }).size = "s";
+    el.size = "s";
     expect(el.getAttribute("size")).toBe("s");
   });
 
   it("category getter returns current attribute", () => {
     el.setAttribute("category", "Status");
-    expect((el as unknown as { category: string }).category).toBe("Status");
+    expect(el.category).toBe("Status");
   });
 
   it("category setter updates attribute", () => {
-    (el as unknown as { category: string }).category = "Region";
+    el.category = "Region";
     expect(el.getAttribute("category")).toBe("Region");
   });
 
   it("expression getter returns current attribute", () => {
     el.setAttribute("expression", "contains foo");
-    expect((el as unknown as { expression: string }).expression).toBe("contains foo");
+    expect(el.expression).toBe("contains foo");
   });
 
   it("expression setter updates attribute", () => {
-    (el as unknown as { expression: string }).expression = "not bar";
+    el.expression = "not bar";
     expect(el.getAttribute("expression")).toBe("not bar");
   });
 
   it("category getter defaults to empty string", () => {
-    expect((el as unknown as { category: string }).category).toBe("");
+    expect(el.category).toBe("");
   });
 
   it("expression getter defaults to empty string", () => {
-    expect((el as unknown as { expression: string }).expression).toBe("");
+    expect(el.expression).toBe("");
   });
 
   // ── Expression parsing ────────────────────────────────────────────────────

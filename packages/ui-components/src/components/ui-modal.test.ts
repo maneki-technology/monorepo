@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import "./ui-modal.js";
 
 describe("ui-modal", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-modal"];
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -24,70 +24,70 @@ describe("ui-modal", () => {
   // ── Default attributes ───────────────────────────────────────────────────
 
   it("defaults size to 'm'", () => {
-    expect((el as unknown as { size: string }).size).toBe("m");
+    expect(el.size).toBe("m");
   });
 
   it("defaults layout to 'auto'", () => {
-    expect((el as unknown as { layout: string }).layout).toBe("auto");
+    expect(el.layout).toBe("auto");
   });
 
   it("defaults open to false", () => {
-    expect((el as unknown as { open: boolean }).open).toBe(false);
+    expect(el.open).toBe(false);
   });
 
   it("defaults dismissible to false", () => {
-    expect((el as unknown as { dismissible: boolean }).dismissible).toBe(false);
+    expect(el.dismissible).toBe(false);
   });
 
   // ── Size attribute ──────────────────────────────────────────────────────
 
   it("reflects size='s' to attribute", () => {
-    (el as unknown as { size: string }).size = "s";
+    el.size = "s";
     expect(el.getAttribute("size")).toBe("s");
   });
 
   it("reflects size='m' to attribute", () => {
-    (el as unknown as { size: string }).size = "m";
+    el.size = "m";
     expect(el.getAttribute("size")).toBe("m");
   });
 
   it("reflects size='l' to attribute", () => {
-    (el as unknown as { size: string }).size = "l";
+    el.size = "l";
     expect(el.getAttribute("size")).toBe("l");
   });
 
   it("reads size from attribute", () => {
     el.setAttribute("size", "l");
-    expect((el as unknown as { size: string }).size).toBe("l");
+    expect(el.size).toBe("l");
   });
 
   // ── Layout attribute ────────────────────────────────────────────────────
 
   it("reflects layout='auto' to attribute", () => {
-    (el as unknown as { layout: string }).layout = "auto";
+    el.layout = "auto";
     expect(el.getAttribute("layout")).toBe("auto");
   });
 
   it("reflects layout='fluid' to attribute", () => {
-    (el as unknown as { layout: string }).layout = "fluid";
+    el.layout = "fluid";
     expect(el.getAttribute("layout")).toBe("fluid");
   });
 
   it("reads layout from attribute", () => {
     el.setAttribute("layout", "fluid");
-    expect((el as unknown as { layout: string }).layout).toBe("fluid");
+    expect(el.layout).toBe("fluid");
   });
 
   // ── Open/close ──────────────────────────────────────────────────────────
 
   it("sets open attribute when open property is true", () => {
-    (el as unknown as { open: boolean }).open = true;
+    el.open = true;
     expect(el.hasAttribute("open")).toBe(true);
   });
 
   it("removes open attribute when open property is false", () => {
-    (el as unknown as { open: boolean }).open = true;
-    (el as unknown as { open: boolean }).open = false;
+    el.open = true;
+    el.open = false;
     expect(el.hasAttribute("open")).toBe(false);
   });
 
@@ -97,36 +97,36 @@ describe("ui-modal", () => {
 
   it("host has open attribute when opened via setAttribute", () => {
     el.setAttribute("open", "");
-    expect((el as unknown as { open: boolean }).open).toBe(true);
+    expect(el.open).toBe(true);
   });
 
   it("show() sets open attribute", () => {
-    (el as unknown as { show: () => void }).show();
+    el.show();
     expect(el.hasAttribute("open")).toBe(true);
   });
 
   it("close() removes open attribute", () => {
-    (el as unknown as { open: boolean }).open = true;
-    (el as unknown as { close: () => void }).close();
+    el.open = true;
+    el.close();
     vi.advanceTimersByTime(250);
     expect(el.hasAttribute("open")).toBe(false);
   });
 
   it("close() dispatches close event after animation", () => {
-    (el as unknown as { open: boolean }).open = true;
+    el.open = true;
     let eventFired = false;
     el.addEventListener("close", () => {
       eventFired = true;
     });
-    (el as unknown as { close: () => void }).close();
+    el.close();
     expect(eventFired).toBe(false);
     vi.advanceTimersByTime(250);
     expect(eventFired).toBe(true);
   });
 
   it("close() removes open attribute after animation", () => {
-    (el as unknown as { open: boolean }).open = true;
-    (el as unknown as { close: () => void }).close();
+    el.open = true;
+    el.close();
     expect(el.hasAttribute("open")).toBe(true);
     vi.advanceTimersByTime(250);
     expect(el.hasAttribute("open")).toBe(false);
@@ -135,13 +135,13 @@ describe("ui-modal", () => {
   // ── Dismissible attribute ───────────────────────────────────────────────
 
   it("sets dismissible attribute when property is true", () => {
-    (el as unknown as { dismissible: boolean }).dismissible = true;
+    el.dismissible = true;
     expect(el.hasAttribute("dismissible")).toBe(true);
   });
 
   it("removes dismissible attribute when property is false", () => {
-    (el as unknown as { dismissible: boolean }).dismissible = true;
-    (el as unknown as { dismissible: boolean }).dismissible = false;
+    el.dismissible = true;
+    el.dismissible = false;
     expect(el.hasAttribute("dismissible")).toBe(false);
   });
 
@@ -244,7 +244,7 @@ describe("ui-modal", () => {
     el.addEventListener("close", (e: Event) => {
       event = e as CustomEvent;
     });
-    (el as unknown as { close: () => void }).close();
+    el.close();
     vi.advanceTimersByTime(250);
     expect(event).toBeTruthy();
     expect(event!.bubbles).toBe(true);
@@ -257,7 +257,7 @@ describe("ui-modal", () => {
     el.addEventListener("close", (e: Event) => {
       event = e as CustomEvent;
     });
-    (el as unknown as { close: () => void }).close();
+    el.close();
     vi.advanceTimersByTime(250);
     expect(event).toBeTruthy();
   });
@@ -507,12 +507,12 @@ describe("ui-modal", () => {
 
   it("accepts fluid layout attribute", () => {
     el.setAttribute("layout", "fluid");
-    expect((el as unknown as { layout: string }).layout).toBe("fluid");
+    expect(el.layout).toBe("fluid");
   });
 
   it("accepts auto layout attribute", () => {
     el.setAttribute("layout", "auto");
-    expect((el as unknown as { layout: string }).layout).toBe("auto");
+    expect(el.layout).toBe("auto");
   });
 
   // ── Multiple modals ─────────────────────────────────────────────────────

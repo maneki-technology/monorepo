@@ -3,7 +3,7 @@ import "./ui-input.js";
 import "./ui-input.js";
 
 describe("ui-input", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-input"];
 
   beforeEach(() => {
     document.body.innerHTML = "";
@@ -24,154 +24,154 @@ describe("ui-input", () => {
   // ── Default attributes ───────────────────────────────────────────────────
 
   it("defaults size to 'm'", () => {
-    expect((el as unknown as { size: string }).size).toBe("m");
+    expect(el.size).toBe("m");
   });
 
   it("defaults type to 'text'", () => {
-    expect((el as unknown as { type: string }).type).toBe("text");
+    expect(el.type).toBe("text");
   });
 
   it("defaults status to 'none'", () => {
-    expect((el as unknown as { status: string }).status).toBe("none");
+    expect(el.status).toBe("none");
   });
 
   it("defaults value to empty string", () => {
-    expect((el as unknown as { value: string }).value).toBe("");
+    expect(el.value).toBe("");
   });
 
   it("defaults disabled to false", () => {
-    expect((el as unknown as { disabled: boolean }).disabled).toBe(false);
+    expect(el.disabled).toBe(false);
   });
 
   it("defaults readonly to false", () => {
-    expect((el as unknown as { readonly: boolean }).readonly).toBe(false);
+    expect(el.readonly).toBe(false);
   });
 
   it("defaults error to false", () => {
-    expect((el as unknown as { error: boolean }).error).toBe(false);
+    expect(el.error).toBe(false);
   });
 
   it("defaults name to empty string", () => {
-    expect((el as unknown as { name: string }).name).toBe("");
+    expect(el.name).toBe("");
   });
 
   it("defaults placeholder to empty string", () => {
-    expect((el as unknown as { placeholder: string }).placeholder).toBe("");
+    expect(el.placeholder).toBe("");
   });
 
   // ── Size attribute ───────────────────────────────────────────────────────
 
   it("reflects size='s' to attribute", () => {
-    (el as unknown as { size: string }).size = "s";
+    el.size = "s";
     expect(el.getAttribute("size")).toBe("s");
   });
 
   it("reflects size='m' to attribute", () => {
-    (el as unknown as { size: string }).size = "m";
+    el.size = "m";
     expect(el.getAttribute("size")).toBe("m");
   });
 
   it("reflects size='l' to attribute", () => {
-    (el as unknown as { size: string }).size = "l";
+    el.size = "l";
     expect(el.getAttribute("size")).toBe("l");
   });
 
   // ── Type attribute ───────────────────────────────────────────────────────
 
   it("reflects type='text' to attribute", () => {
-    (el as unknown as { type: string }).type = "text";
+    el.type = "text";
     expect(el.getAttribute("type")).toBe("text");
   });
 
   it("reflects type='numeric' to attribute", () => {
-    (el as unknown as { type: string }).type = "numeric";
+    el.type = "numeric";
     expect(el.getAttribute("type")).toBe("numeric");
   });
 
   it("reflects type='clearable' to attribute", () => {
-    (el as unknown as { type: string }).type = "clearable";
+    el.type = "clearable";
     expect(el.getAttribute("type")).toBe("clearable");
   });
 
   // ── Status attribute ─────────────────────────────────────────────────────
 
   it("reflects status='warning' to attribute", () => {
-    (el as unknown as { status: string }).status = "warning";
+    el.status = "warning";
     expect(el.getAttribute("status")).toBe("warning");
   });
 
   it("reflects status='error' to attribute", () => {
-    (el as unknown as { status: string }).status = "error";
+    el.status = "error";
     expect(el.getAttribute("status")).toBe("error");
   });
 
   it("reflects status='success' to attribute", () => {
-    (el as unknown as { status: string }).status = "success";
+    el.status = "success";
     expect(el.getAttribute("status")).toBe("success");
   });
 
   it("reflects status='loading' to attribute", () => {
-    (el as unknown as { status: string }).status = "loading";
+    el.status = "loading";
     expect(el.getAttribute("status")).toBe("loading");
   });
 
   // ── Boolean attributes ───────────────────────────────────────────────────
 
   it("sets disabled attribute when property is true", () => {
-    (el as unknown as { disabled: boolean }).disabled = true;
+    el.disabled = true;
     expect(el.hasAttribute("disabled")).toBe(true);
   });
 
   it("removes disabled attribute when property is false", () => {
-    (el as unknown as { disabled: boolean }).disabled = true;
-    (el as unknown as { disabled: boolean }).disabled = false;
+    el.disabled = true;
+    el.disabled = false;
     expect(el.hasAttribute("disabled")).toBe(false);
   });
 
   it("sets readonly attribute when property is true", () => {
-    (el as unknown as { readonly: boolean }).readonly = true;
+    el.readonly = true;
     expect(el.hasAttribute("readonly")).toBe(true);
   });
 
   it("removes readonly attribute when property is false", () => {
-    (el as unknown as { readonly: boolean }).readonly = true;
-    (el as unknown as { readonly: boolean }).readonly = false;
+    el.readonly = true;
+    el.readonly = false;
     expect(el.hasAttribute("readonly")).toBe(false);
   });
 
   it("sets error attribute when property is true", () => {
-    (el as unknown as { error: boolean }).error = true;
+    el.error = true;
     expect(el.hasAttribute("error")).toBe(true);
   });
 
   it("removes error attribute when property is false", () => {
-    (el as unknown as { error: boolean }).error = true;
-    (el as unknown as { error: boolean }).error = false;
+    el.error = true;
+    el.error = false;
     expect(el.hasAttribute("error")).toBe(false);
   });
 
   // ── Value ────────────────────────────────────────────────────────────────
 
   it("sets value on native input", () => {
-    (el as unknown as { value: string }).value = "hello";
+    el.value = "hello";
     const input = el.shadowRoot!.querySelector(".native-input") as HTMLInputElement;
     expect(input.value).toBe("hello");
   });
 
   it("reflects value to attribute", () => {
-    (el as unknown as { value: string }).value = "test";
+    el.value = "test";
     expect(el.getAttribute("value")).toBe("test");
   });
 
   it("syncs value from attribute", () => {
     el.setAttribute("value", "from-attr");
-    expect((el as unknown as { value: string }).value).toBe("from-attr");
+    expect(el.value).toBe("from-attr");
   });
 
   // ── Placeholder ──────────────────────────────────────────────────────────
 
   it("sets placeholder on native input", () => {
-    (el as unknown as { placeholder: string }).placeholder = "Enter text...";
+    el.placeholder = "Enter text...";
     const input = el.shadowRoot!.querySelector(".native-input") as HTMLInputElement;
     expect(input.placeholder).toBe("Enter text...");
   });
@@ -179,7 +179,7 @@ describe("ui-input", () => {
   // ── Name ─────────────────────────────────────────────────────────────────
 
   it("sets name on native input", () => {
-    (el as unknown as { name: string }).name = "username";
+    el.name = "username";
     const input = el.shadowRoot!.querySelector(".native-input") as HTMLInputElement;
     expect(input.name).toBe("username");
   });
@@ -248,37 +248,37 @@ describe("ui-input", () => {
   });
 
   it("sets aria-invalid='true' when status is error", () => {
-    (el as unknown as { status: string }).status = "error";
+    el.status = "error";
     const input = el.shadowRoot!.querySelector(".native-input") as HTMLInputElement;
     expect(input.getAttribute("aria-invalid")).toBe("true");
   });
 
   it("sets aria-invalid='true' when error attribute is set", () => {
-    (el as unknown as { error: boolean }).error = true;
+    el.error = true;
     const input = el.shadowRoot!.querySelector(".native-input") as HTMLInputElement;
     expect(input.getAttribute("aria-invalid")).toBe("true");
   });
 
   it("removes aria-invalid when status is not error", () => {
-    (el as unknown as { status: string }).status = "error";
-    (el as unknown as { status: string }).status = "none";
+    el.status = "error";
+    el.status = "none";
     const input = el.shadowRoot!.querySelector(".native-input") as HTMLInputElement;
     expect(input.hasAttribute("aria-invalid")).toBe(false);
   });
 
   it("sets aria-disabled='true' when disabled", () => {
-    (el as unknown as { disabled: boolean }).disabled = true;
+    el.disabled = true;
     expect(el.getAttribute("aria-disabled")).toBe("true");
   });
 
   it("removes aria-disabled when not disabled", () => {
-    (el as unknown as { disabled: boolean }).disabled = true;
-    (el as unknown as { disabled: boolean }).disabled = false;
+    el.disabled = true;
+    el.disabled = false;
     expect(el.hasAttribute("aria-disabled")).toBe(false);
   });
 
   it("sets aria-readonly on native input when readonly", () => {
-    (el as unknown as { readonly: boolean }).readonly = true;
+    el.readonly = true;
     const input = el.shadowRoot!.querySelector(".native-input") as HTMLInputElement;
     expect(input.getAttribute("aria-readonly")).toBe("true");
   });
@@ -286,8 +286,8 @@ describe("ui-input", () => {
   it("sets aria-label from host aria-label attribute", () => {
     el.setAttribute("aria-label", "Username");
     // re-trigger _syncAria by toggling disabled
-    (el as unknown as { disabled: boolean }).disabled = true;
-    (el as unknown as { disabled: boolean }).disabled = false;
+    el.disabled = true;
+    el.disabled = false;
     const input = el.shadowRoot!.querySelector(".native-input") as HTMLInputElement;
     expect(input.getAttribute("aria-label")).toBe("Username");
   });
@@ -295,14 +295,14 @@ describe("ui-input", () => {
   // ── Disabled state ───────────────────────────────────────────────────────
 
   it("disables native input when disabled", () => {
-    (el as unknown as { disabled: boolean }).disabled = true;
+    el.disabled = true;
     const input = el.shadowRoot!.querySelector(".native-input") as HTMLInputElement;
     expect(input.disabled).toBe(true);
   });
 
   it("enables native input when not disabled", () => {
-    (el as unknown as { disabled: boolean }).disabled = true;
-    (el as unknown as { disabled: boolean }).disabled = false;
+    el.disabled = true;
+    el.disabled = false;
     const input = el.shadowRoot!.querySelector(".native-input") as HTMLInputElement;
     expect(input.disabled).toBe(false);
   });
@@ -310,7 +310,7 @@ describe("ui-input", () => {
   // ── Readonly state ───────────────────────────────────────────────────────
 
   it("sets readOnly on native input when readonly", () => {
-    (el as unknown as { readonly: boolean }).readonly = true;
+    el.readonly = true;
     const input = el.shadowRoot!.querySelector(".native-input") as HTMLInputElement;
     expect(input.readOnly).toBe(true);
   });
@@ -318,38 +318,38 @@ describe("ui-input", () => {
   // ── Status icon ──────────────────────────────────────────────────────────
 
   it("shows status icon for warning", () => {
-    (el as unknown as { status: string }).status = "warning";
+    el.status = "warning";
     const icon = el.shadowRoot!.querySelector(".status-icon ui-icon");
     expect(icon!.getAttribute("name")).toBe("warning");
   });
 
   it("shows status icon for error", () => {
-    (el as unknown as { status: string }).status = "error";
+    el.status = "error";
     const icon = el.shadowRoot!.querySelector(".status-icon ui-icon");
     expect(icon!.getAttribute("name")).toBe("error");
   });
 
   it("shows status icon for success", () => {
-    (el as unknown as { status: string }).status = "success";
+    el.status = "success";
     const icon = el.shadowRoot!.querySelector(".status-icon ui-icon");
     expect(icon!.getAttribute("name")).toBe("check_circle");
   });
 
   it("shows status icon for loading", () => {
-    (el as unknown as { status: string }).status = "loading";
+    el.status = "loading";
     const icon = el.shadowRoot!.querySelector(".status-icon ui-icon");
     expect(icon!.getAttribute("name")).toBe("progress_activity");
   });
 
   it("clears status icon when status is none", () => {
-    (el as unknown as { status: string }).status = "error";
-    (el as unknown as { status: string }).status = "none";
+    el.status = "error";
+    el.status = "none";
     const icon = el.shadowRoot!.querySelector(".status-icon ui-icon");
     expect(icon!.getAttribute("name") ?? "").toBe("");
   });
 
   it("shows error icon when error boolean is set", () => {
-    (el as unknown as { error: boolean }).error = true;
+    el.error = true;
     const icon = el.shadowRoot!.querySelector(".status-icon ui-icon");
     expect(icon!.getAttribute("name")).toBe("error");
   });
@@ -396,8 +396,8 @@ describe("ui-input", () => {
   // ── Clear event ──────────────────────────────────────────────────────────
 
   it("dispatches clear event when clear button is clicked", () => {
-    (el as unknown as { type: string }).type = "clearable";
-    (el as unknown as { value: string }).value = "some text";
+    el.type = "clearable";
+    el.value = "some text";
     let cleared = false;
     el.addEventListener("clear", () => {
       cleared = true;
@@ -408,16 +408,16 @@ describe("ui-input", () => {
   });
 
   it("clears value when clear button is clicked", () => {
-    (el as unknown as { type: string }).type = "clearable";
-    (el as unknown as { value: string }).value = "some text";
+    el.type = "clearable";
+    el.value = "some text";
     const clearBtn = el.shadowRoot!.querySelector(".clear-btn") as HTMLButtonElement;
     clearBtn.click();
-    expect((el as unknown as { value: string }).value).toBe("");
+    expect(el.value).toBe("");
   });
 
   it("dispatches input event after clear", () => {
-    (el as unknown as { type: string }).type = "clearable";
-    (el as unknown as { value: string }).value = "some text";
+    el.type = "clearable";
+    el.value = "some text";
     let inputDetail: { value: string } | null = null;
     el.addEventListener("input", ((e: CustomEvent) => {
       inputDetail = e.detail;
@@ -430,14 +430,14 @@ describe("ui-input", () => {
   // ── Clear button visibility ──────────────────────────────────────────────
 
   it("clear button has has-value class when value is set", () => {
-    (el as unknown as { type: string }).type = "clearable";
-    (el as unknown as { value: string }).value = "text";
+    el.type = "clearable";
+    el.value = "text";
     const clearBtn = el.shadowRoot!.querySelector(".clear-btn") as HTMLButtonElement;
     expect(clearBtn.classList.contains("has-value")).toBe(true);
   });
 
   it("clear button does not have has-value class when value is empty", () => {
-    (el as unknown as { type: string }).type = "clearable";
+    el.type = "clearable";
     const clearBtn = el.shadowRoot!.querySelector(".clear-btn") as HTMLButtonElement;
     expect(clearBtn.classList.contains("has-value")).toBe(false);
   });
@@ -445,38 +445,38 @@ describe("ui-input", () => {
   // ── Numeric controls ─────────────────────────────────────────────────────
 
   it("increments value on up button click", () => {
-    (el as unknown as { type: string }).type = "numeric";
-    (el as unknown as { value: string }).value = "5";
+    el.type = "numeric";
+    el.value = "5";
     const upBtn = el.shadowRoot!.querySelector(".spinner-up") as HTMLButtonElement;
     upBtn.click();
-    expect((el as unknown as { value: string }).value).toBe("6");
+    expect(el.value).toBe("6");
   });
 
   it("decrements value on down button click", () => {
-    (el as unknown as { type: string }).type = "numeric";
-    (el as unknown as { value: string }).value = "5";
+    el.type = "numeric";
+    el.value = "5";
     const downBtn = el.shadowRoot!.querySelector(".spinner-down") as HTMLButtonElement;
     downBtn.click();
-    expect((el as unknown as { value: string }).value).toBe("4");
+    expect(el.value).toBe("4");
   });
 
   it("increments from 0 when value is empty", () => {
-    (el as unknown as { type: string }).type = "numeric";
+    el.type = "numeric";
     const upBtn = el.shadowRoot!.querySelector(".spinner-up") as HTMLButtonElement;
     upBtn.click();
-    expect((el as unknown as { value: string }).value).toBe("1");
+    expect(el.value).toBe("1");
   });
 
   it("decrements from 0 when value is empty", () => {
-    (el as unknown as { type: string }).type = "numeric";
+    el.type = "numeric";
     const downBtn = el.shadowRoot!.querySelector(".spinner-down") as HTMLButtonElement;
     downBtn.click();
-    expect((el as unknown as { value: string }).value).toBe("-1");
+    expect(el.value).toBe("-1");
   });
 
   it("dispatches input and change events on increment", () => {
-    (el as unknown as { type: string }).type = "numeric";
-    (el as unknown as { value: string }).value = "0";
+    el.type = "numeric";
+    el.value = "0";
     const events: string[] = [];
     el.addEventListener("input", () => events.push("input"));
     el.addEventListener("change", () => events.push("change"));
@@ -486,34 +486,34 @@ describe("ui-input", () => {
   });
 
   it("does not increment when disabled", () => {
-    (el as unknown as { type: string }).type = "numeric";
-    (el as unknown as { value: string }).value = "5";
-    (el as unknown as { disabled: boolean }).disabled = true;
+    el.type = "numeric";
+    el.value = "5";
+    el.disabled = true;
     // pointer-events: none prevents clicks in real browser, but we test the handler guard
     const upBtn = el.shadowRoot!.querySelector(".spinner-up") as HTMLButtonElement;
     upBtn.click();
-    expect((el as unknown as { value: string }).value).toBe("5");
+    expect(el.value).toBe("5");
   });
 
   it("does not decrement when readonly", () => {
-    (el as unknown as { type: string }).type = "numeric";
-    (el as unknown as { value: string }).value = "5";
-    (el as unknown as { readonly: boolean }).readonly = true;
+    el.type = "numeric";
+    el.value = "5";
+    el.readonly = true;
     const downBtn = el.shadowRoot!.querySelector(".spinner-down") as HTMLButtonElement;
     downBtn.click();
-    expect((el as unknown as { value: string }).value).toBe("5");
+    expect(el.value).toBe("5");
   });
 
   // ── Numeric input mode ───────────────────────────────────────────────────
 
   it("sets inputMode to numeric for numeric type", () => {
-    (el as unknown as { type: string }).type = "numeric";
+    el.type = "numeric";
     const input = el.shadowRoot!.querySelector(".native-input") as HTMLInputElement;
     expect(input.inputMode).toBe("numeric");
   });
 
   it("sets pattern for numeric type", () => {
-    (el as unknown as { type: string }).type = "numeric";
+    el.type = "numeric";
     const input = el.shadowRoot!.querySelector(".native-input") as HTMLInputElement;
     expect(input.pattern).toBe("[0-9]*");
   });
@@ -523,14 +523,14 @@ describe("ui-input", () => {
   it("delegates focus to native input", () => {
     const input = el.shadowRoot!.querySelector(".native-input") as HTMLInputElement;
     const spy = vi.spyOn(input, "focus");
-    (el as unknown as { focus: () => void }).focus();
+    el.focus();
     expect(spy).toHaveBeenCalled();
   });
 
   it("delegates blur to native input", () => {
     const input = el.shadowRoot!.querySelector(".native-input") as HTMLInputElement;
     const spy = vi.spyOn(input, "blur");
-    (el as unknown as { blur: () => void }).blur();
+    el.blur();
     expect(spy).toHaveBeenCalled();
   });
 
@@ -611,7 +611,7 @@ describe("ui-input", () => {
   });
 
   it("sets native input type to password when type is password", () => {
-    (el as unknown as { type: string }).type = "password";
+    el.type = "password";
     const input = el.shadowRoot!.querySelector(".native-input") as HTMLInputElement;
     expect(input.type).toBe("password");
   });
@@ -634,7 +634,7 @@ describe("ui-input", () => {
   });
 
   it("toggles native input type on password toggle click", () => {
-    (el as unknown as { type: string }).type = "password";
+    el.type = "password";
     const input = el.shadowRoot!.querySelector(".native-input") as HTMLInputElement;
     const toggle = el.shadowRoot!.querySelector(".password-toggle") as HTMLButtonElement;
     expect(input.type).toBe("password");
@@ -645,7 +645,7 @@ describe("ui-input", () => {
   });
 
   it("updates password toggle icon on click", () => {
-    (el as unknown as { type: string }).type = "password";
+    el.type = "password";
     const toggle = el.shadowRoot!.querySelector(".password-toggle") as HTMLButtonElement;
     const icon = toggle.querySelector("ui-icon")!;
     expect(icon.getAttribute("name")).toBe("visibility");
@@ -656,7 +656,7 @@ describe("ui-input", () => {
   });
 
   it("updates aria-label on password toggle click", () => {
-    (el as unknown as { type: string }).type = "password";
+    el.type = "password";
     const toggle = el.shadowRoot!.querySelector(".password-toggle") as HTMLButtonElement;
     toggle.click();
     expect(toggle.getAttribute("aria-label")).toBe("Hide password");
@@ -665,24 +665,24 @@ describe("ui-input", () => {
   });
 
   it("resets to password type when switching back from another type", () => {
-    (el as unknown as { type: string }).type = "password";
+    el.type = "password";
     const input = el.shadowRoot!.querySelector(".native-input") as HTMLInputElement;
     const toggle = el.shadowRoot!.querySelector(".password-toggle") as HTMLButtonElement;
     toggle.click();
     expect(input.type).toBe("text");
-    (el as unknown as { type: string }).type = "text";
+    el.type = "text";
     expect(input.type).toBe("text");
-    (el as unknown as { type: string }).type = "password";
+    el.type = "password";
     expect(input.type).toBe("text");
   });
 
   it("reflects type='password' to attribute", () => {
-    (el as unknown as { type: string }).type = "password";
+    el.type = "password";
     expect(el.getAttribute("type")).toBe("password");
   });
 
   it("password toggle focuses input after click", () => {
-    (el as unknown as { type: string }).type = "password";
+    el.type = "password";
     const input = el.shadowRoot!.querySelector(".native-input") as HTMLInputElement;
     const toggle = el.shadowRoot!.querySelector(".password-toggle") as HTMLButtonElement;
     const focusSpy = vi.spyOn(input, "focus");

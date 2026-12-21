@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import "./ui-tab-item.js";
 
 describe("ui-tab-item", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-tab-item"];
 
   beforeEach(() => {
     document.body.innerHTML = "";
@@ -27,31 +27,31 @@ describe("ui-tab-item", () => {
   // ── Default attributes ───────────────────────────────────────────────────
 
   it("defaults size to 'm'", () => {
-    expect((el as unknown as { size: string }).size).toBe("m");
+    expect(el.size).toBe("m");
   });
 
   it("defaults orientation to 'horizontal'", () => {
-    expect((el as unknown as { orientation: string }).orientation).toBe("horizontal");
+    expect(el.orientation).toBe("horizontal");
   });
 
   it("defaults selected to false", () => {
-    expect((el as unknown as { selected: boolean }).selected).toBe(false);
+    expect(el.selected).toBe(false);
   });
 
   it("defaults disabled to false", () => {
-    expect((el as unknown as { disabled: boolean }).disabled).toBe(false);
+    expect(el.disabled).toBe(false);
   });
 
   it("defaults label to empty string", () => {
-    expect((el as unknown as { label: string }).label).toBe("");
+    expect(el.label).toBe("");
   });
 
   it("defaults subMenu to false", () => {
-    expect((el as unknown as { subMenu: boolean }).subMenu).toBe(false);
+    expect(el.subMenu).toBe(false);
   });
 
   it("defaults value to empty string", () => {
-    expect((el as unknown as { value: string }).value).toBe("");
+    expect(el.value).toBe("");
   });
 
   // ── Size attribute ──────────────────────────────────────────────────────
@@ -65,61 +65,61 @@ describe("ui-tab-item", () => {
   });
 
   it("reflects size='m' to attribute", () => {
-    (el as unknown as { size: string }).size = "m";
+    el.size = "m";
     expect(el.getAttribute("size")).toBe("m");
   });
 
   // ── Orientation attribute ───────────────────────────────────────────────
 
   it("reflects orientation='horizontal' to attribute", () => {
-    (el as unknown as { orientation: string }).orientation = "horizontal";
+    el.orientation = "horizontal";
     expect(el.getAttribute("orientation")).toBe("horizontal");
   });
 
   it("reflects orientation='vertical' to attribute", () => {
-    (el as unknown as { orientation: string }).orientation = "vertical";
+    el.orientation = "vertical";
     expect(el.getAttribute("orientation")).toBe("vertical");
   });
 
   // ── Boolean attributes ──────────────────────────────────────────────────
 
   it("sets selected attribute when property is true", () => {
-    (el as unknown as { selected: boolean }).selected = true;
+    el.selected = true;
     expect(el.hasAttribute("selected")).toBe(true);
   });
 
   it("removes selected attribute when property is false", () => {
-    (el as unknown as { selected: boolean }).selected = true;
-    (el as unknown as { selected: boolean }).selected = false;
+    el.selected = true;
+    el.selected = false;
     expect(el.hasAttribute("selected")).toBe(false);
   });
 
   it("sets disabled attribute when property is true", () => {
-    (el as unknown as { disabled: boolean }).disabled = true;
+    el.disabled = true;
     expect(el.hasAttribute("disabled")).toBe(true);
   });
 
   it("removes disabled attribute when property is false", () => {
-    (el as unknown as { disabled: boolean }).disabled = true;
-    (el as unknown as { disabled: boolean }).disabled = false;
+    el.disabled = true;
+    el.disabled = false;
     expect(el.hasAttribute("disabled")).toBe(false);
   });
 
   it("sets sub-menu attribute when subMenu property is true", () => {
-    (el as unknown as { subMenu: boolean }).subMenu = true;
+    el.subMenu = true;
     expect(el.hasAttribute("sub-menu")).toBe(true);
   });
 
   it("removes sub-menu attribute when subMenu property is false", () => {
-    (el as unknown as { subMenu: boolean }).subMenu = true;
-    (el as unknown as { subMenu: boolean }).subMenu = false;
+    el.subMenu = true;
+    el.subMenu = false;
     expect(el.hasAttribute("sub-menu")).toBe(false);
   });
 
   // ── Label attribute ─────────────────────────────────────────────────────
 
   it("reflects label to attribute", () => {
-    (el as unknown as { label: string }).label = "Settings";
+    el.label = "Settings";
     expect(el.getAttribute("label")).toBe("Settings");
   });
 
@@ -132,7 +132,7 @@ describe("ui-tab-item", () => {
   // ── Value attribute ─────────────────────────────────────────────────────
 
   it("reflects value to attribute", () => {
-    (el as unknown as { value: string }).value = "tab-1";
+    el.value = "tab-1";
     expect(el.getAttribute("value")).toBe("tab-1");
   });
 
@@ -183,7 +183,7 @@ describe("ui-tab-item", () => {
   });
 
   it("sets aria-selected='true' when selected", () => {
-    (el as unknown as { selected: boolean }).selected = true;
+    el.selected = true;
     expect(el.getAttribute("aria-selected")).toBe("true");
   });
 
@@ -192,7 +192,7 @@ describe("ui-tab-item", () => {
   });
 
   it("sets aria-disabled='true' when disabled", () => {
-    (el as unknown as { disabled: boolean }).disabled = true;
+    el.disabled = true;
     expect(el.getAttribute("aria-disabled")).toBe("true");
   });
 
@@ -208,7 +208,7 @@ describe("ui-tab-item", () => {
   });
 
   it("does not dispatch tab-select when disabled", () => {
-    (el as unknown as { disabled: boolean }).disabled = true;
+    el.disabled = true;
     let fired = false;
     el.addEventListener("tab-select", () => {
       fired = true;
@@ -268,7 +268,7 @@ describe("ui-tab-item", () => {
   });
 
   it("does not dispatch tab-select on Space when disabled", () => {
-    (el as unknown as { disabled: boolean }).disabled = true;
+    el.disabled = true;
     let fired = false;
     el.addEventListener("tab-select", () => {
       fired = true;
@@ -328,14 +328,14 @@ describe("ui-tab-item", () => {
   // ── Closable ──────────────────────────────────────────────────────────
 
   it("defaults closable to false", () => {
-    expect((el as unknown as { closable: boolean }).closable).toBe(false);
+    expect(el.closable).toBe(false);
   });
 
   it("reflects closable attribute", () => {
     el.setAttribute("closable", "");
-    expect((el as unknown as { closable: boolean }).closable).toBe(true);
+    expect(el.closable).toBe(true);
     el.removeAttribute("closable");
-    expect((el as unknown as { closable: boolean }).closable).toBe(false);
+    expect(el.closable).toBe(false);
   });
 
   it("has close button element in shadow DOM", () => {

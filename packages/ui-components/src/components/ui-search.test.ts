@@ -55,7 +55,7 @@ function pressKey(el: HTMLElement, key: string): void {
 }
 
 describe("ui-search", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-search"];
 
   beforeEach(() => {
     document.body.innerHTML = "";

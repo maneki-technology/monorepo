@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import "./ui-popover.js";
-import type { PopoverSize, PopoverPlacement } from "./ui-popover.js";
+import type { PopoverPlacement } from "./ui-popover.js";
 import { STYLES } from "./ui-popover.styles.js";
 
 describe("ui-popover", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-popover"];
 
   beforeEach(() => {
     document.body.innerHTML = "";
@@ -139,68 +139,68 @@ describe("ui-popover", () => {
   // ── Property accessors ────────────────────────────────────────────────────
 
   it("size getter returns default m", () => {
-    expect((el as unknown as { size: PopoverSize }).size).toBe("m");
+    expect(el.size).toBe("m");
   });
 
   it("size setter sets attribute", () => {
-    (el as unknown as { size: PopoverSize }).size = "s";
+    el.size = "s";
     expect(el.getAttribute("size")).toBe("s");
   });
 
   it("placement getter returns default top-center", () => {
-    expect((el as unknown as { placement: PopoverPlacement }).placement).toBe("top-center");
+    expect(el.placement).toBe("top-center");
   });
 
   it("placement setter sets attribute", () => {
-    (el as unknown as { placement: PopoverPlacement }).placement = "bottom-right";
+    el.placement = "bottom-right";
     expect(el.getAttribute("placement")).toBe("bottom-right");
   });
 
   it("dismissable getter returns false by default", () => {
-    expect((el as unknown as { dismissable: boolean }).dismissable).toBe(false);
+    expect(el.dismissable).toBe(false);
   });
 
   it("dismissable setter adds attribute when true", () => {
-    (el as unknown as { dismissable: boolean }).dismissable = true;
+    el.dismissable = true;
     expect(el.hasAttribute("dismissable")).toBe(true);
   });
 
   it("dismissable setter removes attribute when false", () => {
     el.setAttribute("dismissable", "");
-    (el as unknown as { dismissable: boolean }).dismissable = false;
+    el.dismissable = false;
     expect(el.hasAttribute("dismissable")).toBe(false);
   });
 
   it("open getter returns false by default", () => {
-    expect((el as unknown as { open: boolean }).open).toBe(false);
+    expect(el.open).toBe(false);
   });
 
   it("open setter adds attribute when true", () => {
-    (el as unknown as { open: boolean }).open = true;
+    el.open = true;
     expect(el.hasAttribute("open")).toBe(true);
   });
 
   it("open setter removes attribute when false", () => {
     el.setAttribute("open", "");
-    (el as unknown as { open: boolean }).open = false;
+    el.open = false;
     expect(el.hasAttribute("open")).toBe(false);
   });
 
   it("titleText getter returns empty string by default", () => {
-    expect((el as unknown as { titleText: string }).titleText).toBe("");
+    expect(el.titleText).toBe("");
   });
 
   it("titleText setter sets title-text attribute", () => {
-    (el as unknown as { titleText: string }).titleText = "My Title";
+    el.titleText = "My Title";
     expect(el.getAttribute("title-text")).toBe("My Title");
   });
 
   it("description getter returns empty string by default", () => {
-    expect((el as unknown as { description: string }).description).toBe("");
+    expect(el.description).toBe("");
   });
 
   it("description setter sets description attribute", () => {
-    (el as unknown as { description: string }).description = "My Desc";
+    el.description = "My Desc";
     expect(el.getAttribute("description")).toBe("My Desc");
   });
 
@@ -237,7 +237,7 @@ describe("ui-popover", () => {
 
   for (const p of ALL_PLACEMENTS) {
     it(`accepts placement "${p}"`, () => {
-      (el as unknown as { placement: PopoverPlacement }).placement = p;
+      el.placement = p;
       expect(el.getAttribute("placement")).toBe(p);
     });
   }

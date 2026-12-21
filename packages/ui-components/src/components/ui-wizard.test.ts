@@ -1,9 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import "./ui-wizard.js";
-import type { WizardLayout } from "./ui-wizard.js";
 
 describe("ui-wizard", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-wizard"];
 
   beforeEach(() => {
     document.body.innerHTML = "";
@@ -88,11 +87,11 @@ describe("ui-wizard", () => {
 
   it("reflects layout attribute to property", () => {
     el.setAttribute("layout", "vertical");
-    expect((el as unknown as { layout: WizardLayout }).layout).toBe("vertical");
+    expect(el.layout).toBe("vertical");
   });
 
   it("reflects layout property to attribute", () => {
-    (el as unknown as { layout: WizardLayout }).layout = "vertical";
+    el.layout = "vertical";
     expect(el.getAttribute("layout")).toBe("vertical");
   });
 
@@ -100,11 +99,11 @@ describe("ui-wizard", () => {
 
   it("reflects title attribute to wizardTitle property", () => {
     el.setAttribute("title", "Setup Wizard");
-    expect((el as unknown as { wizardTitle: string }).wizardTitle).toBe("Setup Wizard");
+    expect(el.wizardTitle).toBe("Setup Wizard");
   });
 
   it("reflects wizardTitle property to title attribute", () => {
-    (el as unknown as { wizardTitle: string }).wizardTitle = "My Wizard";
+    el.wizardTitle = "My Wizard";
     expect(el.getAttribute("title")).toBe("My Wizard");
   });
 
@@ -118,17 +117,17 @@ describe("ui-wizard", () => {
 
   it("reflects current-step attribute to currentStep property", () => {
     el.setAttribute("current-step", "3");
-    expect((el as unknown as { currentStep: number }).currentStep).toBe(3);
+    expect(el.currentStep).toBe(3);
   });
 
   it("reflects currentStep property to current-step attribute", () => {
-    (el as unknown as { currentStep: number }).currentStep = 4;
+    el.currentStep = 4;
     expect(el.getAttribute("current-step")).toBe("4");
   });
 
   it("defaults currentStep to 1 for invalid values", () => {
     el.setAttribute("current-step", "abc");
-    expect((el as unknown as { currentStep: number }).currentStep).toBe(1);
+    expect(el.currentStep).toBe(1);
   });
 
   // ── Layout: horizontal ────────────────────────────────────────────────────

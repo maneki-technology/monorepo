@@ -1,10 +1,9 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import "./ui-metric.js";
 import "./ui-metric-group.js";
-import type { MetricSize } from "./ui-metric.js";
 
 describe("ui-metric-group", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-metric-group"];
 
   beforeEach(() => {
     document.body.innerHTML = "";
@@ -79,17 +78,17 @@ describe("ui-metric-group", () => {
   // ── Size property accessor ────────────────────────────────────────────────
 
   it("defaults size to 's'", () => {
-    expect((el as unknown as { size: MetricSize }).size).toBe("s");
+    expect(el.size).toBe("s");
   });
 
   it("reflects size to attribute via setter", () => {
-    (el as unknown as { size: MetricSize }).size = "m";
+    el.size = "m";
     expect(el.getAttribute("size")).toBe("m");
   });
 
   it("reads size from attribute via getter", () => {
     el.setAttribute("size", "l");
-    expect((el as unknown as { size: MetricSize }).size).toBe("l");
+    expect(el.size).toBe("l");
   });
 
   // ── Size propagation ─────────────────────────────────────────────────────

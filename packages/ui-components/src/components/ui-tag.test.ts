@@ -3,7 +3,7 @@ import "./ui-tag.js";
 import { STYLES } from "./ui-tag.js";
 
 describe("ui-tag", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-tag"];
 
   beforeEach(() => {
     document.body.innerHTML = "";
@@ -20,125 +20,125 @@ describe("ui-tag", () => {
   // ── Default attributes ───────────────────────────────────────────────────
 
   it("defaults size to 'm'", () => {
-    expect((el as unknown as { size: string }).size).toBe("m");
+    expect(el.size).toBe("m");
   });
 
   it("defaults type to 'basic'", () => {
-    expect((el as unknown as { type: string }).type).toBe("basic");
+    expect(el.type).toBe("basic");
   });
 
   it("defaults emphasis to 'bold'", () => {
-    expect((el as unknown as { emphasis: string }).emphasis).toBe("bold");
+    expect(el.emphasis).toBe("bold");
   });
 
   it("defaults state to 'enabled'", () => {
-    expect((el as unknown as { state: string }).state).toBe("enabled");
+    expect(el.state).toBe("enabled");
   });
 
   it("defaults dismissible to false", () => {
-    expect((el as unknown as { dismissible: boolean }).dismissible).toBe(false);
+    expect(el.dismissible).toBe(false);
   });
 
   it("defaults check to false", () => {
-    expect((el as unknown as { check: boolean }).check).toBe(false);
+    expect(el.check).toBe(false);
   });
 
   // ── Size attribute ──────────────────────────────────────────────────────
 
   it("reflects size='xs' to attribute", () => {
-    (el as unknown as { size: string }).size = "xs";
+    el.size = "xs";
     expect(el.getAttribute("size")).toBe("xs");
   });
 
   it("reflects size='s' to attribute", () => {
-    (el as unknown as { size: string }).size = "s";
+    el.size = "s";
     expect(el.getAttribute("size")).toBe("s");
   });
 
   it("reflects size='m' to attribute", () => {
-    (el as unknown as { size: string }).size = "m";
+    el.size = "m";
     expect(el.getAttribute("size")).toBe("m");
   });
 
   it("reflects size='l' to attribute", () => {
-    (el as unknown as { size: string }).size = "l";
+    el.size = "l";
     expect(el.getAttribute("size")).toBe("l");
   });
 
   // ── Type attribute ──────────────────────────────────────────────────────
 
   it("reflects type='basic' to attribute", () => {
-    (el as unknown as { type: string }).type = "basic";
+    el.type = "basic";
     expect(el.getAttribute("type")).toBe("basic");
   });
 
   it("reflects type='selectable' to attribute", () => {
-    (el as unknown as { type: string }).type = "selectable";
+    el.type = "selectable";
     expect(el.getAttribute("type")).toBe("selectable");
   });
 
   it("reflects type='toggle' to attribute", () => {
-    (el as unknown as { type: string }).type = "toggle";
+    el.type = "toggle";
     expect(el.getAttribute("type")).toBe("toggle");
   });
 
   // ── Emphasis attribute ──────────────────────────────────────────────────
 
   it("reflects emphasis='bold' to attribute", () => {
-    (el as unknown as { emphasis: string }).emphasis = "bold";
+    el.emphasis = "bold";
     expect(el.getAttribute("emphasis")).toBe("bold");
   });
 
   it("reflects emphasis='subtle' to attribute", () => {
-    (el as unknown as { emphasis: string }).emphasis = "subtle";
+    el.emphasis = "subtle";
     expect(el.getAttribute("emphasis")).toBe("subtle");
   });
 
   it("reflects emphasis='minimal' to attribute", () => {
-    (el as unknown as { emphasis: string }).emphasis = "minimal";
+    el.emphasis = "minimal";
     expect(el.getAttribute("emphasis")).toBe("minimal");
   });
 
   // ── State attribute ─────────────────────────────────────────────────────
 
   it("reflects state='enabled' to attribute", () => {
-    (el as unknown as { state: string }).state = "enabled";
+    el.state = "enabled";
     expect(el.getAttribute("state")).toBe("enabled");
   });
 
   it("reflects state='selected' to attribute", () => {
-    (el as unknown as { state: string }).state = "selected";
+    el.state = "selected";
     expect(el.getAttribute("state")).toBe("selected");
   });
 
   it("reflects state='disabled' to attribute", () => {
-    (el as unknown as { state: string }).state = "disabled";
+    el.state = "disabled";
     expect(el.getAttribute("state")).toBe("disabled");
   });
 
   // ── Dismissible attribute ───────────────────────────────────────────────
 
   it("reflects dismissible=true to attribute", () => {
-    (el as unknown as { dismissible: boolean }).dismissible = true;
+    el.dismissible = true;
     expect(el.hasAttribute("dismissible")).toBe(true);
   });
 
   it("reflects dismissible=false by removing attribute", () => {
-    (el as unknown as { dismissible: boolean }).dismissible = true;
-    (el as unknown as { dismissible: boolean }).dismissible = false;
+    el.dismissible = true;
+    el.dismissible = false;
     expect(el.hasAttribute("dismissible")).toBe(false);
   });
 
   // ── Check attribute ─────────────────────────────────────────────────────
 
   it("reflects check=true to attribute", () => {
-    (el as unknown as { check: boolean }).check = true;
+    el.check = true;
     expect(el.hasAttribute("check")).toBe(true);
   });
 
   it("reflects check=false by removing attribute", () => {
-    (el as unknown as { check: boolean }).check = true;
-    (el as unknown as { check: boolean }).check = false;
+    el.check = true;
+    el.check = false;
     expect(el.hasAttribute("check")).toBe(false);
   });
 
@@ -348,32 +348,32 @@ describe("ui-tag", () => {
 
   it("reads size from setAttribute", () => {
     el.setAttribute("size", "xs");
-    expect((el as unknown as { size: string }).size).toBe("xs");
+    expect(el.size).toBe("xs");
   });
 
   it("reads type from setAttribute", () => {
     el.setAttribute("type", "toggle");
-    expect((el as unknown as { type: string }).type).toBe("toggle");
+    expect(el.type).toBe("toggle");
   });
 
   it("reads emphasis from setAttribute", () => {
     el.setAttribute("emphasis", "minimal");
-    expect((el as unknown as { emphasis: string }).emphasis).toBe("minimal");
+    expect(el.emphasis).toBe("minimal");
   });
 
   it("reads state from setAttribute", () => {
     el.setAttribute("state", "selected");
-    expect((el as unknown as { state: string }).state).toBe("selected");
+    expect(el.state).toBe("selected");
   });
 
   it("reads dismissible from setAttribute", () => {
     el.setAttribute("dismissible", "");
-    expect((el as unknown as { dismissible: boolean }).dismissible).toBe(true);
+    expect(el.dismissible).toBe(true);
   });
 
   it("reads check from setAttribute", () => {
     el.setAttribute("check", "");
-    expect((el as unknown as { check: boolean }).check).toBe(true);
+    expect(el.check).toBe(true);
   });
 
   // ── Display ───────────────────────────────────────────────────────────
@@ -447,7 +447,7 @@ describe("ui-tag", () => {
   // ── Dismiss event ─────────────────────────────────────────────────────
 
   it("fires dismiss event on close icon click", () => {
-    (el as unknown as { dismissible: boolean }).dismissible = true;
+    el.dismissible = true;
     const handler = vi.fn();
     el.addEventListener("dismiss", handler);
     const shadow = el.shadowRoot!;
@@ -457,7 +457,7 @@ describe("ui-tag", () => {
   });
 
   it("dismiss event bubbles", () => {
-    (el as unknown as { dismissible: boolean }).dismissible = true;
+    el.dismissible = true;
     const handler = vi.fn();
     document.body.addEventListener("dismiss", handler);
     const shadow = el.shadowRoot!;
@@ -468,7 +468,7 @@ describe("ui-tag", () => {
   });
 
   it("dismiss event is composed", () => {
-    (el as unknown as { dismissible: boolean }).dismissible = true;
+    el.dismissible = true;
     let composed = false;
     el.addEventListener("dismiss", (e) => {
       composed = (e as CustomEvent).composed;
@@ -480,7 +480,7 @@ describe("ui-tag", () => {
   });
 
   it("dismiss event is cancelable", () => {
-    (el as unknown as { dismissible: boolean }).dismissible = true;
+    el.dismissible = true;
     let cancelable = false;
     el.addEventListener("dismiss", (e) => {
       cancelable = (e as CustomEvent).cancelable;
@@ -530,76 +530,76 @@ describe("ui-tag", () => {
     const el2 = document.createElement("ui-tag");
     document.body.appendChild(el2);
 
-    (el as unknown as { type: string }).type = "basic";
-    (el2 as unknown as { type: string }).type = "toggle";
+    el.type = "basic";
+    el2.type = "toggle";
 
-    expect((el as unknown as { type: string }).type).toBe("basic");
-    expect((el2 as unknown as { type: string }).type).toBe("toggle");
+    expect(el.type).toBe("basic");
+    expect(el2.type).toBe("toggle");
   });
 
   it("supports independent emphasis on multiple instances", () => {
     const el2 = document.createElement("ui-tag");
     document.body.appendChild(el2);
 
-    (el as unknown as { emphasis: string }).emphasis = "bold";
-    (el2 as unknown as { emphasis: string }).emphasis = "minimal";
+    el.emphasis = "bold";
+    el2.emphasis = "minimal";
 
-    expect((el as unknown as { emphasis: string }).emphasis).toBe("bold");
-    expect((el2 as unknown as { emphasis: string }).emphasis).toBe("minimal");
+    expect(el.emphasis).toBe("bold");
+    expect(el2.emphasis).toBe("minimal");
   });
 
   it("supports independent size on multiple instances", () => {
     const el2 = document.createElement("ui-tag");
     document.body.appendChild(el2);
 
-    (el as unknown as { size: string }).size = "xs";
-    (el2 as unknown as { size: string }).size = "l";
+    el.size = "xs";
+    el2.size = "l";
 
-    expect((el as unknown as { size: string }).size).toBe("xs");
-    expect((el2 as unknown as { size: string }).size).toBe("l");
+    expect(el.size).toBe("xs");
+    expect(el2.size).toBe("l");
   });
 
   // ── Attribute change updates ──────────────────────────────────────────
 
   it("updates size attribute dynamically", () => {
-    (el as unknown as { size: string }).size = "xs";
+    el.size = "xs";
     expect(el.getAttribute("size")).toBe("xs");
-    (el as unknown as { size: string }).size = "l";
+    el.size = "l";
     expect(el.getAttribute("size")).toBe("l");
   });
 
   it("updates type attribute dynamically", () => {
-    (el as unknown as { type: string }).type = "basic";
+    el.type = "basic";
     expect(el.getAttribute("type")).toBe("basic");
-    (el as unknown as { type: string }).type = "selectable";
+    el.type = "selectable";
     expect(el.getAttribute("type")).toBe("selectable");
   });
 
   it("updates emphasis attribute dynamically", () => {
-    (el as unknown as { emphasis: string }).emphasis = "bold";
+    el.emphasis = "bold";
     expect(el.getAttribute("emphasis")).toBe("bold");
-    (el as unknown as { emphasis: string }).emphasis = "subtle";
+    el.emphasis = "subtle";
     expect(el.getAttribute("emphasis")).toBe("subtle");
   });
 
   it("updates state attribute dynamically", () => {
-    (el as unknown as { state: string }).state = "enabled";
+    el.state = "enabled";
     expect(el.getAttribute("state")).toBe("enabled");
-    (el as unknown as { state: string }).state = "selected";
+    el.state = "selected";
     expect(el.getAttribute("state")).toBe("selected");
   });
 
   it("toggles dismissible attribute dynamically", () => {
-    (el as unknown as { dismissible: boolean }).dismissible = true;
+    el.dismissible = true;
     expect(el.hasAttribute("dismissible")).toBe(true);
-    (el as unknown as { dismissible: boolean }).dismissible = false;
+    el.dismissible = false;
     expect(el.hasAttribute("dismissible")).toBe(false);
   });
 
   it("toggles check attribute dynamically", () => {
-    (el as unknown as { check: boolean }).check = true;
+    el.check = true;
     expect(el.hasAttribute("check")).toBe(true);
-    (el as unknown as { check: boolean }).check = false;
+    el.check = false;
     expect(el.hasAttribute("check")).toBe(false);
   });
 
@@ -741,17 +741,17 @@ describe("ui-tag", () => {
   // ── Color attribute ──────────────────────────────────────────────────────
 
   it("defaults color to 'none'", () => {
-    expect((el as unknown as { color: string }).color).toBe("none");
+    expect(el.color).toBe("none");
   });
 
   it("reflects color='red' to attribute", () => {
-    (el as unknown as { color: string }).color = "red";
+    el.color = "red";
     expect(el.getAttribute("color")).toBe("red");
   });
 
   it("reads color from setAttribute", () => {
     el.setAttribute("color", "blue");
-    expect((el as unknown as { color: string }).color).toBe("blue");
+    expect(el.color).toBe("blue");
   });
 
   it("observes color attribute", () => {
@@ -835,9 +835,9 @@ describe("ui-tag", () => {
   });
 
   it("updates color attribute dynamically", () => {
-    (el as unknown as { color: string }).color = "red";
+    el.color = "red";
     expect(el.getAttribute("color")).toBe("red");
-    (el as unknown as { color: string }).color = "purple";
+    el.color = "purple";
     expect(el.getAttribute("color")).toBe("purple");
   });
 
@@ -853,17 +853,17 @@ describe("ui-tag", () => {
   // ── Editable attribute ──────────────────────────────────────────────────
 
   it("defaults editable to false", () => {
-    expect((el as unknown as { editable: boolean }).editable).toBe(false);
+    expect(el.editable).toBe(false);
   });
 
   it("reflects editable=true to attribute", () => {
-    (el as unknown as { editable: boolean }).editable = true;
+    el.editable = true;
     expect(el.hasAttribute("editable")).toBe(true);
   });
 
   it("reflects editable=false by removing attribute", () => {
-    (el as unknown as { editable: boolean }).editable = true;
-    (el as unknown as { editable: boolean }).editable = false;
+    el.editable = true;
+    el.editable = false;
     expect(el.hasAttribute("editable")).toBe(false);
   });
 

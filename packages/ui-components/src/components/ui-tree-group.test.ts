@@ -4,7 +4,7 @@ import "./ui-tree-item.js";
 import { UiTreeGroup } from "./ui-tree-group.js";
 
 describe("ui-tree-group", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-tree-group"];
 
   beforeEach(() => {
     document.body.innerHTML = "";

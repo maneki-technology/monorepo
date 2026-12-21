@@ -1,10 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import "./ui-person-item.js";
-import type { PersonItemSize } from "./ui-person-item.js";
 import { STYLES } from "./ui-person-item.styles.js";
 
 describe("ui-person-item", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-person-item"];
 
   beforeEach(() => {
     el = document.createElement("ui-person-item");
@@ -193,69 +192,69 @@ describe("ui-person-item", () => {
 
   it("size getter returns current size", () => {
     el.setAttribute("size", "m");
-    expect((el as unknown as { size: PersonItemSize }).size).toBe("m");
+    expect(el.size).toBe("m");
   });
 
   it("size setter updates attribute", () => {
-    (el as unknown as { size: PersonItemSize }).size = "l";
+    el.size = "l";
     expect(el.getAttribute("size")).toBe("l");
   });
 
   it("personName getter returns name attribute", () => {
     el.setAttribute("name", "Bob");
-    expect((el as unknown as { personName: string }).personName).toBe("Bob");
+    expect(el.personName).toBe("Bob");
   });
 
   it("personName setter updates attribute and text", () => {
-    (el as unknown as { personName: string }).personName = "Carol";
+    el.personName = "Carol";
     expect(el.getAttribute("name")).toBe("Carol");
     expect(el.shadowRoot!.querySelector(".name")!.textContent).toBe("Carol");
   });
 
   it("personTitle getter returns title attribute", () => {
     el.setAttribute("title", "Manager");
-    expect((el as unknown as { personTitle: string }).personTitle).toBe("Manager");
+    expect(el.personTitle).toBe("Manager");
   });
 
   it("personTitle setter updates attribute and text", () => {
-    (el as unknown as { personTitle: string }).personTitle = "Director";
+    el.personTitle = "Director";
     expect(el.getAttribute("title")).toBe("Director");
     expect(el.shadowRoot!.querySelector(".title")!.textContent).toBe("Director");
   });
 
   it("location getter returns location attribute", () => {
     el.setAttribute("location", "NYC");
-    expect((el as unknown as { location: string }).location).toBe("NYC");
+    expect(el.location).toBe("NYC");
   });
 
   it("location setter updates attribute and text", () => {
-    (el as unknown as { location: string }).location = "London";
+    el.location = "London";
     expect(el.getAttribute("location")).toBe("London");
     expect(el.shadowRoot!.querySelector(".location")!.textContent).toBe("London");
   });
 
   it("nameOnly getter returns false by default", () => {
-    expect((el as unknown as { nameOnly: boolean }).nameOnly).toBe(false);
+    expect(el.nameOnly).toBe(false);
   });
 
   it("nameOnly setter adds attribute when true", () => {
-    (el as unknown as { nameOnly: boolean }).nameOnly = true;
+    el.nameOnly = true;
     expect(el.hasAttribute("name-only")).toBe(true);
   });
 
   it("nameOnly setter removes attribute when false", () => {
     el.setAttribute("name-only", "");
-    (el as unknown as { nameOnly: boolean }).nameOnly = false;
+    el.nameOnly = false;
     expect(el.hasAttribute("name-only")).toBe(false);
   });
 
   it("avatarText getter returns avatar-text attribute", () => {
     el.setAttribute("avatar-text", "JD");
-    expect((el as unknown as { avatarText: string }).avatarText).toBe("JD");
+    expect(el.avatarText).toBe("JD");
   });
 
   it("avatarText setter updates attribute", () => {
-    (el as unknown as { avatarText: string }).avatarText = "XY";
+    el.avatarText = "XY";
     expect(el.getAttribute("avatar-text")).toBe("XY");
   });
 

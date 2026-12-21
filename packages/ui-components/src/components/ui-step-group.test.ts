@@ -4,7 +4,7 @@ import "./ui-step-item.js";
 import { UiStepGroup } from "./ui-step-group.js";
 
 describe("ui-step-group", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-step-group"];
 
   beforeEach(() => {
     document.body.innerHTML = "";

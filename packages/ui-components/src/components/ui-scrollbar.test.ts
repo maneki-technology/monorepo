@@ -5,7 +5,7 @@ import type { ScrollbarEmphasis, ScrollbarOrientation } from "./ui-scrollbar.js"
 import { STYLES } from "./ui-scrollbar.styles.js";
 
 describe("ui-scrollbar", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-scrollbar"];
 
   beforeEach(() => {
     document.body.innerHTML = "";

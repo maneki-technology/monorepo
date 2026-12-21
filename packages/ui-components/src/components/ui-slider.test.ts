@@ -1,9 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import "./ui-slider.js";
-import type { SliderSize } from "./ui-slider.js";
 
 describe("ui-slider", () => {
-  let el: HTMLElement;
+  let el: HTMLElementTagNameMap["ui-slider"];
 
   beforeEach(() => {
     el = document.createElement("ui-slider");
@@ -167,91 +166,91 @@ describe("ui-slider", () => {
 
   it("size getter returns current attribute", () => {
     el.setAttribute("size", "l");
-    expect((el as unknown as { size: SliderSize }).size).toBe("l");
+    expect(el.size).toBe("l");
   });
 
   it("size setter updates attribute", () => {
-    (el as unknown as { size: SliderSize }).size = "s";
+    el.size = "s";
     expect(el.getAttribute("size")).toBe("s");
   });
 
   it("min getter returns numeric value", () => {
     el.setAttribute("min", "10");
-    expect((el as unknown as { min: number }).min).toBe(10);
+    expect(el.min).toBe(10);
   });
 
   it("min setter updates attribute", () => {
-    (el as unknown as { min: number }).min = 5;
+    el.min = 5;
     expect(el.getAttribute("min")).toBe("5");
   });
 
   it("max getter returns numeric value", () => {
     el.setAttribute("max", "200");
-    expect((el as unknown as { max: number }).max).toBe(200);
+    expect(el.max).toBe(200);
   });
 
   it("max setter updates attribute", () => {
-    (el as unknown as { max: number }).max = 50;
+    el.max = 50;
     expect(el.getAttribute("max")).toBe("50");
   });
 
   it("value getter returns numeric value", () => {
     el.setAttribute("value", "42");
-    expect((el as unknown as { value: number }).value).toBe(42);
+    expect(el.value).toBe(42);
   });
 
   it("value setter updates attribute", () => {
-    (el as unknown as { value: number }).value = 30;
+    el.value = 30;
     expect(el.getAttribute("value")).toBe("30");
   });
 
   it("valueHigh getter returns numeric value", () => {
     el.setAttribute("range", "");
     el.setAttribute("value-high", "80");
-    expect((el as unknown as { valueHigh: number }).valueHigh).toBe(80);
+    expect(el.valueHigh).toBe(80);
   });
 
   it("valueHigh setter updates attribute", () => {
-    (el as unknown as { valueHigh: number }).valueHigh = 90;
+    el.valueHigh = 90;
     expect(el.getAttribute("value-high")).toBe("90");
   });
 
   it("step getter returns numeric value", () => {
     el.setAttribute("step", "5");
-    expect((el as unknown as { step: number }).step).toBe(5);
+    expect(el.step).toBe(5);
   });
 
   it("step setter updates attribute", () => {
-    (el as unknown as { step: number }).step = 10;
+    el.step = 10;
     expect(el.getAttribute("step")).toBe("10");
   });
 
   it("isRange getter returns true when range attribute present", () => {
     el.setAttribute("range", "");
-    expect((el as unknown as { isRange: boolean }).isRange).toBe(true);
+    expect(el.isRange).toBe(true);
   });
 
   it("isRange getter returns false when range attribute absent", () => {
-    expect((el as unknown as { isRange: boolean }).isRange).toBe(false);
+    expect(el.isRange).toBe(false);
   });
 
   it("disabled getter returns true when disabled attribute present", () => {
     el.setAttribute("disabled", "");
-    expect((el as unknown as { disabled: boolean }).disabled).toBe(true);
+    expect(el.disabled).toBe(true);
   });
 
   it("disabled getter returns false when disabled attribute absent", () => {
-    expect((el as unknown as { disabled: boolean }).disabled).toBe(false);
+    expect(el.disabled).toBe(false);
   });
 
   it("disabled setter adds attribute when true", () => {
-    (el as unknown as { disabled: boolean }).disabled = true;
+    el.disabled = true;
     expect(el.hasAttribute("disabled")).toBe(true);
   });
 
   it("disabled setter removes attribute when false", () => {
     el.setAttribute("disabled", "");
-    (el as unknown as { disabled: boolean }).disabled = false;
+    el.disabled = false;
     expect(el.hasAttribute("disabled")).toBe(false);
   });
 
@@ -320,12 +319,12 @@ describe("ui-slider", () => {
 
   it("step getter defaults to 1 for invalid step", () => {
     el.setAttribute("step", "0");
-    expect((el as unknown as { step: number }).step).toBe(1);
+    expect(el.step).toBe(1);
   });
 
   it("step getter returns correct value for valid step", () => {
     el.setAttribute("step", "10");
-    expect((el as unknown as { step: number }).step).toBe(10);
+    expect(el.step).toBe(10);
   });
 
   // ── ARIA ──────────────────────────────────────────────────────────────────
