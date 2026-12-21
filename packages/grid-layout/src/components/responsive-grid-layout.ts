@@ -1,3 +1,4 @@
+import { defineCustomElement } from "@maneki/foundation";
 import type {
   Layout,
   GridConfig,
@@ -361,7 +362,7 @@ export class ResponsiveGridLayoutElement extends HTMLElement {
   };
 }
 
-customElements.define("responsive-grid-layout", ResponsiveGridLayoutElement);
+defineCustomElement("responsive-grid-layout", ResponsiveGridLayoutElement);
 
 declare global {
   interface HTMLElementTagNameMap {
