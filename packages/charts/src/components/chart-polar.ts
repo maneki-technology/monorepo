@@ -23,6 +23,8 @@ import type { PieSlice, PieChartOptions, LegendItem } from "../core/types.js";
 import { CIRCULAR_LEGEND } from "../core/legend.js";
 import { getDatasetColor, GRID_LINE_COLOR } from "../core/colors.js";
 import { renderChartHeader } from "../core/header.js";
+import { ChartElement } from "../core/chart-element.js";
+import { tryParseJSON, boolAttr, numAttr } from "../core/attributes.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const VIEWBOX = 960;
@@ -53,25 +55,6 @@ svg { width: 100%; height: auto; display: block; font-family: var(--chart-font, 
 }
 `;
 
-function tryParseJSON<T>(v: string | null): T | null {
-  if (!v) return null;
-  try {
-    return JSON.parse(v) as T;
-  } catch {
-    return null;
-  }
-}
-function boolAttr(el: Element, n: string, d: boolean): boolean {
-  if (!el.hasAttribute(n)) return d;
-  return el.getAttribute(n) !== "false";
-}
-function numAttr(el: Element, n: string): number | undefined {
-  const v = el.getAttribute(n);
-  if (v === null) return undefined;
-  const num = Number(v);
-  return isNaN(num) ? undefined : num;
-}
-
 function arcPath(cx: number, cy: number, r: number, a0: number, a1: number): string {
   const largeArc = a1 - a0 > Math.PI ? 1 : 0;
   const x0 = cx + r * Math.sin(a0);
@@ -81,30 +64,16 @@ function arcPath(cx: number, cy: number, r: number, a0: number, a1: number): str
   return `M${cx},${cy} L${x0},${y0} A${r},${r} 0 ${largeArc} 1 ${x1},${y1} Z`;
 }
 
-class ChartPolarElement extends HTMLElement {
+class ChartPolarElement extends ChartElement<PieChartOptions & { levels?: number }> {
   private _slices: PieSlice[] = [];
-  private _options: PieChartOptions & { levels?: number } = {};
-  private _svg: SVGSVGElement;
-  private _tooltip: HTMLDivElement;
-  private _renderScheduled = false;
+  protected _options: PieChartOptions & { levels?: number } = {};
 
   static get observedAttributes(): readonly string[] {
     return OBSERVED_ATTRS;
   }
 
   constructor() {
-    super();
-    const shadow = this.attachShadow({ mode: "open" });
-    const style = document.createElement("style");
-    style.textContent = STYLES;
-    shadow.appendChild(style);
-    this._svg = document.createElementNS(NS, "svg");
-    this._svg.setAttribute("viewBox", `0 0 ${VIEWBOX} ${VIEWBOX}`);
-    this._svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
-    shadow.appendChild(this._svg);
-    this._tooltip = document.createElement("div");
-    this._tooltip.className = "chart-tooltip";
-    shadow.appendChild(this._tooltip);
+    super(STYLES, VIEWBOX, VIEWBOX);
   }
 
   get slices(): PieSlice[] {
@@ -114,21 +83,8 @@ class ChartPolarElement extends HTMLElement {
     this._slices = v;
     this._scheduleRender();
   }
-  get options(): PieChartOptions {
-    return this._options;
-  }
-  set options(v: PieChartOptions & { levels?: number }) {
-    this._options = v;
-    this._scheduleRender();
-  }
 
-  attributeChangedCallback(_: string, o: string | null, n: string | null): void {
-    if (o === n) return;
-    this._syncFromAttributes();
-    this._scheduleRender();
-  }
-
-  private _syncFromAttributes(): void {
+  protected _syncFromAttributes(): void {
     const slicesAttr = tryParseJSON<PieSlice[]>(this.getAttribute("slices"));
     if (slicesAttr) this._slices = slicesAttr;
     this._options = {
@@ -140,24 +96,7 @@ class ChartPolarElement extends HTMLElement {
     };
   }
 
-  connectedCallback(): void {
-    if (!this.hasAttribute("role")) this.setAttribute("role", "img");
-    this._syncFromAttributes();
-    this._scheduleRender();
-  }
-
-  disconnectedCallback(): void {}
-
-  private _scheduleRender(): void {
-    if (this._renderScheduled) return;
-    this._renderScheduled = true;
-    requestAnimationFrame(() => {
-      this._renderScheduled = false;
-      this._render();
-    });
-  }
-
-  private _render(): void {
+  protected _render(): void {
     const svg = this._svg;
     while (svg.firstChild) svg.removeChild(svg.firstChild);
 
@@ -165,17 +104,7 @@ class ChartPolarElement extends HTMLElement {
     if (!slices.length) return;
 
     // Accessibility
-    const titleSvg = document.createElementNS(NS, "title");
-    titleSvg.textContent = opts.title ?? "Polar Area Chart";
-    svg.appendChild(titleSvg);
-    if (opts.description) {
-      const desc = document.createElementNS(NS, "desc");
-      desc.textContent = opts.description;
-      svg.appendChild(desc);
-    }
-    if (!this.hasAttribute("aria-label")) {
-      this.setAttribute("aria-label", opts.title ?? "Polar Area Chart");
-    }
+    this._renderAccessibility("Polar Area Chart");
 
     const colors = slices.map((s, i) => getDatasetColor(i, s.color));
     const legendItems: LegendItem[] = slices.map((s, i) => ({

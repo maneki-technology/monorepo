@@ -36,6 +36,8 @@ import { renderYGridLines, renderYLabels, renderXGridLines, renderXLabels } from
 import { computeCartesianLayout } from "../core/math.js";
 import { getDatasetColor, GRID_LINE_COLOR } from "../core/colors.js";
 import { renderChartHeader } from "../core/header.js";
+import { ChartElement } from "../core/chart-element.js";
+import { tryParseJSON, boolAttr } from "../core/attributes.js";
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -140,57 +142,20 @@ svg {
 // Helpers
 // ---------------------------------------------------------------------------
 
-/** Safely parse JSON from an attribute string. Returns null on failure. */
-function tryParseJSON<T>(value: string | null): T | null {
-  if (!value) return null;
-  try {
-    return JSON.parse(value) as T;
-  } catch {
-    return null;
-  }
-}
-
-/** Check if a boolean attribute is present (present = true, absent = default). */
-function boolAttr(el: Element, name: string, defaultValue: boolean): boolean {
-  if (!el.hasAttribute(name)) return defaultValue;
-  const val = el.getAttribute(name);
-  // Present with no value or "true" → true. "false" → false.
-  if (val === "false") return false;
-  return true;
-}
-
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
 
-class ChartBarElement extends HTMLElement {
+class ChartBarElement extends ChartElement<BarChartOptions> {
   private _datasets: Dataset[] = [];
-  private _options: BarChartOptions = { labels: [] };
-  private _svg: SVGSVGElement;
-  private _tooltip: HTMLDivElement;
-  private _resizeObserver: ResizeObserver | null = null;
-  private _renderScheduled = false;
+  protected _options: BarChartOptions = { labels: [] };
 
   static get observedAttributes(): readonly string[] {
     return OBSERVED_ATTRS;
   }
 
   constructor() {
-    super();
-    const shadow = this.attachShadow({ mode: "open" });
-
-    const style = document.createElement("style");
-    style.textContent = STYLES;
-    shadow.appendChild(style);
-
-    this._svg = document.createElementNS(NS, "svg");
-    this._svg.setAttribute("viewBox", `0 0 ${VIEWBOX_W} ${VIEWBOX_H}`);
-    this._svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
-    shadow.appendChild(this._svg);
-
-    this._tooltip = document.createElement("div");
-    this._tooltip.className = "chart-tooltip";
-    shadow.appendChild(this._tooltip);
+    super(STYLES, VIEWBOX_W, VIEWBOX_H);
   }
 
   // ── Public property API (programmatic) ──────────────────────────────────
@@ -204,25 +169,10 @@ class ChartBarElement extends HTMLElement {
     this._scheduleRender();
   }
 
-  get options(): BarChartOptions {
-    return this._options;
-  }
-
-  set options(value: BarChartOptions) {
-    this._options = value;
-    this._scheduleRender();
-  }
-
   // ── Attribute reflection ────────────────────────────────────────────────
 
-  attributeChangedCallback(_name: string, oldValue: string | null, newValue: string | null): void {
-    if (oldValue === newValue) return;
-    this._syncFromAttributes();
-    this._scheduleRender();
-  }
-
   /** Sync internal state from HTML attributes. */
-  private _syncFromAttributes(): void {
+  protected _syncFromAttributes(): void {
     // Complex JSON attributes
     const labelsAttr = tryParseJSON<string[]>(this.getAttribute("labels"));
     const datasetsAttr = tryParseJSON<Dataset[]>(this.getAttribute("datasets"));
@@ -252,44 +202,9 @@ class ChartBarElement extends HTMLElement {
     this._options = opts;
   }
 
-  // ── Lifecycle ───────────────────────────────────────────────────────────
-
-  connectedCallback(): void {
-    // Accessibility
-    if (!this.hasAttribute("role")) {
-      this.setAttribute("role", "img");
-    }
-
-    this._resizeObserver = new ResizeObserver(() => {
-      // viewBox handles scaling — no re-render needed for now
-    });
-    this._resizeObserver.observe(this);
-
-    // Initial sync from attributes (for declarative usage)
-    this._syncFromAttributes();
-    this._scheduleRender();
-  }
-
-  disconnectedCallback(): void {
-    this._resizeObserver?.disconnect();
-    this._resizeObserver = null;
-  }
-
-  // ── Render scheduling ──────────────────────────────────────────────────
-
-  /** Batch multiple attribute/property changes into a single render. */
-  private _scheduleRender(): void {
-    if (this._renderScheduled) return;
-    this._renderScheduled = true;
-    requestAnimationFrame(() => {
-      this._renderScheduled = false;
-      this._render();
-    });
-  }
-
   // ── Rendering ───────────────────────────────────────────────────────────
 
-  private _render(): void {
+  protected _render(): void {
     const svg = this._svg;
     // Clear previous content
     while (svg.firstChild) svg.removeChild(svg.firstChild);
@@ -298,7 +213,7 @@ class ChartBarElement extends HTMLElement {
     if (!datasets.length || !opts.labels.length) return;
 
     // Accessibility
-    this._renderAccessibility(svg, opts);
+    this._renderAccessibility("Bar Chart");
 
     // Resolve colors for each dataset
     const colors = datasets.map((ds, i) => getDatasetColor(i, ds.color));
@@ -420,27 +335,6 @@ class ChartBarElement extends HTMLElement {
 
         container.appendChild(rect);
       }
-    }
-  }
-
-  // ── Accessibility ──────────────────────────────────────────────────────
-
-  private _renderAccessibility(svg: SVGSVGElement, opts: BarChartOptions): void {
-    // <title> for screen readers
-    const titleEl = document.createElementNS(NS, "title");
-    titleEl.textContent = opts.title ?? "Bar Chart";
-    svg.appendChild(titleEl);
-
-    // <desc> for detailed description
-    if (opts.description) {
-      const desc = document.createElementNS(NS, "desc");
-      desc.textContent = opts.description;
-      svg.appendChild(desc);
-    }
-
-    // aria-label on the host
-    if (!this.hasAttribute("aria-label")) {
-      this.setAttribute("aria-label", opts.title ?? "Bar Chart");
     }
   }
 
