@@ -1,4 +1,4 @@
-import { BORDER_BOLD, BORDER_FOCUS, BW_MD, SP_2, SP_2_5 } from "@maneki/foundation";
+import { defineCustomElement, BORDER_BOLD, BORDER_FOCUS, BW_MD, SP_2, SP_2_5 } from "@maneki/foundation";
 import type { ResizeHandleAxis } from "../core/types";
 
 const GRID_ITEM_STYLES = `
@@ -364,7 +364,7 @@ export class GridItemElement extends HTMLElement {
   }
 }
 
-customElements.define("grid-item", GridItemElement);
+defineCustomElement("grid-item", GridItemElement);
 
 declare global {
   interface HTMLElementTagNameMap {

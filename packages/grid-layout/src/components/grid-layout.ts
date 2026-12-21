@@ -1,4 +1,4 @@
-import { BORDER_MINIMAL, BW_MD, RADIUS_MD, SURFACE_SECONDARY } from "@maneki/foundation";
+import { defineCustomElement, BORDER_MINIMAL, BW_MD, RADIUS_MD, SURFACE_SECONDARY } from "@maneki/foundation";
 import type {
   LayoutItem,
   Layout,
@@ -1039,7 +1039,7 @@ export class GridLayoutElement extends HTMLElement {
   }
 }
 
-customElements.define("grid-layout", GridLayoutElement);
+defineCustomElement("grid-layout", GridLayoutElement);
 
 declare global {
   interface HTMLElementTagNameMap {

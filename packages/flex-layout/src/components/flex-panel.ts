@@ -1,4 +1,4 @@
-import { semanticVar, spaceVar, borderWidthVar } from "@maneki/foundation";
+import { defineCustomElement, semanticVar, spaceVar, borderWidthVar } from "@maneki/foundation";
 
 // ---------------------------------------------------------------------------
 // Token constants
@@ -153,7 +153,7 @@ export class FlexPanelElement extends HTMLElement {
   }
 }
 
-customElements.define("flex-panel", FlexPanelElement);
+defineCustomElement("flex-panel", FlexPanelElement);
 
 declare global {
   interface HTMLElementTagNameMap {
