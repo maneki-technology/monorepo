@@ -23,6 +23,8 @@ on:
       - ".github/workflows/catalog-test.yml"
       - "package.json"
       - "package-lock.json"
+  # Started by Catalog update snapshots after it commits new baselines
+  workflow_dispatch:
 
 permissions:
   contents: read
