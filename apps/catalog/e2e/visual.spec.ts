@@ -1,9 +1,9 @@
 import { test, expect } from "@playwright/test";
-import { pages, navigateToPage } from "./helpers.js";
+import { pages, chartPages, navigateToPage } from "./helpers.js";
 
 // ─── Full-page visual regression per catalog page ────────────────────────────
 
-for (const pageId of pages) {
+for (const pageId of [...pages, ...chartPages]) {
   test(`visual: ${pageId}`, async ({ page }) => {
     await navigateToPage(page, pageId);
     const content = page.locator("#content");

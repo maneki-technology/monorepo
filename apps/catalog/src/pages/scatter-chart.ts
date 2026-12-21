@@ -2,6 +2,17 @@ import { registerPage } from "../registry.js";
 import "@maneki/charts";
 import type { ChartScatterElement } from "@maneki/charts";
 
+/** Fixed-seed generator (mulberry32) so the cluster demo draws the same points on every load. */
+function seededRandom(seed: number): () => number {
+  let a = seed;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 registerPage("scatter-chart", {
   title: "Scatter / Bubble",
   section: "Charts",
@@ -42,6 +53,7 @@ registerPage("scatter-chart", {
     </div>
   `,
   setup: () => {
+    const random = seededRandom(42);
     const multi = document.getElementById("scatter-multi") as ChartScatterElement;
     if (multi) {
       multi.options = { title: "Cluster Analysis" };
@@ -50,24 +62,24 @@ registerPage("scatter-chart", {
           label: "Cluster A",
           color: 1,
           data: Array.from({ length: 15 }, () => ({
-            x: 20 + Math.random() * 30,
-            y: 40 + Math.random() * 30,
+            x: 20 + random() * 30,
+            y: 40 + random() * 30,
           })),
         },
         {
           label: "Cluster B",
           color: 3,
           data: Array.from({ length: 15 }, () => ({
-            x: 60 + Math.random() * 30,
-            y: 20 + Math.random() * 25,
+            x: 60 + random() * 30,
+            y: 20 + random() * 25,
           })),
         },
         {
           label: "Cluster C",
           color: 5,
           data: Array.from({ length: 15 }, () => ({
-            x: 40 + Math.random() * 25,
-            y: 70 + Math.random() * 25,
+            x: 40 + random() * 25,
+            y: 70 + random() * 25,
           })),
         },
       ];
