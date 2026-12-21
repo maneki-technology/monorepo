@@ -194,3 +194,9 @@ export class UiCalendarQuicklinks extends HTMLElement {
 }
 
 defineCustomElement("ui-calendar-quicklinks", UiCalendarQuicklinks);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-calendar-quicklinks": UiCalendarQuicklinks;
+  }
+}

@@ -754,3 +754,9 @@ export class UiTabGroup extends HTMLElement {
 }
 
 defineCustomElement("ui-tab-group", UiTabGroup);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-tab-group": UiTabGroup;
+  }
+}

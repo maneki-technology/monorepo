@@ -376,3 +376,9 @@ export class UiTreeGroup extends HTMLElement {
 }
 
 defineCustomElement("ui-tree-group", UiTreeGroup);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-tree-group": UiTreeGroup;
+  }
+}

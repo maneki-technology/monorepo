@@ -95,3 +95,9 @@ export class UiDropdownHeading extends HTMLElement {
 }
 
 defineCustomElement("ui-dropdown-heading", UiDropdownHeading);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-dropdown-heading": UiDropdownHeading;
+  }
+}

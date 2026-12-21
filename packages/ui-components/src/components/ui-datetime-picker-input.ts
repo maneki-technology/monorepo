@@ -466,3 +466,9 @@ export class UiDatetimePickerInput extends HTMLElement {
 }
 
 defineCustomElement("ui-datetime-picker-input", UiDatetimePickerInput);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-datetime-picker-input": UiDatetimePickerInput;
+  }
+}

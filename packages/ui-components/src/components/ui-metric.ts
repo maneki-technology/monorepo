@@ -228,3 +228,9 @@ export class UiMetric extends HTMLElement {
 }
 
 defineCustomElement("ui-metric", UiMetric);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-metric": UiMetric;
+  }
+}

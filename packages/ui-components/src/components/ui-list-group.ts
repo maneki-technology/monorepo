@@ -92,3 +92,9 @@ export class UiListGroup extends HTMLElement {
 }
 
 defineCustomElement("ui-list-group", UiListGroup);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-list-group": UiListGroup;
+  }
+}

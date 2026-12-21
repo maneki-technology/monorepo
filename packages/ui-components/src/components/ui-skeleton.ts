@@ -131,3 +131,9 @@ export class UiSkeleton extends HTMLElement {
 }
 
 defineCustomElement("ui-skeleton", UiSkeleton);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-skeleton": UiSkeleton;
+  }
+}

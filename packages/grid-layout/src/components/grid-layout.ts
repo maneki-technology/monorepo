@@ -1040,3 +1040,9 @@ export class GridLayoutElement extends HTMLElement {
 }
 
 customElements.define("grid-layout", GridLayoutElement);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "grid-layout": GridLayoutElement;
+  }
+}

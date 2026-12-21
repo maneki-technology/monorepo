@@ -218,3 +218,9 @@ export class UiRadioGroup extends HTMLElement {
 }
 
 defineCustomElement("ui-radio-group", UiRadioGroup);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-radio-group": UiRadioGroup;
+  }
+}

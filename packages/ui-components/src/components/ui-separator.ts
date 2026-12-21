@@ -174,3 +174,9 @@ export class UiSeparator extends HTMLElement {
 }
 
 defineCustomElement("ui-separator", UiSeparator);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-separator": UiSeparator;
+  }
+}

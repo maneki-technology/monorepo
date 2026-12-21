@@ -357,3 +357,9 @@ export class UiPagination extends HTMLElement {
 }
 
 defineCustomElement("ui-pagination", UiPagination);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-pagination": UiPagination;
+  }
+}

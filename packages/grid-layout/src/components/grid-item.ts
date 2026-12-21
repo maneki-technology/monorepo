@@ -365,3 +365,9 @@ export class GridItemElement extends HTMLElement {
 }
 
 customElements.define("grid-item", GridItemElement);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "grid-item": GridItemElement;
+  }
+}

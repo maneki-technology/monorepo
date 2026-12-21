@@ -315,3 +315,9 @@ export class UiIcon extends HTMLElement {
 }
 
 defineCustomElement("ui-icon", UiIcon);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-icon": UiIcon;
+  }
+}

@@ -205,3 +205,9 @@ export class UiMetricGroup extends HTMLElement {
 }
 
 defineCustomElement("ui-metric-group", UiMetricGroup);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-metric-group": UiMetricGroup;
+  }
+}

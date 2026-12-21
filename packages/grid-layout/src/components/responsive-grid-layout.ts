@@ -362,3 +362,9 @@ export class ResponsiveGridLayoutElement extends HTMLElement {
 }
 
 customElements.define("responsive-grid-layout", ResponsiveGridLayoutElement);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "responsive-grid-layout": ResponsiveGridLayoutElement;
+  }
+}

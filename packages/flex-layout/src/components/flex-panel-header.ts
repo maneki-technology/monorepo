@@ -332,3 +332,9 @@ export class FlexPanelHeaderElement extends HTMLElement {
 }
 
 customElements.define("flex-panel-header", FlexPanelHeaderElement);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "flex-panel-header": FlexPanelHeaderElement;
+  }
+}

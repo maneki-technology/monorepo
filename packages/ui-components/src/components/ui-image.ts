@@ -306,3 +306,9 @@ export class UiImage extends HTMLElement {
 }
 
 defineCustomElement("ui-image", UiImage);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-image": UiImage;
+  }
+}

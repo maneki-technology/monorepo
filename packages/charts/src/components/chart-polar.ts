@@ -264,3 +264,9 @@ class ChartPolarElement extends HTMLElement {
 
 customElements.define("chart-polar", ChartPolarElement);
 export { ChartPolarElement };
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "chart-polar": ChartPolarElement;
+  }
+}

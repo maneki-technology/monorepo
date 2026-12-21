@@ -436,3 +436,9 @@ export class UiDropdownItem extends HTMLElement {
 }
 
 defineCustomElement("ui-dropdown-item", UiDropdownItem);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-dropdown-item": UiDropdownItem;
+  }
+}

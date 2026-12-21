@@ -62,3 +62,9 @@ export class UiToolbarSeparator extends HTMLElement {
 }
 
 defineCustomElement("ui-toolbar-separator", UiToolbarSeparator);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-toolbar-separator": UiToolbarSeparator;
+  }
+}

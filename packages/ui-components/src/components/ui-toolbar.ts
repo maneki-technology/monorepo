@@ -105,3 +105,9 @@ export class UiToolbar extends HTMLElement {
 }
 
 defineCustomElement("ui-toolbar", UiToolbar);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-toolbar": UiToolbar;
+  }
+}

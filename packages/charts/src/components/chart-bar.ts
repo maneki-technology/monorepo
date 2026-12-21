@@ -507,3 +507,9 @@ customElements.define("chart-bar", ChartBarElement);
 
 export { ChartBarElement };
 export type { BarChartOptions, Dataset };
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "chart-bar": ChartBarElement;
+  }
+}

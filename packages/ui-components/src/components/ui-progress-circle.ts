@@ -276,3 +276,9 @@ export class UiProgressCircle extends HTMLElement {
 }
 
 defineCustomElement("ui-progress-circle", UiProgressCircle);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-progress-circle": UiProgressCircle;
+  }
+}

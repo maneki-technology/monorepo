@@ -199,3 +199,9 @@ export class UiStepItem extends HTMLElement {
 }
 
 defineCustomElement("ui-step-item", UiStepItem);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-step-item": UiStepItem;
+  }
+}

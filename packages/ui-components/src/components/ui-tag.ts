@@ -800,3 +800,9 @@ export class UiTag extends HTMLElement {
 }
 
 defineCustomElement("ui-tag", UiTag);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-tag": UiTag;
+  }
+}

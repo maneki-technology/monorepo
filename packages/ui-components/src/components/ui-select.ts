@@ -625,3 +625,9 @@ export class UiSelect extends HTMLElement {
 }
 
 defineCustomElement("ui-select", UiSelect);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-select": UiSelect;
+  }
+}

@@ -154,3 +154,9 @@ export class FlexPanelElement extends HTMLElement {
 }
 
 customElements.define("flex-panel", FlexPanelElement);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "flex-panel": FlexPanelElement;
+  }
+}

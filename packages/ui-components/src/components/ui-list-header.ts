@@ -90,3 +90,9 @@ export class UiListHeader extends HTMLElement {
 }
 
 defineCustomElement("ui-list-header", UiListHeader);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-list-header": UiListHeader;
+  }
+}

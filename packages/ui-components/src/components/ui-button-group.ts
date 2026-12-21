@@ -265,3 +265,9 @@ export class UiButtonGroup extends HTMLElement {
 }
 
 defineCustomElement("ui-button-group", UiButtonGroup);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-button-group": UiButtonGroup;
+  }
+}

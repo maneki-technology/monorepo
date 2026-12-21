@@ -465,3 +465,9 @@ export class UiCheckboxItem extends HTMLElement {
 }
 
 defineCustomElement("ui-checkbox-item", UiCheckboxItem);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-checkbox-item": UiCheckboxItem;
+  }
+}

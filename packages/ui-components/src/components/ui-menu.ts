@@ -268,3 +268,9 @@ export class UiMenu extends HTMLElement {
 }
 
 defineCustomElement("ui-menu", UiMenu);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-menu": UiMenu;
+  }
+}

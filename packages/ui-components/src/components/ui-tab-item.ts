@@ -628,3 +628,9 @@ export class UiTabItem extends HTMLElement {
 }
 
 defineCustomElement("ui-tab-item", UiTabItem);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-tab-item": UiTabItem;
+  }
+}

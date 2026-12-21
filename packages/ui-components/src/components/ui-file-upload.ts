@@ -470,3 +470,9 @@ export class UiFileUpload extends HTMLElement {
 }
 
 defineCustomElement("ui-file-upload", UiFileUpload);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-file-upload": UiFileUpload;
+  }
+}

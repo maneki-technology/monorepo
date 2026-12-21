@@ -104,3 +104,9 @@ export class UiTableRow extends HTMLElement {
 }
 
 defineCustomElement("ui-table-row", UiTableRow);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-table-row": UiTableRow;
+  }
+}

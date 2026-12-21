@@ -62,3 +62,9 @@ export class UiScrollbar extends HTMLElement {
 }
 
 defineCustomElement("ui-scrollbar", UiScrollbar);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-scrollbar": UiScrollbar;
+  }
+}

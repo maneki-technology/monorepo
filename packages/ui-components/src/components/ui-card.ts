@@ -246,3 +246,9 @@ export class UiCard extends HTMLElement {
 }
 
 defineCustomElement("ui-card", UiCard);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ui-card": UiCard;
+  }
+}

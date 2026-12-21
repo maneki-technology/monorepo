@@ -327,3 +327,9 @@ class ChartStackedHorizontalBarElement extends HTMLElement {
 
 customElements.define("chart-stacked-horizontal-bar", ChartStackedHorizontalBarElement);
 export { ChartStackedHorizontalBarElement };
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "chart-stacked-horizontal-bar": ChartStackedHorizontalBarElement;
+  }
+}

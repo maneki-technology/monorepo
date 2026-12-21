@@ -321,3 +321,9 @@ class ChartScatterElement extends HTMLElement {
 
 customElements.define("chart-scatter", ChartScatterElement);
 export { ChartScatterElement };
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "chart-scatter": ChartScatterElement;
+  }
+}
