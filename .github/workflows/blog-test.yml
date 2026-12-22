@@ -22,6 +22,8 @@ on:
       - ".github/workflows/blog-test.yml"
       - "package.json"
       - "package-lock.json"
+  # Started by Update visual snapshots on the branch it opens for new baselines
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -71,6 +73,47 @@ jobs:
       - name: Blog browser tests
         run: npx playwright test
         working-directory: apps/blog
+
+  # Full-page screenshots on the fixture content, compared with e2e/snapshots.
+  # Runs in the Playwright image the baselines were made in; the bare runner renders differently.
+  blog-visual:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    # Must match the image in update-snapshots.yml
+    container: mcr.microsoft.com/playwright:v1.63.0-noble
+    env:
+      # Inside the container github.workspace is the host path, so use a container path
+      TURSO_URL: file:/tmp/blog-fixture.db
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # proto's installer unpacks .tar.xz archives; moon runs git as the container's root user
+      - run: |
+          apt-get update && apt-get install -y --no-install-recommends xz-utils
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - uses: moonrepo/setup-toolchain@v0
+        with:
+          auto-install: true
+      - run: npm ci
+      - name: Seed fixture database
+        run: npx tsx scripts/seed-fixture.ts
+        working-directory: apps/blog
+      - run: moon run blog:build
+      - name: Add fixture photos to the build
+        run: cp -r e2e/.fixture-images dist/fixture-images
+        working-directory: apps/blog
+      - name: Blog visual tests
+        run: npx playwright test -c playwright.visual.config.ts
+        working-directory: apps/blog
+      # Actual, expected and diff images for failed screenshots
+      - name: Upload screenshot results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: blog-visual-results
+          path: apps/blog/e2e/test-results
+          retention-days: 7
 
   # The same tests on the live content after each merge. Specs skip what the content
   # lacks, so this only warns and never holds back a deploy.
