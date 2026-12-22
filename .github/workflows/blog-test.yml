@@ -82,7 +82,8 @@ jobs:
     # Must match the image in update-snapshots.yml
     container: mcr.microsoft.com/playwright:v1.63.0-noble
     env:
-      TURSO_URL: file:${{ github.workspace }}/blog-fixture.db
+      # Inside the container github.workspace is the host path, so use a container path
+      TURSO_URL: file:/tmp/blog-fixture.db
     steps:
       - uses: actions/checkout@v4
         with:

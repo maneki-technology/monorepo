@@ -39,7 +39,8 @@ jobs:
     env:
       BRANCH: ${{ github.head_ref || inputs.branch }}
       PR_NUMBER: ${{ github.event.pull_request.number }}
-      TURSO_URL: file:${{ github.workspace }}/blog-fixture.db
+      # Inside the container github.workspace is the host path, so use a container path
+      TURSO_URL: file:/tmp/blog-fixture.db
     steps:
       - uses: actions/checkout@v4
         with:
