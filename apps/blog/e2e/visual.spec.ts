@@ -32,7 +32,11 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-/** Waits until fonts and every image on the page, shadow roots included, have loaded. */
+/**
+ * Waits until fonts and every image on the page, shadow roots included, have loaded.
+ * Lazy images are switched to eager first: below the fold they would never load, and
+ * a full-page shot would catch them half way.
+ */
 async function settle(page: Page): Promise<void> {
   await page.waitForLoadState("networkidle");
   await page.evaluate(async () => {
@@ -43,7 +47,15 @@ async function settle(page: Page): Promise<void> {
       root.querySelectorAll("*").forEach((el) => el.shadowRoot && collect(el.shadowRoot));
     };
     collect(document);
-    await Promise.all(images.map((img) => (img.complete ? null : img.decode().catch(() => null))));
+    for (const img of images) img.loading = "eager";
+    const loaded = (img: HTMLImageElement) =>
+      img.complete
+        ? null
+        : new Promise((resolve) => {
+            img.addEventListener("load", resolve, { once: true });
+            img.addEventListener("error", resolve, { once: true });
+          });
+    await Promise.all(images.map(loaded));
   });
 }
 
