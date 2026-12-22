@@ -1,10 +1,14 @@
 name: Catalog update snapshots
 
-# Run by hand from the Actions tab with a branch name. Regenerates the catalog's
-# visual baselines in the same Playwright image as Catalog Test and, if any PNG
-# is new or changed, opens a PR into that branch with only the baseline changes,
-# so the before/after images can be compared before they are accepted.
+# Runs when the update-snapshots label is added to a PR, or by hand from the
+# Actions tab with a branch name (e.g. main after a Playwright upgrade).
+# Regenerates the catalog's visual baselines in the same Playwright image as
+# Catalog Test and, if any PNG is new or changed, opens a PR into that branch
+# with only the baseline changes, so the before/after images can be compared
+# before they are accepted.
 on:
+  pull_request:
+    types: [labeled]
   workflow_dispatch:
     inputs:
       branch:
@@ -18,21 +22,27 @@ permissions:
   actions: write
 
 concurrency:
-  group: catalog-update-snapshots-${{ inputs.branch }}
+  group: catalog-update-snapshots-${{ github.head_ref || inputs.branch }}
   cancel-in-progress: false
 
 jobs:
   update:
+    # Label runs only for update-snapshots on PRs from this repo (a fork's token cannot push here)
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.label.name == 'update-snapshots' &&
+       github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # Must match the image in catalog-test.yml, or the baselines will not match there
     container: mcr.microsoft.com/playwright:v1.63.0-noble
     env:
-      BRANCH: ${{ inputs.branch }}
+      BRANCH: ${{ github.head_ref || inputs.branch }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.branch }}
+          ref: ${{ github.head_ref || inputs.branch }}
           fetch-depth: 0
 
       # proto's installer unpacks .tar.xz archives; moon runs git as the container's root user
@@ -71,6 +81,7 @@ jobs:
 
       # Needs "Allow GitHub Actions to create and approve pull requests" in Settings > Actions > General
       - name: Open a PR with the baseline changes
+        id: pr
         if: steps.push.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -90,7 +101,8 @@ jobs:
             -H "Authorization: Bearer $GH_TOKEN" \
             -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${GITHUB_REPOSITORY}/pulls" \
-            -d @pr.json
+            -d @pr.json > pr-response.json
+          node -e 'console.log("url=" + require("./pr-response.json").html_url)' >> "$GITHUB_OUTPUT"
 
       # A push made with GITHUB_TOKEN starts no workflows, so start Catalog Test on the new branch.
       # Fails harmlessly on a branch whose catalog-test.yml predates its workflow_dispatch trigger.
@@ -107,3 +119,28 @@ jobs:
             -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/catalog-test.yml/dispatches" \
             -d @dispatch.json
+
+      # On a label run: report the outcome on the PR and take the label off, so adding it again re-runs
+      - name: Report on the labelled PR
+        if: always() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHANGED: ${{ steps.push.outputs.changed }}
+          SNAPSHOT_PR: ${{ steps.pr.outputs.url }}
+          SNAPSHOT_BRANCH: ${{ steps.push.outputs.snapshot_branch }}
+          JOB_STATUS: ${{ job.status }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node -e '
+            const e = process.env;
+            let text;
+            if (e.CHANGED === "true" && e.SNAPSHOT_PR) text = `Baselines regenerated: review and merge ${e.SNAPSHOT_PR} to accept them.`;
+            else if (e.CHANGED === "true") text = `Baselines regenerated on \`${e.SNAPSHOT_BRANCH}\`, but the PR could not be opened ([run](${e.RUN_URL})). Open it from that branch by hand.`;
+            else if (e.JOB_STATUS === "success") text = `No baseline changes: the screenshots already match ([run](${e.RUN_URL})).`;
+            else text = `Updating baselines failed ([run](${e.RUN_URL})).`;
+            process.stdout.write(JSON.stringify({ body: text }));
+          ' > comment.json
+          curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" -d @comment.json > /dev/null
+          curl -sS -X DELETE -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/labels/update-snapshots" > /dev/null
