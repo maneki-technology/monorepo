@@ -24,6 +24,8 @@ import type { Dataset, BarChartOptions, LegendItem, ChartEventDetail } from "../
 import { linearScale, categoryScale, dataExtent } from "../core/scales.js";
 import { renderChartHeader } from "../core/header.js";
 import { getDatasetColor, GRID_LINE_COLOR } from "../core/colors.js";
+import { ChartElement } from "../core/chart-element.js";
+import { tryParseJSON, boolAttr, numAttr } from "../core/attributes.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const VIEWBOX_W = 960;
@@ -65,49 +67,16 @@ svg { width: 100%; height: auto; display: block; font-family: var(--chart-font, 
 }
 `;
 
-function tryParseJSON<T>(v: string | null): T | null {
-  if (!v) return null;
-  try {
-    return JSON.parse(v) as T;
-  } catch {
-    return null;
-  }
-}
-function boolAttr(el: Element, n: string, d: boolean): boolean {
-  if (!el.hasAttribute(n)) return d;
-  return el.getAttribute(n) !== "false";
-}
-function numAttr(el: Element, n: string): number | undefined {
-  const v = el.getAttribute(n);
-  if (v === null) return undefined;
-  const num = Number(v);
-  return isNaN(num) ? undefined : num;
-}
-
-class ChartHorizontalBarElement extends HTMLElement {
+class ChartHorizontalBarElement extends ChartElement<BarChartOptions> {
   private _datasets: Dataset[] = [];
-  private _options: BarChartOptions = { labels: [] };
-  private _svg: SVGSVGElement;
-  private _tooltip: HTMLDivElement;
-  private _renderScheduled = false;
+  protected _options: BarChartOptions = { labels: [] };
 
   static get observedAttributes(): readonly string[] {
     return OBSERVED_ATTRS;
   }
 
   constructor() {
-    super();
-    const shadow = this.attachShadow({ mode: "open" });
-    const style = document.createElement("style");
-    style.textContent = STYLES;
-    shadow.appendChild(style);
-    this._svg = document.createElementNS(NS, "svg");
-    this._svg.setAttribute("viewBox", `0 0 ${VIEWBOX_W} ${VIEWBOX_H}`);
-    this._svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
-    shadow.appendChild(this._svg);
-    this._tooltip = document.createElement("div");
-    this._tooltip.className = "chart-tooltip";
-    shadow.appendChild(this._tooltip);
+    super(STYLES, VIEWBOX_W, VIEWBOX_H);
   }
 
   get datasets(): Dataset[] {
@@ -117,21 +86,8 @@ class ChartHorizontalBarElement extends HTMLElement {
     this._datasets = v;
     this._scheduleRender();
   }
-  get options(): BarChartOptions {
-    return this._options;
-  }
-  set options(v: BarChartOptions) {
-    this._options = v;
-    this._scheduleRender();
-  }
 
-  attributeChangedCallback(_: string, o: string | null, n: string | null): void {
-    if (o === n) return;
-    this._syncFromAttributes();
-    this._scheduleRender();
-  }
-
-  private _syncFromAttributes(): void {
+  protected _syncFromAttributes(): void {
     const labelsAttr = tryParseJSON<string[]>(this.getAttribute("labels"));
     const datasetsAttr = tryParseJSON<Dataset[]>(this.getAttribute("datasets"));
     if (datasetsAttr) this._datasets = datasetsAttr;
@@ -147,24 +103,7 @@ class ChartHorizontalBarElement extends HTMLElement {
     };
   }
 
-  connectedCallback(): void {
-    if (!this.hasAttribute("role")) this.setAttribute("role", "img");
-    this._syncFromAttributes();
-    this._scheduleRender();
-  }
-
-  disconnectedCallback(): void {}
-
-  private _scheduleRender(): void {
-    if (this._renderScheduled) return;
-    this._renderScheduled = true;
-    requestAnimationFrame(() => {
-      this._renderScheduled = false;
-      this._render();
-    });
-  }
-
-  private _render(): void {
+  protected _render(): void {
     const svg = this._svg;
     while (svg.firstChild) svg.removeChild(svg.firstChild);
 
@@ -172,17 +111,7 @@ class ChartHorizontalBarElement extends HTMLElement {
     if (!datasets.length || !opts.labels.length) return;
 
     // Accessibility
-    const titleSvg = document.createElementNS(NS, "title");
-    titleSvg.textContent = opts.title ?? "Horizontal Bar Chart";
-    svg.appendChild(titleSvg);
-    if (opts.description) {
-      const desc = document.createElementNS(NS, "desc");
-      desc.textContent = opts.description;
-      svg.appendChild(desc);
-    }
-    if (!this.hasAttribute("aria-label")) {
-      this.setAttribute("aria-label", opts.title ?? "Horizontal Bar Chart");
-    }
+    this._renderAccessibility("Horizontal Bar Chart");
 
     const colors = datasets.map((ds, i) => getDatasetColor(i, ds.color));
     const legendItems: LegendItem[] = datasets.map((ds, i) => ({

@@ -31,6 +31,8 @@ import type { PieSlice, PieChartOptions, LegendItem } from "../core/types.js";
 import { CIRCULAR_LEGEND } from "../core/legend.js";
 import { getDatasetColor, GRID_LINE_COLOR } from "../core/colors.js";
 import { renderChartHeader } from "../core/header.js";
+import { ChartElement } from "../core/chart-element.js";
+import { tryParseJSON, boolAttr, numAttr } from "../core/attributes.js";
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -126,29 +128,6 @@ svg {
 // Helpers
 // ---------------------------------------------------------------------------
 
-function tryParseJSON<T>(value: string | null): T | null {
-  if (!value) return null;
-  try {
-    return JSON.parse(value) as T;
-  } catch {
-    return null;
-  }
-}
-
-function boolAttr(el: Element, name: string, defaultValue: boolean): boolean {
-  if (!el.hasAttribute(name)) return defaultValue;
-  const val = el.getAttribute(name);
-  if (val === "false") return false;
-  return true;
-}
-
-function numAttr(el: Element, name: string): number | undefined {
-  const val = el.getAttribute(name);
-  if (val === null) return undefined;
-  const n = Number(val);
-  return isNaN(n) ? undefined : n;
-}
-
 /** Describe an SVG arc path from angle a0 to a1 at given radii. */
 function arcPath(cx: number, cy: number, outerR: number, innerR: number, a0: number, a1: number): string {
   const largeArc = a1 - a0 > Math.PI ? 1 : 0;
@@ -182,33 +161,16 @@ function arcPath(cx: number, cy: number, outerR: number, innerR: number, a0: num
 // Component
 // ---------------------------------------------------------------------------
 
-class ChartPieElement extends HTMLElement {
+class ChartPieElement extends ChartElement<PieChartOptions> {
   private _slices: PieSlice[] = [];
-  private _options: PieChartOptions = {};
-  private _svg: SVGSVGElement;
-  private _tooltip: HTMLDivElement;
-  private _renderScheduled = false;
+  protected _options: PieChartOptions = {};
 
   static get observedAttributes(): readonly string[] {
     return OBSERVED_ATTRS;
   }
 
   constructor() {
-    super();
-    const shadow = this.attachShadow({ mode: "open" });
-
-    const style = document.createElement("style");
-    style.textContent = STYLES;
-    shadow.appendChild(style);
-
-    this._svg = document.createElementNS(NS, "svg");
-    this._svg.setAttribute("viewBox", `0 0 ${VIEWBOX} ${VIEWBOX}`);
-    this._svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
-    shadow.appendChild(this._svg);
-
-    this._tooltip = document.createElement("div");
-    this._tooltip.className = "chart-tooltip";
-    shadow.appendChild(this._tooltip);
+    super(STYLES, VIEWBOX, VIEWBOX);
   }
 
   // ── Public property API ─────────────────────────────────────────────────
@@ -222,24 +184,9 @@ class ChartPieElement extends HTMLElement {
     this._scheduleRender();
   }
 
-  get options(): PieChartOptions {
-    return this._options;
-  }
-
-  set options(value: PieChartOptions) {
-    this._options = value;
-    this._scheduleRender();
-  }
-
   // ── Attribute reflection ────────────────────────────────────────────────
 
-  attributeChangedCallback(_name: string, oldValue: string | null, newValue: string | null): void {
-    if (oldValue === newValue) return;
-    this._syncFromAttributes();
-    this._scheduleRender();
-  }
-
-  private _syncFromAttributes(): void {
+  protected _syncFromAttributes(): void {
     const slicesAttr = tryParseJSON<PieSlice[]>(this.getAttribute("slices"));
     if (slicesAttr) this._slices = slicesAttr;
 
@@ -253,32 +200,9 @@ class ChartPieElement extends HTMLElement {
     };
   }
 
-  // ── Lifecycle ───────────────────────────────────────────────────────────
-
-  connectedCallback(): void {
-    if (!this.hasAttribute("role")) {
-      this.setAttribute("role", "img");
-    }
-    this._syncFromAttributes();
-    this._scheduleRender();
-  }
-
-  disconnectedCallback(): void {}
-
-  // ── Render scheduling ──────────────────────────────────────────────────
-
-  private _scheduleRender(): void {
-    if (this._renderScheduled) return;
-    this._renderScheduled = true;
-    requestAnimationFrame(() => {
-      this._renderScheduled = false;
-      this._render();
-    });
-  }
-
   // ── Rendering ───────────────────────────────────────────────────────────
 
-  private _render(): void {
+  protected _render(): void {
     const svg = this._svg;
     while (svg.firstChild) svg.removeChild(svg.firstChild);
 
@@ -286,7 +210,7 @@ class ChartPieElement extends HTMLElement {
     if (!slices.length) return;
 
     // Accessibility
-    this._renderAccessibility(svg, opts);
+    this._renderAccessibility("Pie Chart");
 
     const colors = slices.map((s, i) => getDatasetColor(i, s.color));
     const legendItems: LegendItem[] = slices.map((s, i) => ({
@@ -351,24 +275,6 @@ class ChartPieElement extends HTMLElement {
 
       sliceGroup.appendChild(path);
       angle = endAngle;
-    }
-  }
-
-  // ── Accessibility ──────────────────────────────────────────────────────
-
-  private _renderAccessibility(svg: SVGSVGElement, opts: PieChartOptions): void {
-    const titleEl = document.createElementNS(NS, "title");
-    titleEl.textContent = opts.title ?? "Pie Chart";
-    svg.appendChild(titleEl);
-
-    if (opts.description) {
-      const desc = document.createElementNS(NS, "desc");
-      desc.textContent = opts.description;
-      svg.appendChild(desc);
-    }
-
-    if (!this.hasAttribute("aria-label")) {
-      this.setAttribute("aria-label", opts.title ?? "Pie Chart");
     }
   }
 
