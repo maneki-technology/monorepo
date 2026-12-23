@@ -63,6 +63,21 @@ export const pages = [
   "flex-layout",
 ];
 
+// Chart pages: visual tests only for now
+export const chartPages = [
+  "bar-chart",
+  "horizontal-bar-chart",
+  "line-chart",
+  "multi-line-chart",
+  "multitype-chart",
+  "pie-chart",
+  "polar-chart",
+  "radar-chart",
+  "scatter-chart",
+  "stacked-bar-chart",
+  "stacked-horizontal-bar-chart",
+];
+
 export async function navigateToPage(page: Page, pageId: string) {
   await page.goto(`/${pageId}`);
   // Wait for custom elements to upgrade + render

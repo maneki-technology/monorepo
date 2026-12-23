@@ -48,3 +48,13 @@ jobs:
       - name: Catalog visual and accessibility tests
         run: npx playwright test --project=chromium --project=mobile-chromium
         working-directory: apps/catalog
+      # Actual, expected and diff images for failed screenshots, plus any new baselines Playwright wrote
+      - name: Upload screenshot results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: catalog-visual-results
+          path: |
+            apps/catalog/e2e/test-results
+            apps/catalog/e2e/snapshots
+          retention-days: 7
