@@ -58,6 +58,19 @@
           if (!localStorage.getItem("blog-theme")) applyTheme();
         });
         if (localStorage.getItem("blog-muted") === "true") document.documentElement.setAttribute("data-muted", "");
+        // Paper always gets the light theme at full contrast; the reader's choice comes back after printing.
+        var beforePrint = null;
+        window.addEventListener("beforeprint", function () {
+          beforePrint = { theme: root.getAttribute("data-theme"), muted: root.hasAttribute("data-muted") };
+          root.setAttribute("data-theme", "heroui");
+          root.removeAttribute("data-muted");
+        });
+        window.addEventListener("afterprint", function () {
+          if (!beforePrint) return;
+          root.setAttribute("data-theme", beforePrint.theme);
+          if (beforePrint.muted) root.setAttribute("data-muted", "");
+          beforePrint = null;
+        });
         var p = location.pathname;
         if (p === "/" || p === "") document.documentElement.dataset.page = "home";
       })();
@@ -561,6 +574,11 @@
       }
 
       /* inject:post-content — article styles, see src/lib/post-content-css.ts */
+
+      /* Resume: the contact links belong to the name above, not the summary below */
+      .resume > .row + p {
+        margin-top: var(--fd-space-3);
+      }
 
       /* ── Mute mode: soften all text globally (toggled via data-muted on :root) ── */
       [data-muted] {
@@ -1308,6 +1326,59 @@
         }
         nav a::after {
           transition: none;
+        }
+      }
+
+      /* ─── Print ─── */
+
+      @media print {
+        @page {
+          margin: 16mm 14mm;
+        }
+        .skip-link,
+        #reading-progress,
+        header,
+        footer {
+          display: none !important;
+        }
+        #app {
+          display: block;
+          min-height: 0;
+          background: none;
+        }
+        main {
+          max-width: none;
+          padding: 0;
+        }
+        #content {
+          animation: none;
+        }
+        .reveal {
+          opacity: 1;
+          filter: none;
+          transition: none;
+        }
+        .post-content h2,
+        .post-content h3,
+        .post-content h4 {
+          break-after: avoid;
+        }
+        .post-content li,
+        .post-content .row {
+          break-inside: avoid;
+        }
+        .post-content p {
+          orphans: 3;
+          widows: 3;
+        }
+        ui-badge {
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+        /* On paper a link is only as good as the address printed next to it */
+        .resume ui-link[href^="http"]::after {
+          content: " (" attr(href) ")";
+          color: var(--fd-text-secondary);
         }
       }
     </style>
